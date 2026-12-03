@@ -256,3 +256,4 @@ test('FIXED GRP2-5: a message ahead of its epoch message says it can be retried 
     assert.throws(() => carol.open(old), (e) => isGroupErr(/^no key for epoch 1 \(the epoch expired/)(e) && e.data.reason === 'expired' && !('retryAfterEpoch' in e.data))
   }
 })
+// test-tier: integration (child process)

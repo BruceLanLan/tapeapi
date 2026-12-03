@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>用 @tapeapi/verify 离线核验（实验性） · TapeAPI 手册</title>
+<meta name="description" content="@tapeapi/verify 只做一件事：核验 TapeAPI 的签名。给它一个签名和签名覆盖的字段，它重算摘要，告诉你是哪个地址签的：委托和清单内容签名（TAPI-20）、响应信封（TAPI-21）和凭证（TAPI-22），外加计算摘要所需的规范 JSON、十六进制与 ABI 小工具。每个函数只靠参数：不联网、不读">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css?v=62ad162ee6">
+<link rel="alternate" hreflang="en" href="../en/verify">
+<script src="../docs.js?v=dee763d4ca"></script>
+</head>
+<body data-page="verify" data-other="../en/verify" data-l-copy="复制" data-l-copied="已复制" data-l-none="没有结果" data-l-light="浅色" data-l-dark="深色" data-l-theme="主题">
+<header class="hd-bar top"><div class="hd">
+  <button class="hd-btn menu" id="menu-btn" type="button" aria-controls="side" aria-expanded="false">目录</button>
+  <a class="hd-brand" href="/" aria-label="TapeAPI"><svg class="hd-mark" width="24" height="24" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M9 6h4v4h-3v12h3v4H6V9zM19 6h7v20h-7v-4h3V10h-3zM2 12h4v2H2zM2 18h4v2H2zM26 12h4v2h-4zM26 18h4v2h-4zM13 13h6v6h-6z"/></svg><svg class="hd-word" width="99" height="11" viewBox="0 0 896 100" aria-hidden="true" focusable="false"><path d="M44.1 100V21.1H0.05V-0.18H113.32V21.1H69.27V100ZM136.08 100 185.88 -0.18H214.12L263.92 100H236.47L227.75 81.94H170.64L161.96 100ZM179.86 62.49H218.53L207.88 39.65Q207.22 38.14 205.98 35.26Q204.73 32.38 203.46 29.28Q202.19 26.17 201.16 23.75Q200.13 21.33 199.85 20.77H198.72Q197.5 23.59 195.94 27.25Q194.37 30.92 192.94 34.32Q191.5 37.72 190.51 39.76ZM296.36 100V-0.18H371.38Q381.18 -0.18 388.47 4.1Q395.77 8.37 399.82 15.86Q403.88 23.35 403.88 33.13Q403.88 42.86 399.75 50.48Q395.62 58.09 388.21 62.35Q380.8 66.61 370.92 66.61H321.52V100ZM321.52 46.7H363.94Q371.24 46.7 375.17 43.16Q379.1 39.61 379.1 33.26Q379.1 28.98 377.34 25.97Q375.58 22.96 372.21 21.34Q368.84 19.73 363.94 19.73H321.52ZM437.46 100V-0.18H540.04V19.73H462.66V39.32H531.07V58.94H462.66V80.09H541.21V100ZM569.17 100 618.97 -0.18H647.21L697.01 100H669.56L660.84 81.94H603.73L595.05 100ZM612.95 62.49H651.62L640.97 39.65Q640.31 38.14 639.07 35.26Q637.82 32.38 636.55 29.28Q635.28 26.17 634.25 23.75Q633.22 21.33 632.94 20.77H631.81Q630.59 23.59 629.03 27.25Q627.46 30.92 626.03 34.32Q624.59 37.72 623.6 39.76ZM729.45 100V-0.18H804.47Q814.27 -0.18 821.56 4.1Q828.86 8.37 832.91 15.86Q836.97 23.35 836.97 33.13Q836.97 42.86 832.84 50.48Q828.71 58.09 821.3 62.35Q813.89 66.61 804.01 66.61H754.61V100ZM754.61 46.7H797.03Q804.33 46.7 808.26 43.16Q812.19 39.61 812.19 33.26Q812.19 28.98 810.43 25.97Q808.67 22.96 805.3 21.34Q801.93 19.73 797.03 19.73H754.61ZM870.55 100V-0.18H895.72V100Z"/></svg></a><a class="hd-sec" href="./">手册</a>
+  <div class="search"><input id="q" type="search" placeholder="搜索手册" aria-label="搜索手册" autocomplete="off"><div class="results" id="results" hidden></div></div>
+  <nav class="hd-nav" aria-label="TapeAPI"><a href="./" aria-current="true">手册</a><a href="https://tapeapi.fun/playground/">调试台</a><a href="https://tapeapi.fun/dashboard/">我的服务</a><a href="https://tapeapi.fun/status/">状态</a><a href="https://tapeapi.fun/passport/">查护照</a><a href="https://github.com/BruceLanLan/tapeapi" rel="noopener">GitHub</a></nav>
+  <div class="hd-tools"><button class="hd-btn" id="lang-btn" type="button" lang="en">English</button><button class="hd-btn" id="theme-btn" type="button">主题</button></div>
+</div></header>
+<div class="layout">
+<nav class="side" id="side" aria-label="手册"><div class="group"><p class="gtitle">开始</p><ul><li><a href="./">简介</a></li><li><a href="public-api">公共 API</a></li><li><a href="mcp">在 Claude、Cursor 等 MCP 客户端中使用 TapeAPI</a></li><li><a href="consume">调用服务</a></li><li><a href="provide">运行服务</a></li><li><a href="ai-providers">接入 AI 服务</a></li><li><a href="billing-layer">旁路前面的计费层</a></li></ul></div><div class="group"><p class="gtitle">功能</p><ul><li><a href="channels">私密通道</a></li><li><a href="groups">群聊</a></li><li><a href="agents">AI 智能体</a></li><li><a href="container-agents">容器代理（实验性）</a></li><li><a href="container-facts">TapeOut 容器今天能做什么、不能做什么</a></li><li><a href="reconcile">回执对账（实验性）</a></li><li><a href="verify" aria-current="page">用 @tapeapi/verify 离线核验（实验性）</a></li><li><a href="receipts-and-payment-protocols">回执与支付协议（实验性）</a></li><li><a href="interop">应用与容器之间的互通（实验性）</a></li><li><a href="passport">Agent 护照（实验性）</a></li><li><a href="policy-circuit">策略电路（实验性）</a></li><li><a href="circuit-jobs">Circuit Jobs（草案；TapeAPI 不提供代码）</a></li></ul></div><div class="group"><p class="gtitle">帮助</p><ul><li><a href="faq">常见问题与排障</a></li><li><a href="reference">参考</a></li><li><a href="upgrade-1.0">从 0.x 升级到 1.0</a></li><li><a href="upgrade-2.0">从 1.x 升级到 2.0</a></li><li><a href="upgrade-3.0">从 2.x 升级到 3.0</a></li><li><a href="upgrade-4.0">从 3.x 升级到 4.0</a></li><li><a href="changelog">更新日志</a></li></ul></div><div class="group site"><p class="gtitle">TapeAPI</p><ul><li><a href="/">首页</a></li><li><a href="https://tapeapi.fun/playground/">调试台</a></li><li><a href="https://tapeapi.fun/dashboard/">我的服务</a></li><li><a href="https://tapeapi.fun/status/">状态</a></li><li><a href="https://tapeapi.fun/passport/">查护照</a></li><li><a href="https://github.com/BruceLanLan/tapeapi" rel="noopener">GitHub</a></li></ul></div></nav>
+<main class="doc">
+<article>
+<h1 id="用-tapeapiverify-离线核验实验性">用 @tapeapi/verify 离线核验（实验性）</h1>
+<p><code>@tapeapi/verify</code> 只做一件事：核验 TapeAPI 的签名。给它一个签名和签名覆盖的字段，它重算摘要，告诉你是哪个地址签的：委托和清单内容签名（TAPI-20）、响应信封（TAPI-21）和凭证（TAPI-22），外加计算摘要所需的规范 JSON、十六进制与 ABI 小工具。每个函数只靠参数：不联网、不读链、不用 <code>node:</code> 模块、<code>Buffer</code> 或 <code>process</code>。同一份文件在 Node 和浏览器里都能用，不需要构建。</p>
+<blockquote><p><strong>实验性，0.1.0。</strong> 本包不受兼容承诺约束：可能在任何一次发布中改变或撤下。4.0.0 是它的第一次发布，不在 npm 上。从 GitHub Release 安装（要用 SDK 时连同 SDK 的 tgz 一起装）： <code>npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz</code>。在本仓库里它是一个工作区（在根目录运行 <code>npm ci</code> 即可链接）。</p></blockquote>
+<h2 id="它做什么不做什么"><a class="anchor" href="#它做什么不做什么" aria-hidden="true">#</a>它做什么，不做什么</h2>
+<ul><li>它只<strong>核验</strong>，不签名：签名、钱包载荷（<code>*TypedData</code>）、ABI 解码器和 TapeOut 函数表留在 <code>@tapeapi/sdk</code>。</li><li>它<strong>什么都不读</strong>。恢复出的地址只说明谁签了名。这个地址今天是否持有电路、委托是否仍然有效，都要读链；那是 <code>@tapeapi/sdk</code> 的 <code>resolve</code> 做的事，本包不做。</li><li>签名的回答或回执只证明签名者说过什么，不证明内容为真。</li><li>凭证相关函数依据付费凭证草稿（TAPI-22，实验性）；托管合约未经审计、未部署。</li></ul>
+<h2 id="一个完整的离线核对"><a class="anchor" href="#一个完整的离线核对" aria-hidden="true">#</a>一个完整的离线核对</h2>
+<p>下面的值是 <a href="https://github.com/BruceLanLan/tapeapi/blob/main/spec/vectors/tapi-20-delegation.json" rel="noopener"><code>spec/vectors/tapi-20-delegation.json</code></a> 的 <code>cases[0]</code>：电路持有人把一个热签名地址委托 30 天。签名用测试私钥做出；这里不签名。</p>
+<div class="code"><pre data-lang="js"><code>import { delegationDigest, recoverAddress, eqAddr, TapeAPIError } from '@tapeapi/verify'
+
+const chainId = 56
+const hub = '0xe61A9C7213a6Aa616C246a2B569e555B417b25ee'      // DeWebHub：委托域的 verifyingContract
+const holder = '0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A'   // 实际使用时，是从链上读到的电路持有人
+const delegation = {
+  container: '0x86DDaEF00401E3F10418398D67D7189fc458eA95',
+  signer: '0x1563915e194D8CfBA1943570603F7606A3115508',
+  expires: 1791592000,
+}
+const sig = '0x994dcf9eb17d5a15516f6950754a02396ea980d5cda5d234218421432af87f4b3046e4061758dc5d04a31224c2bd152e45429d9c119a21a20659a3e84092567c1c'
+
+const who = recoverAddress(delegationDigest(chainId, hub, delegation), sig)
+console.log(who, eqAddr(who, holder))
+
+const moved = recoverAddress(delegationDigest(chainId, hub, { ...delegation, expires: delegation.expires + 1 }), sig)
+console.log(eqAddr(moved, holder))
+
+try {
+  recoverAddress(delegationDigest(chainId, hub, delegation), sig.slice(0, -2))
+} catch (e) {
+  console.log(e instanceof TapeAPIError, e.code, e.message)
+}</code></pre></div>
+<p>在检出里存成 <code>.mjs</code> 文件，用 <code>node</code> 运行，输出：</p>
+<div class="code"><pre data-lang="text"><code>0x19E7E376E7C213B7E7e7e46cc70A5dD086DAff2A true
+false
+true BAD_SIGNATURE signature must be 65 bytes</code></pre></div>
+<p>第一行是持有人：这个签名是持有人对恰好这些字段签的。把到期时间改动一秒，摘要就变了，同一个签名恢复出的是另一个地址。长度不对的签名会被拒绝，抛出 <code>TapeAPIError</code>，而不是给出一个地址。</p>
+<p>其它签名的用法相同：签名的回答用 <code>recoverResponseSigner(信封字段, sig)</code>（TAPI-21 §3.2），凭证用 <code>recoverVoucherSigner</code>，清单内容签名（TAPI-20 §3.10）用 <code>manifestContentDigest</code> 加 <code>recoverAddress</code>。全部导出见 <a href="https://github.com/BruceLanLan/tapeapi/blob/main/verify/README.md" rel="noopener"><code>verify/README.md</code></a>。</p>
+<h2 id="在浏览器里"><a class="anchor" href="#在浏览器里" aria-hidden="true">#</a>在浏览器里</h2>
+<p><a href="https://github.com/BruceLanLan/tapeapi/tree/main/examples/verify-browser" rel="noopener"><code>examples/verify-browser/</code></a> 是一个不需要构建的 HTML 文件。它的 import map 把 <code>@tapeapi/verify</code> 指向 <code>verify/src/index.js</code>，把每个 <code>@noble/*</code> 说明符指向浏览器加载的 ESM 文件；页面对同一条向量做上面的核对。用 http 托管仓库根目录（模块脚本不能从 <code>file://</code> 加载）：</p>
+<div class="code"><pre data-lang="sh"><code>python3 -m http.server 8000 --bind 127.0.0.1
+# 打开 http://127.0.0.1:8000/examples/verify-browser/</code></pre></div>
+<p><code>node --test examples/verify-browser/verify-browser.test.mjs</code> 在 Node 里经由页面自己的 import map 运行同一个 <code>check.mjs</code>。另有两项测试保证本包在浏览器里可用：</p>
+<ul><li><code>verify/test/closure.test.mjs</code> 读取整个导入闭包（verify 的 5 个文件，加上它们用到的 14 个 <code>@noble</code> 文件，按浏览器条件解析），确认没有 <code>node:</code> 导入、没有动态 <code>import(</code> 或 <code>require(</code>、没有自由的 <code>Buffer</code> 或 <code>process</code>；</li><li><code>verify/test/budget.test.mjs</code> 把发布体积和闭包体积限制在 3.2 实测值加 10% 以内。</li></ul>
+<h2 id="与-tapeapisdk-的关系"><a class="anchor" href="#与-tapeapisdk-的关系" aria-hidden="true">#</a>与 @tapeapi/sdk 的关系</h2>
+<p>代码在 3.2 候选里从 <code>@tapeapi/sdk</code> 原样搬来。SDK 以精确版本依赖 <code>@tapeapi/verify</code>，SDK 的 <code>canon</code>、<code>abi</code>、<code>sig</code> 入口转发这些函数：每个名字在两个包里是同一个值。<code>TapeAPIError</code> 是同一个类，由 SDK 转发，所以无论哪个包抛出、你从哪个包导入它， <code>instanceof TapeAPIError</code> 都成立（<code>sdk/test/verify-reexport.test.mjs</code> 两个方向都核对）。</p>
+<p>如果你只需要核对手里已有的签名，比如在网页或小型 worker 里，单独用 <code>@tapeapi/verify</code>。如果要解析服务、读链、调用或签名，用 <code>@tapeapi/sdk</code>；这里的一切它都已包含。</p>
+</article>
+<nav class="pn"><a class="prev" href="reconcile"><span>上一篇</span>回执对账（实验性）</a><a class="next" href="receipts-and-payment-protocols"><span>下一篇</span>回执与支付协议（实验性）</a></nav>
+<p class="edit"><a href="https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/zh-CN/verify.md" rel="noopener">在 GitHub 上编辑此页</a></p>
+</main>
+<aside class="toc"><p class="gtitle">本页内容</p><ul><li class="l2"><a href="#它做什么不做什么">它做什么，不做什么</a></li><li class="l2"><a href="#一个完整的离线核对">一个完整的离线核对</a></li><li class="l2"><a href="#在浏览器里">在浏览器里</a></li><li class="l2"><a href="#与-tapeapisdk-的关系">与 @tapeapi/sdk 的关系</a></li></ul></aside>
+</div>
+</body>
+</html>

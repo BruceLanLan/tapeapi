@@ -25,9 +25,10 @@ export interface RpcOptions {
   transportRetryMs?: number
   /** @experimental (2.3) Extra rounds for a read whose round found too few answers, whose failing nodes all failed by a
    *  network failure (a broken or refused connection, a DNS failure, an HTTP 5xx without a JSON-RPC answer other than a
-   *  gateway timeout 504, 522 or 524; never a timeout or an abort), and which took less than `rpcRetryFastMs`: every node
-   *  is asked again and the same agreement is needed. A timeout, a slow round, a disagreement, a JSON-RPC error or a
-   *  refusal is never retried. 0 to 5 (default 2); 0 turns it off. */
+   *  gateway timeout 504, 522 or 524; never a timeout or an abort) or, since 4.0.0, on a read pinned to a block, said they
+   *  do not have that block yet, and which took less than `rpcRetryFastMs`: every node is asked again, at the same block,
+   *  and the same agreement is needed. A timeout, a slow round, a disagreement, any other JSON-RPC error or a refusal is
+   *  never retried. 0 to 5 (default 2); 0 turns it off. */
   rpcRetries?: number
   /** @experimental (2.3) The most the waits before those rounds add up to, in ms (exponential from 400 ms with jitter;
    *  0 to 10000, default 2000; 0 turns retrying off). */

@@ -257,3 +257,4 @@ test('FIXED P101-4: a failed write gives back the frame a full ring shifted out 
   assert.equal((await send(ow, { room: w, frame: wire(0x02, 2) })).status, 200)
   assert.deepEqual((await waiting).frames, [{ i: 1, frame: wire(0x02, 2) }])
 })
+// test-tier: integration (socket)

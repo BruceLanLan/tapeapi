@@ -59,7 +59,7 @@ The same "change both together" rule applies to the other bilingual documents:
 
 ## 4. Setting up and running the tests
 
-Prerequisites: **Node.js 22 or later**, **Python 3** (standard library only) and [Foundry](https://getfoundry.sh). Clone with the submodule (forge-std):
+Prerequisites: **Node.js 24 or later**, **Python 3** (standard library only) and [Foundry](https://getfoundry.sh). Clone with the submodule (forge-std):
 
 ```sh
 git clone --recurse-submodules https://github.com/BruceLanLan/tapeapi.git
@@ -77,7 +77,9 @@ python3 spec/vectors/verify.py    # an independent Python implementation checks 
 cd contracts && forge test        # Solidity
 ```
 
-[CI](.github/workflows/ci.yml) runs the same three on every push to `main` and on every pull request (Node 22, Python 3.12, Foundry). A PR is reviewed only once CI is green.
+`npm test` is the same as `npm run test:full`. While you work, `npm run test:fast` runs only the in-process unit tests (no server, no child process, no browser; about half a minute, measured on 2026-11-12 with Node 26 on 8 cores), and `npm run test:integration` runs the rest: the files that start a local server or a child process, open a socket, or take more than about ten seconds on their own. Such a file ends with a line `// test-tier: integration (<reasons>)`; add it when you add one. The two tiers together are exactly the files of `npm test`, and `npm test` is still the suite that must pass.
+
+[CI](.github/workflows/ci.yml) runs the same three on every push to `main` and on every pull request (Node 24, Python 3.12, Foundry). A PR is reviewed only once CI is green.
 
 If you change a signature, a hash or an encoding, change `sdk/`, `spec/vectors/verify.py` and the Solidity tests together (`node scripts/gen-vectors.mjs` regenerates the vectors): the three implementations must agree before anything lands.
 
@@ -121,13 +123,13 @@ We follow semver, applied to the standard and to the packages separately.
 |---|---|
 | `spec/` | TAPI-1 and TAPI-20…27, plus test vectors and `verify.py` in `spec/vectors/`. Bilingual, English authoritative, CC0. |
 | `contracts/` | `src/ServiceDirectory.sol`, `src/TapeAPIEscrow.sol`, `src/ChannelBus.sol`, Foundry tests in `test/`; forge-std is a submodule in `lib/`. |
-| `sdk/` | `@tapeapi/sdk` — ESM, Node 22+ and browser, depends only on `@noble/*`. |
+| `sdk/` | `@tapeapi/sdk` — ESM, Node 24+ and browser, depends only on `@noble/*`. |
 | `server/` | `@tapeapi/server` — the provider runtime (Node and the Fetch API). |
 | `examples/` | Runnable examples, including the public service and the relay; index in `examples/README.md`. |
 | `conformance/` | A black-box conformance suite for providers and relays. |
 | `site/` | The static site at tapeapi.fun: home, docs (generated), playground, status, holder console. |
 | `docs/` | The guides (`docs/guides/`), explainers and the operator guide — see `docs/README.md`. |
-| `scripts/` | Build scripts (`build-docs`, `build-playground`, `build-console`), `gen-vectors`, `monitor` (the status check CI runs every 30 minutes), `channel-keys`, `probe-mainnet` (read-only). |
+| `scripts/` | Build scripts (`build-docs`, `build-playground`, `build-console`), `gen-vectors`, `monitor` (the status check CI is scheduled every 30 minutes; in practice it runs every few hours), `channel-keys`, `probe-mainnet` (read-only). |
 | `DESIGN.md` | The design contract every module must obey. |
 
 ## 9. Documents
@@ -189,7 +191,7 @@ If you add a document, link it from `docs/README.md` and write both language hal
 
 ## 4. 环境与测试
 
-前置条件：**Node.js 22 或更高**、**Python 3**（只用标准库）与 [Foundry](https://getfoundry.sh)。克隆时带上子模块（forge-std）：
+前置条件：**Node.js 24 或更高**、**Python 3**（只用标准库）与 [Foundry](https://getfoundry.sh)。克隆时带上子模块（forge-std）：
 
 ```sh
 git clone --recurse-submodules https://github.com/BruceLanLan/tapeapi.git
@@ -207,7 +209,9 @@ python3 spec/vectors/verify.py    # 独立的 Python 实现校验测试向量
 cd contracts && forge test        # Solidity
 ```
 
-[CI](.github/workflows/ci.yml) 在每次推送到 `main` 和每个拉取请求上跑同样的三套（Node 22、Python 3.12、Foundry）。CI 通过后才会评审 PR。
+`npm test` 与 `npm run test:full` 相同。开发过程中，`npm run test:fast` 只跑进程内的单元测试（不起服务器、不起子进程、不开浏览器；约半分钟，2026-11-12 在 Node 26、8 核上测得），`npm run test:integration` 跑其余的：起本地服务器或子进程、开套接字，或单独跑要十秒以上的文件。这类文件以一行 `// test-tier: integration (<原因>)` 结尾，新增这类文件时请加上。两档合起来恰好是 `npm test` 的全部文件；提 PR 前必须全过的仍是 `npm test`。
+
+[CI](.github/workflows/ci.yml) 在每次推送到 `main` 和每个拉取请求上跑同样的三套（Node 24、Python 3.12、Foundry）。CI 通过后才会评审 PR。
 
 改了签名、哈希或编码，就要同时改 `sdk/`、`spec/vectors/verify.py` 与 Solidity 测试（`node scripts/gen-vectors.mjs` 重新生成向量）：三方实现一致才能合入。
 
@@ -251,13 +255,13 @@ GitHub Pages 不执行构建，所以 `site/` 下有些文件是生成后**提�
 |---|---|
 | `spec/` | TAPI-1 与 TAPI-20…27，测试向量与 `verify.py` 在 `spec/vectors/`。双语，英文为准，CC0。 |
 | `contracts/` | `src/ServiceDirectory.sol`、`src/TapeAPIEscrow.sol`、`src/ChannelBus.sol`，Foundry 测试在 `test/`；forge-std 是 `lib/` 下的子模块。 |
-| `sdk/` | `@tapeapi/sdk`——ESM，Node 22+ 与浏览器，仅依赖 `@noble/*`。 |
+| `sdk/` | `@tapeapi/sdk`——ESM，Node 24+ 与浏览器，仅依赖 `@noble/*`。 |
 | `server/` | `@tapeapi/server`——提供者运行时（Node 与 Fetch API）。 |
 | `examples/` | 可运行示例，包括公共服务与中继；索引见 `examples/README.md`。 |
 | `conformance/` | 面向提供者与中继的黑盒一致性测试。 |
 | `site/` | tapeapi.fun 静态站点：首页、手册（生成）、调试台、状态页、持有人控制台。 |
 | `docs/` | 指南（`docs/guides/`）、说明文档与运营手册——见 `docs/README.md`。 |
-| `scripts/` | 构建脚本（`build-docs`、`build-playground`、`build-console`）、`gen-vectors`、`monitor`（CI 每 30 分钟跑一次的状态检查）、`channel-keys`、`probe-mainnet`（只读）。 |
+| `scripts/` | 构建脚本（`build-docs`、`build-playground`、`build-console`）、`gen-vectors`、`monitor`（CI 排的是每 30 分钟、实际每几个小时跑一次的状态检查）、`channel-keys`、`probe-mainnet`（只读）。 |
 | `DESIGN.md` | 所有模块必须遵守的设计契约。 |
 
 ## 9. 文档

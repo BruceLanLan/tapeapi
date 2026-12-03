@@ -37,7 +37,7 @@ test('build-playground: the committed vendor/ and every page that loads it are e
   }
   // The pages that load the tree are among the outputs, so a stale path in any of them fails above.
   // 加载这棵树的页面都在输出里，任何一个里的旧路径都会在上面失败。
-  for (const p of ['playground/index.html', 'playground/playground.js', 'verify/index.html', 'verify/verify.js', 'verify/lib.js', 'dashboard/index.html', 'dashboard/dashboard.js', 'dashboard/lib.js']) {
+  for (const p of ['playground/index.html', 'playground/playground.js', 'verify/index.html', 'verify/verify.js', 'verify/lib.js', 'dashboard/index.html', 'dashboard/dashboard.js', 'dashboard/lib.js', 'passport/index.html', 'passport/passport.js', 'passport/lib.js']) {
     assert.ok(files.has(p), `${p} is rewritten by the build`)
   }
 })
@@ -96,6 +96,20 @@ test('build-playground: the vendored SDK is sdk/src byte for byte, and the whole
   }
 })
 
+// The passport page's resolver: passport/src byte for byte, its live layer and what that imports (core, texts), nothing
+// else of the package; its SDK imports by package name land on the same vendored SDK files as the pages' path imports.
+// 护照页的解析器：与 passport/src 逐字节相同，只有在线层及其导入（核心、文字）；它按包名导入的 SDK 与页面按路径导入的是同一批文件。
+test('build-playground: the vendored passport resolver is passport/src byte for byte, and its @tapeapi/sdk names map to the vendored SDK', () => {
+  const pp = [...files.keys()].filter((p) => p.startsWith(`${DIR}/tapeapi-passport/`) && p.endsWith('.js')).map((p) => posix.basename(p)).sort()
+  assert.deepEqual(pp, ['passport-core.js', 'passport-live.js', 'passport-text.js'])
+  for (const f of pp) assert.equal(readSite(`${DIR}/tapeapi-passport/${f}`), readFileSync(join(ROOT, 'passport/src', f), 'utf8'), f)
+  const imports = importMap()
+  const sdkExports = JSON.parse(readFileSync(join(ROOT, 'sdk/package.json'), 'utf8')).exports
+  for (const [spec, sub] of [['@tapeapi/sdk', '.'], ['@tapeapi/sdk/rpc', './rpc'], ['@tapeapi/sdk/abi', './abi'], ['@tapeapi/sdk/chains', './chains'], ['@tapeapi/sdk/sig', './sig']]) {
+    assert.equal(imports[spec], `./vendor/${hash}/tapeapi-sdk/${posix.basename(sdkExports[sub].default)}`, spec)
+  }
+})
+
 test('build-playground: the vendored @noble files are the installed package files, byte for byte (less a source-map line)', () => {
   let n = 0
   for (const [src, dest] of graph().files) {
@@ -108,7 +122,7 @@ test('build-playground: the vendored @noble files are the installed package file
 })
 
 test('build-playground: licenses travel with the code', () => {
-  for (const dir of ['tapeapi-sdk', 'noble-hashes', 'noble-curves', 'noble-ciphers']) {
+  for (const dir of ['tapeapi-sdk', 'tapeapi-passport', 'noble-hashes', 'noble-curves', 'noble-ciphers']) {
     const lic = files.get(`${DIR}/${dir}/LICENSE`)
     assert.ok(lic && /MIT License|Permission is hereby granted/.test(lic), `${DIR}/${dir}/LICENSE`)
   }

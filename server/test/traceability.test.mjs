@@ -155,3 +155,4 @@ test('D16: when an in-flight reservation is the highest figure, the stale answer
   release()
   assert.equal((await inflight).env.ok, true)
 })
+// test-tier: integration (server)

@@ -70,3 +70,4 @@ test('group-chat example, two independent clients through a verified relay: deli
   const [inv] = (await core.recv(r.inboxRoom, -1)).frames
   assert.throws(() => channel.openFromInbox(channel.fromBase64(inv.frame), { self: { container: '0x' + '00'.repeat(20), staticSecret: stranger.x25519.secretKey } }))
 })
+// test-tier: integration (server)

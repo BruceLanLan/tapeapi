@@ -168,3 +168,4 @@ test('prices show: a table saved with a byte order mark reads; sdk/src holds no 
   for (const f of fs.readdirSync(src).filter((x) => x.endsWith('.js'))) assert.ok(!fs.readFileSync(path.join(src, f), 'utf8').includes('\uFEFF'), `${f} holds a literal U+FEFF: write it as \\uFEFF`)
 })
 
+// test-tier: integration (child process)

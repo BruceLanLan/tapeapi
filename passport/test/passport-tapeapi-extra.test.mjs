@@ -1,8 +1,10 @@
 // TapeAPI-local cases, NOT the draft's vectors (those are vectors.test.mjs): the gaps the prototype found on 2026-10-28
 // (capital look-alikes, code points above U+FFFF, decimal literals in a registration file), the reference's own
 // robustness checks, and the package's browser-safety. Every expected value here was checked against passport.py
-// (cae25e6) when written; see test/helpers/extra-cases.mjs.
-// TapeAPI 自己的用例，不是草案向量：原型发现的缺口、参考实现自带的健壮性检查、包的浏览器可用性。预期值写入时已用 passport.py 核对。
+// (cae25e6) when written; for cbf4e03 they were re-read against the diff (the listing check does not touch these paths),
+// not re-run against cbf4e03's passport.py; see test/helpers/extra-cases.mjs.
+// TapeAPI 自己的用例，不是草案向量：原型发现的缺口、参考实现自带的健壮性检查、包的浏览器可用性。预期值写入时已用 passport.py（cae25e6）
+// 核对；对 cbf4e03 只按 diff 复核过（listing 检查不经过这些路径），没有用 cbf4e03 的 passport.py 重跑。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'

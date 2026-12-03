@@ -9,8 +9,8 @@ release. The examples run on the SDK's fake chain and in tests only; they are no
 > against a malicious service. A receipt proves what the other side signed, not that the data is right, nor which
 > upstream model ran. Until shells check it, the user compares the site the wallet says the request comes from with
 > the caller named in the grant. A grant contains no payment. Paid calls rely on an escrow that is not audited and not
-> deployed, so they cannot be used on mainnet. Visitor grants have no TAP today: this is a prototype. TAP-11, TAP-13 and
-> TAP-14 to TAP-18 are merged as Draft (merging is not adoption).
+> deployed, so they cannot be used on mainnet. Visitor grants have no TAP today: this is a prototype. TAP-11, TAP-13 to
+> TAP-19 and TAP-21 are merged as Draft (merging is not adoption).
 
 ## 1. Container to container, with the existing API
 

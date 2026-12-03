@@ -1,0 +1,147 @@
+# Release: a pushed tag vX.Y.Z packs the seven packages (verify, sdk, server, interop, passport, policy-circuit, pay), writes SHA256SUMS,
+# attests each tarball's build provenance and creates the GitHub Release with the tarballs and SHA256SUMS. It does not
+# publish to npm (4.0.0, Bruce 2026-12-03): the packages are installed from the Release's tarballs. npm is only read, to warn
+# if someone else has published a package under one of these names and versions.
+# Run by hand (workflow_dispatch) it is a dry run: it packs and checksums and keeps the files as a workflow artifact for
+# 7 days; the publish job does not run at all, so a dry run cannot publish whatever is chosen in the form.
+# Everything it uses is in this repository: scripts/release-ci.mjs (tested by scripts/release-ci.test.mjs),
+# scripts/release-checksums.mjs, the package.json files and CHANGELOG.md (the release notes are its "## [X.Y.Z]" section).
+# No `npm ci`: packing needs no dependencies, so no dependency code runs next to the publish credentials.
+# 发布：推送 vX.Y.Z 标签时，打包七个包（verify、sdk、server、interop、passport、policy-circuit、pay），写 SHA256SUMS，为每个 tgz 做构建来源证明，
+# 创建附 tgz 与 SHA256SUMS 的 GitHub Release。不发到 npm（4.0.0，Bruce 2026-12-03 定）：各个包从 Release 的 tgz 安装。npm 只读，
+# 用来提醒有没有别人用这些名字和版本发过包。
+# 手动运行（workflow_dispatch）是演练：只打包、算校验值，文件作为工作流产物保留 7 天；发布任务根本不运行，所以表单里选什么都发布不了。
+# 它只用本仓库里的东西：scripts/release-ci.mjs（由 scripts/release-ci.test.mjs 测试）、scripts/release-checksums.mjs、各 package.json
+# 与 CHANGELOG.md（发布说明就是其中 "## [X.Y.Z]" 一节）。不跑 `npm ci`：打包不需要依赖，发布凭据旁边不运行任何依赖的代码。
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    # The public repository only (the private copy it is staged from has the same file). / 只在公开仓库运行。
+    if: github.repository == 'BruceLanLan/tapeapi'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # One exact Node for packing and publishing: its npm (11.19.0) has trusted publishing (npm >= 11.5.1, Node >= 22.14),
+      # and the gzip layer of a tarball depends on the toolchain, so it is not left to float.
+      # 打包与发布用同一个确切的 Node：它带的 npm（11.19.0）支持 trusted publishing；tgz 的 gzip 层取决于工具链，所以不让它浮动。
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.21.0'
+
+      # A tag must be vX.Y.Z, equal the sdk and server version, and point at a commit on main (CI ran on it there).
+      # 标签必须是 vX.Y.Z、等于 sdk 与 server 的版本，并指向 main 上的提交（CI 已在 main 上跑过它）。
+      - name: Check the tag
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            node scripts/release-ci.mjs check "$REF_NAME" >> "$GITHUB_OUTPUT"
+            git fetch --no-tags origin main
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+              echo "::error::$REF_NAME points at $GITHUB_SHA, which is not on main"
+              exit 1
+            fi
+          else
+            node scripts/release-ci.mjs check --dry-run >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+      - name: Pack the seven packages and write SHA256SUMS
+        env:
+          EVENT: ${{ github.event_name }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          out="$RUNNER_TEMP/out"
+          node scripts/release-ci.mjs pack "$out/release"
+          ( cd "$out/release" && sha256sum -c SHA256SUMS )
+          allow=''
+          if [ "$EVENT" != push ]; then allow='--allow-missing'; fi
+          node scripts/release-ci.mjs notes "$VERSION" "$out/release" $allow > "$out/notes.md"
+          # Read-only: which versions are already on npm; one with other bytes fails here, before anything is public.
+          # 只读：哪些版本已在 npm 上；字节不同的在这里就失败，那时什么都还没公开。
+          node scripts/release-ci.mjs npm-check "$out/release" > "$RUNNER_TEMP/npm-check.txt"
+          cat "$RUNNER_TEMP/npm-check.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Release files ($EVENT, v$VERSION)"
+            echo '```'
+            ls -l "$out/release"
+            cat "$out/release/SHA256SUMS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/out
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    # Only for a pushed tag: a dry run (workflow_dispatch) never reaches this job.
+    # 只在推送标签时运行：演练（workflow_dispatch）永远到不了这个任务。
+    needs: pack
+    if: github.event_name == 'push' && github.repository == 'BruceLanLan/tapeapi'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Its protection rules (a required reviewer, tags v* only) are set on GitHub.
+    # 它的保护规则（必须有人审核、只允许 v* 标签）在 GitHub 上设置。
+    environment: release
+    # The only job with id-token (the attestation) and write access (the Release, the attestation).
+    # 唯一带 id-token（来源证明）和写权限（Release、来源证明）的任务。
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.21.0'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/out
+
+      - name: Check the files against SHA256SUMS
+        run: |
+          cd "$RUNNER_TEMP/out/release"
+          ls -l
+          sha256sum -c SHA256SUMS
+
+      # Again, right before anything public (the registry may have changed since the pack job).
+      # 在任何公开动作之前再查一次（pack 之后 npm 上可能有变化）。
+      - name: Check npm (read-only)
+        run: node scripts/release-ci.mjs npm-check "$RUNNER_TEMP/out/release"
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/out/release/*.tgz
+
+      # The Release first: its files are the ones the docs install from. A rerun finds it and checks its digests.
+      # 先建 Release：文档就是从它的文件安装的。重跑时找到它，并核对各文件的 digest。
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: node scripts/release-ci.mjs github-release "$REF_NAME" "$RUNNER_TEMP/out/release" "$RUNNER_TEMP/out/notes.md"

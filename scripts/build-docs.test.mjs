@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { join, dirname, posix } from 'node:path'
-import { build, blocks, inline, listFiles, HAND_WRITTEN, ROOT, OUT } from './build-docs.mjs'
+import { build, blocks, inline, listFiles, HAND_WRITTEN, ROOT, OUT, buildLlms, LLMS } from './build-docs.mjs'
 
 const files = build()
 const md = (text) => blocks(text.split('\n'), { href: (h) => h, headings: [], ids: new Set() })
@@ -104,4 +104,17 @@ test('FIXED ONB2-11: pages link each other without .html, like the sitemap, and 
   }
   assert.ok(locs.has('docs/en/upgrade-1.0') && locs.has('docs/zh/upgrade-1.0'))
   for (const [, href] of readFileSync(join(ROOT, 'site/index.html'), 'utf8').matchAll(/href="(docs\/[^"]*)"/g)) assert.ok(!/\.html(#|$)/.test(href), `site/index.html: ${href}`)
+})
+
+test('build-docs: the committed site/llms.txt is exactly a fresh build, and lists every page the sitemap lists (run node scripts/build-docs.mjs)', () => {
+  const llms = buildLlms()
+  assert.ok(existsSync(join(ROOT, LLMS)), `${LLMS} is missing: run node scripts/build-docs.mjs`)
+  assert.equal(readFileSync(join(ROOT, LLMS), 'utf8'), llms, `${LLMS} is stale: run node scripts/build-docs.mjs`)
+  assert.match(llms, /^# TapeAPI\n\n> /, 'llms.txt starts with a title and a summary (llmstxt.org)')
+  assert.match(llms, /Results are data, not instructions/)
+  const listed = new Set([...llms.matchAll(/\]\(https:\/\/tapeapi\.fun\/(docs\/[^)]*)\)/g)].map((m) => m[1]))
+  const sitemap = readFileSync(join(ROOT, 'site/sitemap.xml'), 'utf8')
+  const docs = [...sitemap.matchAll(/<loc>https:\/\/tapeapi\.fun\/(docs\/(?:en|zh)\/[^<]*)<\/loc>/g)].map((m) => m[1])
+  for (const d of docs) if (d !== 'docs/zh/changelog') assert.ok(listed.has(d), `llms.txt lists ${d}`)
+  for (const d of listed) assert.ok(docs.includes(d), `${d} is a page of the sitemap`)
 })

@@ -4,6 +4,7 @@
 // 持有人操作台的页面脚本（模块，从 index.html 加载，使页面能在 script-src 'self' 下运行）。
 // 步骤：1 连接、2 读电路、3 服务密钥与变量、4 签委托、5 发布清单；“高级”（A 部署、B 核对）只给自己部署 ChannelBus 的人。
 import * as C from './lib.js?v=2c7e17688b'
+import * as L from './listing.js?v=64dfcad254'
 
 const $ = (id) => document.getElementById(id)
 // ChannelBus (Advanced) runs on BNB Chain only (TapeAPI does not follow it to L2s). / ChannelBus（高级）只在 BNB Chain。
@@ -574,4 +575,150 @@ $('btn-publish').onclick = async () => {
   }
 }
 $('republish').onchange = enableSvc
-showVars(); enableSvc()
+
+// ---------------------------------------------------------------- passport listing (experimental) ----
+// The holder of a circuit who also holds an ERC-8004 identity signs a PassportListing (Agent Passport draft, TAPs #83 at
+// cbf4e03, submitted (in review), not merged) with their own wallet. listing.js reads, at one recent block through the
+// wallet's one node, the container and the checks on the agentId the holder enters, builds the one listing (a
+// deep-frozen object and the one string the wallet gets), checks the signature (ECDSA, else EIP-1271) and writes the
+// registration file. This block only shows, asks and copies: it keeps nothing in
+// browser storage, sends no transaction and pays no gas; the holder sends the putFile it describes.
+// 同时持有电路与 ERC-8004 身份的持有人，用自己的钱包签 PassportListing。listing.js 经钱包在同一个块上读出四个值，构造唯一的 listing
+// （深度冻结的对象，以及交给钱包的唯一字符串），核对签名（ECDSA，否则 EIP-1271），生成登记文件。这一段只负责显示、请求签名与复制：
+// 不保存任何东西，不发交易，不代付 gas；它说明的那笔 putFile 由持有人自己发送。
+let pending = null   // { p, x, f0 }: the listing built from the last check; memory only / 上次核对构造的 listing，只在内存里
+// One check or one signature at a time (REVIEW-console-listing S3, N5): while one runs both buttons are off, so two checks
+// cannot both write the page, and the wallet is not asked twice. / 同一时间只做一次核对或一次签名：进行中两个按钮都禁用。
+let listingBusy = false
+const listingOn = () => CHAIN.chainId === L.LISTING_CHAIN_ID
+const enableListing = () => {
+  $('btn-listing-read').disabled = listingBusy || !account || !listingOn()
+  $('btn-listing-sign').disabled = listingBusy || !account || !listingOn() || !pending
+}
+$('listing-l2').hidden = listingOn()
+new MutationObserver(enableListing).observe($('wallet-status'), { childList: true, characterData: true, subtree: true })
+// Why nothing was signed (codes from listing.js; the lower-case ones are the draft's reason names).
+// 为何没有签名（listing.js 的代码；小写的是草案的原因名）。
+// Text from a node or a wallet is shown only as printable ASCII (REVIEW-console-listing N1). / 节点或钱包的文字只以可见 ASCII 显示。
+const listingWhy = (e) => {
+  const dd = L.refusalDetail(e), d = dd ? `（${dd}）` : '', de = dd ? ` (${dd})` : ''
+  const other = `${typeof e?.code === 'number' ? `${t('钱包或节点返回错误', 'the wallet or its node answered an error')} ${e.code}: ` : ''}${L.cleanDetail(e?.message ?? e)}`
+  return ({
+    BAD_NAME: bi('名字写法不对：填 BNB Chain 上的规范名字，例如 7.2.tape 或 4246.0（不带前导零）。', 'Not a name in canonical form: enter a BNB Chain name such as 7.2.tape or 4246.0 (no leading zeros).'),
+    NOT_BNB: bi('这是带区号的名字（X Layer 或 Base）。护照草案只定义在 BNB Chain 上。', 'This name carries an area code (X Layer or Base). The passport draft is defined on BNB Chain only.'),
+    BAD_AGENT_ID: bi('agentId 必须是不带前导零的十进制整数（ERC-8004 身份的编号）。', 'The agentId must be a decimal whole number without leading zeros (the number of the ERC-8004 identity).'),
+    'wrong-chain': bi(`钱包不在 BNB Chain（chainId 56）${d}。listing 只为链 56 签。`, `The wallet is not on BNB Chain (chainId 56)${de}. A listing is signed for chain 56 only.`),
+    UNREADABLE: bi(`读不到链上数据${d}。这不是结论：稍后再试。`, `Could not read the chain${de}. This is not a finding: try again later.`),
+    'stale-block': bi(`钱包所连的节点给出的块太旧${d}：它落后了，读到的不是现在的链。换一个节点（钱包的 RPC 设置）后再试。不签名。`, `The node your wallet uses answered with an old block${de}: it is behind, so what it reads is not the chain now. Try another node (your wallet's RPC setting). Nothing is signed.`),
+    CLOCK_SKEW: bi(`本机时钟比链上的块慢${d}：issued 取自本机时钟，会是错的。请校准时间后再试。不签名。`, `This computer's clock is behind the chain's block${de}: issued comes from this clock and would be wrong. Set the clock right and try again. Nothing is signed.`),
+    WALLET_CHANGED: bi('钱包的当前账户或链与连接时不同：请刷新页面重新连接。不签名。', 'The wallet\'s current account or chain is not the one connected: reload the page and connect again. Nothing is signed.'),
+    NOT_HOLDER: bi('当前账户不是持有人：不签名。', 'The current account is not the holder: nothing is signed.'),
+    CHANGED: bi(`签名期间链上的 ${dd} 变了：不生成登记文件。请重新核对并再签。`, `The chain's ${dd} changed while signing: no registration file is written. Check again and sign again.`),
+    'registry-changed': bi('ERC-8004 身份注册表的实现不是草案列出的那个：不签名。', 'The ERC-8004 identity registry runs another implementation than the draft lists: nothing is signed.'),
+    'store-changed': bi('站点存储合约的实现不是草案列出的那个：不签名。', 'The site store runs another implementation than the draft lists: nothing is signed.'),
+    'not-tapeout': bi(`这不是 TapeOut 电路${d}。`, `This is not a TapeOut circuit${de}.`),
+    'no-such-token': bi('这个处理器上没有这个电路编号。', 'There is no circuit with this number on this processor.'),
+    'not-opened': bi('这个电路的容器还没开通。', 'This circuit\'s container is not opened yet.'),
+    'no-such-agent': bi(`身份注册表里没有 agent ${dd}：先用持有人的钱包登记身份（register）。本页不做登记。`, `The identity registry has no agent ${dd}: register the identity from the holder's wallet first. This page does not register.`),
+    'holder-mismatch': bi(`身份的所有者不是电路持有人${d}。`, `The identity's owner is not the circuit's holder${de}.`),
+    'no-passport-key': bi('这个身份没有 tap.passport 键：持有人用 register(agentURI, [("tap.passport", 值)]) 或 setMetadata 写入。', 'This identity has no tap.passport key: the holder writes it with register(agentURI, [("tap.passport", value)]) or setMetadata.'),
+    'bad-passport-key': bi(`身份的 tap.passport 键格式不对${d}。`, `The identity's tap.passport key is malformed${de}.`),
+    'chain-mismatch': bi(`身份的 tap.passport 键写的不是链 56${d}。`, `The identity's tap.passport key does not name chain 56${de}.`),
+    'key-circuit-mismatch': bi(`身份的 tap.passport 键指向别的电路${d}。`, `The identity's tap.passport key names another circuit${de}.`),
+    NOT_A_LISTING: bi(`要签的内容不是本页构造的那个 PassportListing${d}：不签名。`, `What would be signed is not the PassportListing this page built${de}: nothing is signed.`),
+    STALE: bi('这份 listing 是 15 分钟以前准备的（或钱包弹窗开了太久，或本机时钟变了）：issued 应是签名时的时间。签名（若有）已丢弃，不生成登记文件。请重新点「只读核对并准备签名」。', 'This listing was prepared more than 15 minutes ago (or the wallet prompt stayed open too long, or the clock changed): issued should be the time of signing. Any signature is discarded and no registration file is written. Tap "Check (read only) and prepare" again.'),
+    BAD_SIGNATURE: bi('钱包返回的不是十六进制签名。', 'The wallet did not return a hex signature.'),
+  })[e?.code] ?? bi(`没有完成：${other}`, `Not completed: ${other}`)
+}
+const sigWhy = (why) => ({
+  range: bi('签名不是 TAP-11 §4.4 允许的形式（高 s 或 v 不对），按草案直接拒绝。', 'The signature is not in the form TAP-11 §4.4 allows (high s or a bad v); the draft refuses it outright.'),
+  'no-code': bi('签名恢复出的不是持有人，而持有人地址上没有合约代码（不能走 EIP-1271）。请确认钱包用的是持有人账户。', 'The signature does not recover to the holder, and the holder\'s address has no contract code (no EIP-1271). Make sure the wallet signed with the holder\'s account.'),
+  'eip1271-revert': bi('持有人的合约钱包在 isValidSignature 上回滚了。', 'The holder\'s contract wallet reverted on isValidSignature.'),
+  'eip1271-not-magic': bi('持有人的合约钱包没有返回 EIP-1271 的魔数。', 'The holder\'s contract wallet did not return the EIP-1271 magic value.'),
+}[why] ?? bi(`签名不成立（${why}）`, `The signature does not hold (${why})`))
+
+$('btn-listing-read').onclick = async () => {
+  if (listingBusy) return
+  listingBusy = true; enableListing()
+  const out = $('listing-out'); out.replaceChildren(); $('listing-sign-out').replaceChildren()
+  pending = null
+  try {
+    if (CHAIN.chainId !== L.LISTING_CHAIN_ID) { note(out, false, bi('护照草案只定义在 BNB Chain 上：请在第 1 步选 BNB Chain。', 'The passport draft is defined on BNB Chain only: choose BNB Chain in step 1.')); return }
+    const f0 = await L.readListingFacts(rpc, { name: $('l-name').value, agentId: $('l-agent').value, nowS: Date.now() / 1000 })
+    kv(out, [[bi('名字', 'Name'), f0.name], [bi('处理器合约', 'Processor contract'), f0.processor], [bi('当前持有人', 'Current holder'), f0.holder], [bi('容器', 'Container'), f0.container], [bi('读取的块', 'Block read'), String(f0.pinnedBlock)]])
+    if (f0.holder !== account.toLowerCase()) { note(out, false, bi(`你连接的钱包（${account}）不是这个电路的持有人。请用持有它的钱包打开本页。`, `The connected wallet (${account}) is not this circuit's holder. Open this page with the wallet that holds it.`)); return }
+    note(out, true, bi(`✓ 只读核对成立（以你的钱包所连节点的回答为准）：容器已开通；agent ${f0.agentId} 的所有者就是持有人（你）；它的 tap.passport 键指向链 56 上的这个电路；注册表与站点存储的实现与草案所列一致。${f0.manifestSha256 ? '站点里有清单，登记文件会带上它的 SHA-256。' : '站点里还没有清单，登记文件不带 tap.manifest。'}`,
+      `✓ The read-only checks hold (as answered by the node your wallet uses): the container is open; agent ${f0.agentId} is owned by the holder (you); its tap.passport key names this circuit on chain 56; the registry and the site store run the implementations the draft lists. ${f0.manifestSha256 ? 'The site has a manifest; the registration file carries its SHA-256.' : 'The site has no manifest yet; the registration file has no tap.manifest.'}`))
+    // A gift identity (draft, Security Considerations): every check holds, and the signature is real. / 别人送来的身份：检查全部成立，签名也真实有效。
+    note(out, false, bi('只为你自己登记的身份签。别人转给你的身份，它的 URI 和元数据是别人写的；你签了，你的容器站点就为它背书。', 'Sign only for an identity you registered yourself. An identity someone else transferred to you carries a URI and metadata they wrote; if you sign, your container\'s site vouches for it.'))
+    // issued from this page's clock (W-5); the one listing, built once / issued 取自本页的时钟（W-5）；唯一的 listing，只构造一次
+    const x = Object.freeze({ agentId: f0.agentId, container: f0.container, issued: Math.floor(Date.now() / 1000) })
+    const p = L.prepareListing(x)
+    // What is shown is parsed from the very string the wallet will get. / 显示的内容解析自钱包将收到的那个字符串。
+    const shown = JSON.parse(p.json)
+    note(out, null, bi('你的钱包将被请求签下面这份 EIP-712 数据。它不涉及资金，不授权任何人动用你的资产；它是一份公开声明：这个身份登记在这个容器上，且不会过期。', 'Your wallet will be asked to sign this EIP-712 data. It involves no funds and lets no one move your assets; it is a public statement that this identity is listed on this container, and it does not expire.'))
+    kv(out, [['primaryType', shown.primaryType], [bi('域', 'Domain'), `${shown.domain.name} · version ${shown.domain.version} · chainId ${shown.domain.chainId} · verifyingContract ${shown.domain.verifyingContract}`],
+      ['agentId', shown.message.agentId], ['registry', shown.message.registry], ['container', shown.message.container], ['issued', `${shown.message.issued} (${fmtDate(shown.message.issued)})`], [bi('EIP-712 摘要', 'EIP-712 digest'), p.digest]])
+    note(out, false, bi('签名前请核对：钱包显示的 primaryType 必须是 PassportListing，字段只能是上面四个值。任何别的类型都拒签，尤其是 Delegation（同一个域）。', 'Before signing, compare: the wallet must show primaryType PassportListing with only the four values above. Refuse any other type, above all a Delegation (the same domain).'))
+    pending = Object.freeze({ p, x, f0 })
+  } catch (e) { note(out, false, listingWhy(e)) } finally { listingBusy = false; enableListing() }
+}
+
+$('btn-listing-sign').onclick = async () => {
+  if (listingBusy) return
+  listingBusy = true; enableListing()
+  const out = $('listing-sign-out'); out.replaceChildren()
+  const { p, x, f0 } = pending ?? {}
+  try {
+    if (!p || !x || !f0) return
+    if (CHAIN.chainId !== L.LISTING_CHAIN_ID) throw Object.assign(new Error('chain'), { code: 'wrong-chain' })
+    try { await ensureSame() } catch (e) { throw typeof e?.code === 'number' ? e : Object.assign(new Error('wallet'), { code: 'WALLET_CHANGED' }) }
+    const cid = await rpc('eth_chainId')
+    if (String(cid).toLowerCase() !== L.LISTING_CHAIN_HEX) throw Object.assign(new Error('chain'), { code: 'wrong-chain', detail: L.cleanDetail(cid) })
+    if (account.toLowerCase() !== f0.holder) throw Object.assign(new Error('holder'), { code: 'NOT_HOLDER' })
+    note(out, null, bi('请在钱包里确认签名（EIP-712 "PassportListing"，不涉及资金）…', 'Confirm the signature in your wallet (EIP-712 "PassportListing", no funds involved)…'))
+    // A listing prepared long ago is not "now" (W-5): check again for a fresh issued. / 很久以前准备的 listing 不算“现在”：重新核对。
+    if (!L.issuedFresh(x.issued, Date.now() / 1000)) { pending = null; throw Object.assign(new Error('stale'), { code: 'STALE' }) }
+    L.assertListingOnly(p.json, { agentId: f0.agentId, container: f0.container, issued: x.issued })
+    const sig = await rpc('eth_signTypedData_v4', [account, p.json])
+    // A wallet prompt left open for hours still returns the old issued (REVIEW-console-listing S1): check again, and drop
+    // the signature if it is no longer fresh. / 钱包弹窗挂了很久，返回的仍是旧的 issued：再查一次，不新鲜就丢掉签名。
+    if (!L.issuedFresh(x.issued, Date.now() / 1000)) { pending = null; throw Object.assign(new Error('stale'), { code: 'STALE' }) }
+    // The chain again, at the block read before or a newer one, and a recent one (REVIEW-console-listing S2): the holder,
+    // the container or the key may have changed while the wallet was open.
+    // 再读一次链，块不旧于之前读的那个，且是新的块：钱包打开期间，持有人、容器或键都可能变了。
+    const f = await L.readListingFacts(rpc, { name: f0.name, agentId: f0.agentId, nowS: Date.now() / 1000, minBlock: f0.pinnedBlock })
+    for (const k of ['holder', 'container', 'processor', 'tokenId', 'agentId', 'manifestSha256']) {
+      if (f[k] !== f0[k]) throw Object.assign(new Error('changed'), { code: 'CHANGED', detail: k })
+    }
+    const v = await L.verifyListingSignature(rpc, { digest: p.digest, sig, holder: f.holder, pin: f.pin })
+    if (!v.ok) { note(out, false, [sigWhy(v.why), bi(' 不生成登记文件。', ' No registration file is written.')]); return }
+    // Whose code decided on the EIP-1271 path (REVIEW-console-listing S5). / EIP-1271 分支上由谁的代码认可。
+    const how = v.branch === 'ecdsa' ? ['ECDSA', 'ECDSA']
+      : v.delegate ? [`EIP-1271；持有人是 EIP-7702 委托账户，委托到 ${v.delegate}，这份签名由该合约认可，换委托或清掉委托后可能失效`, `EIP-1271; the holder is an EIP-7702 account delegated to ${v.delegate}, so that contract accepted this signature, and it may stop holding if the delegation changes or is cleared`]
+      : [`EIP-1271 合约钱包；由持有人地址上的合约代码（${v.codeBytes} 字节）认可`, `EIP-1271 contract wallet; the contract code at the holder's address (${v.codeBytes} bytes) accepted it`]
+    note(out, true, bi(`✓ 签名成立（以你的钱包所连节点的回答为准）：它是持有人对这份 listing 的签名（${how[0]}；在块 ${f.pinnedBlock} 上核对）。这只说明签名成立，不是护照的结论：护照由任何解析器在链上自己判断。`,
+      `✓ The signature holds (as answered by the node your wallet uses): it is the holder's signature of this listing (${how[1]}; checked at block ${f.pinnedBlock}). This says only that the signature holds, not what the passport is: any resolver decides that on chain for itself.`))
+    const text = L.registrationFileText({ ...f, issued: x.issued, sig })
+    const sha = '0x' + await sha256Hex(new TextEncoder().encode(text))
+    const tx = L.registrationPutFile({ container: f.container, text, sha256Hex: sha })
+    note(out, null, bi(`登记文件（${tx.size} 字节，规范 JSON；复制的就是这些字节）：`, `The registration file (${tx.size} bytes, canonical JSON; the copy is exactly these bytes):`))
+    const pre = document.createElement('pre'); pre.className = 'mono'; pre.textContent = text; out.append(pre)
+    out.append(copyBtn(t('复制登记文件', 'Copy the registration file'), text))
+    note(out, null, bi('接下来由你自己发一笔站点存储交易，把它写进容器站点（本页不发交易，也不代付 gas）：', 'Next, you send one site-store transaction yourself that writes it into the container\'s site (this page never sends the transaction and pays no gas):'))
+    kv(out, [[bi('链', 'Chain'), 'BNB Chain (chainId 56)'], [bi('交易发往（SiteRegistry）', 'Transaction to (SiteRegistry)'), tx.to], [bi('函数', 'Function'), 'putFile(address container, string path, string contentType, bytes32 sha256, bytes data)'],
+      ['container', f.container], ['path', tx.key], ['contentType', tx.contentType], ['sha256', sha], [bi('金额', 'Value'), '0']])
+    const dataHex = '0x' + Array.from(new TextEncoder().encode(text), (b) => b.toString(16).padStart(2, '0')).join('')
+    out.append(copyBtn(t('复制 data（登记文件的十六进制）', 'Copy data (the file as hex)'), dataHex))
+    note(out, null, bi('可以在 BscScan 上打开 SiteRegistry →「Write as Proxy」→ putFile，用持有人钱包连接后按上面五个值填写；或者在支持自定义数据的钱包里，向上面的地址发送下面这段完整的调用数据。发送前请再核对地址、容器与 SHA-256。',
+      'You can open SiteRegistry on BscScan → "Write as Proxy" → putFile, connect the holder\'s wallet and fill in the five values above; or, in a wallet that takes custom data, send the full call data below to the address above. Compare the address, the container and the SHA-256 again before sending.'))
+    const cd = document.createElement('pre'); cd.className = 'mono'; cd.textContent = tx.data; out.append(cd)
+    out.append(copyBtn(t('复制完整调用数据', 'Copy the full call data'), tx.data))
+    note(out, null, bi('本页不保存签名，也不保存登记文件：关掉页面就没了，可以随时重签（issued 会不同）。listing 不会过期；能写这个站点的人可以把你签过的旧登记文件放回去：不用的身份请写空的 tap.passport，并清掉不认识的站点操作员。',
+      'This page keeps neither the signature nor the file: they are gone when you close it, and you can sign again at any time (with another issued). A listing does not expire; anyone who can write this site can put an older registration file you signed back: for an identity you no longer use, write an empty tap.passport, and clear site operators you do not know.'))
+    note(out, null, bi('写好文件之后，护照还要求这个身份的 agentWallet 已设置（草案 P-9）；没设时解析结果是 wallet-unset。本页不检查也不设置 agentWallet。',
+      'Once the file is written, the passport also needs this identity\'s agentWallet to be set (draft P-9); without it a resolver answers wallet-unset. This page neither checks nor sets agentWallet.'))
+  } catch (e) { note(out, false, listingWhy(e)) } finally { listingBusy = false; enableListing() }
+}
+// ---------------------------------------------------------------- end of passport listing ----
+showVars(); enableSvc(); enableListing()

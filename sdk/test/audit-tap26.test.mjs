@@ -619,3 +619,4 @@ test('CONFIRMED tapeSendKey -> channel: a hub key with top bit set or non-canoni
     assert.throws(() => createInvite({ self: { ...A, staticSecret: s.secretKey }, peer: k, now: NOW }), invalid(/top bit|canonical/))
   }
 })
+// test-tier: integration (child process)

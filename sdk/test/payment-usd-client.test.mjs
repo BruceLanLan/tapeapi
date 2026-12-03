@@ -117,6 +117,23 @@ test('item 3/5: the first call asks for a quote without a voucher, checks it aga
   assert.deepEqual((await api.call(svc, 'free', {}, { payer })).result, { ok: 1 })
 })
 
+test('3.3 payment.usdPricing: the US dollar price is read through the injected usdPricing, with the same vouchers and records; an object that is not one is refused', async () => {
+  const read = new Set()
+  const usdPricing = new Proxy(U, { get(t, k) { read.add(k); return t[k] } })
+  const { api, sent } = client({ payment: { usdPricing } })
+  const svc = await api.resolve(ADDR.container)
+  const payer = api.payer({ consumer, sessionKey: SESSION_KEY })
+  const before = await lastOnProvider()
+  const r = await api.call(svc, 'search', {}, { payer })
+  assert.deepEqual(r.result.hits, ['a'])
+  assert.equal(sent.at(-1).voucher.rate, '0.0004')
+  assert.equal(BigInt(sent.at(-1).voucher.cumulative), before + 2500000000n)
+  assert.equal(r.result.charge.amount.amount, '25.00000000')
+  for (const k of ['usdPricingOf', 'parseUsdPrice', 'validateQuote', 'readReferenceRates', 'quotePasses', 'convertUsd', 'checkChargeRecord']) assert.ok(read.has(k), k)
+  for (const payment of [null, 1, 'x']) assert.throws(() => createTapeAPI({ ...BASE, onWarning: () => {}, payment }), { code: 'INVALID_ARGUMENT', message: 'payment must be an object, such as { usdPricing }' })
+  for (const bad of [null, {}, { ...U, convertUsd: undefined }]) assert.throws(() => createTapeAPI({ ...BASE, onWarning: () => {}, payment: { usdPricing: bad } }), { code: 'INVALID_ARGUMENT', message: 'payment.usdPricing must be the usdPricing namespace of @tapeapi/sdk or @tapeapi/pay' })
+})
+
 test('§4.5: a quote further below the reference than the tolerance is refused before any voucher is signed; above passes; a smaller client tolerance binds', async () => {
   try {
     await restart('0.000391')                       // 2.25 % below the pool's 0.0004 / 比池子低 2.25%
@@ -272,3 +289,4 @@ test('§8.2: concurrent priced calls to one service go one at a time, so a slow 
   const paid = sent.filter((x) => x.voucher).map((x) => BigInt(x.voucher.cumulative))
   assert.deepEqual(paid, [start + c, start + 2n * c], 'the second voucher was signed after the first answer')
 })
+// test-tier: integration (server)

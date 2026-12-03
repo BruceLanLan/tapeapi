@@ -23,7 +23,14 @@ import { PROCESSORS_SNAPSHOT } from './processors-snapshot.js'
 import { erc6551Account } from './security.js'
 import { CONFORM_SIBLINGS, CONFORM_MODE } from './conform-sibling.js'
 import { verifyAccountProof, STORAGE, LAYOUT_IMPLEMENTATIONS, addressOfWord } from './proof.js'
-import * as UP from './usd-pricing.js'
+// 3.3: the US dollar quote checks of call() (usd-quote.js: pure functions, constants and strict reads, the same
+// objects as the root's `usdPricing`), used when createTapeAPI is given no payment.usdPricing; no notice.
+// call() 的美元报价核验（usd-quote.js：纯函数、常量与严格读链，与根上 `usdPricing` 的对象相同），createTapeAPI 没有传
+// payment.usdPricing 时使用；不发提示。
+import * as CORE_USD_QUOTE from './usd-quote.js'
+import { deprecationsOff } from './deprecation.js'
+// what call() reads of usdPricing: an injected one must have every member / call() 读取的 usdPricing 成员：注入的必须全有
+const USD_PRICING_USED = Object.freeze(['BAD_VOUCHER_REASONS', 'DEFAULT_USD_TOKENS', 'amountValue', 'checkChargeRecord', 'convertUsd', 'formatAmount8', 'normaliseV', 'parseUsdPrice', 'quotePasses', 'readReferenceRates', 'usdPricingOf', 'validateQuote'])
 
 // Default nodes per chain and who operates them (quorums count operators, not URLs) / 各链默认节点及其运营方
 export { RPC_DEFAULTS, rpcUrlsFor, operatorOf } from './rpc-defaults.js'
@@ -160,7 +167,10 @@ function clockOf(clock) {
 }
 // Warnings shown once per process when the caller gave no onWarning (security 1.1) / 调用方没给 onWarning 时，每个进程只显示一次
 const shownWarnings = new Set()
+// 3.3: TAPEAPI_NO_DEPRECATION=1 also keeps the DEPRECATED warning (conform: false) off the console; an onWarning still
+// gets it. / 3.3：TAPEAPI_NO_DEPRECATION=1 也让 DEPRECATED 警告（conform: false）不上控制台；onWarning 照样收到。
 const consoleWarning = (w) => {
+  if (w.code === 'DEPRECATED' && deprecationsOff()) return
   const key = `${w.code}:${w.message}`
   if (shownWarnings.has(key) || shownWarnings.size > 256) return
   shownWarnings.add(key)
@@ -267,10 +277,11 @@ const SHARED_RPC = Symbol('tapeapi.sharedRpc')
 //   quiet: true          silence the rpc "no spare" notice, here and on other chains unless chains[id].quiet / 不显示"没有余量"提示
 //   rpcRetries (默认 2), rpcRetryMaxMs (默认 2000), rpcRetryFastMs (默认 2000)：@experimental (2.3) a read whose round failed
 //                        fast (in less than rpcRetryFastMs) and only by network failures (a broken or refused connection,
-//                        DNS, an HTTP 5xx other than a gateway timeout; never a timeout) is asked again, every node, the same
-//                        agreement; 0 turns it off (rpc.js). Also per chain in chains[id]. / 某轮只因网络故障（连接断开或被拒、
-//                        DNS、网关超时以外的 HTTP 5xx；超时不算）且很快（少于 rpcRetryFastMs）失败的读取整轮重问，仍问全部节点、
-//                        同样的一致要求；0 关闭。
+//                        DNS, an HTTP 5xx other than a gateway timeout; never a timeout), or (3.0.2) by nodes that do not
+//                        have the pinned block yet, is asked again, every node, the same block, the same agreement; 0 turns it
+//                        off (rpc.js). Also per chain in chains[id]. / 某轮只因网络故障（连接断开或被拒、DNS、网关超时以外的
+//                        HTTP 5xx；超时不算）或（3.0.2）节点还没有所钉区块、且很快（少于 rpcRetryFastMs）失败的读取整轮重问，
+//                        仍问全部节点、同一个块、同样的一致要求；0 关闭。
 //   dev: true            允许 resolve({ dev }) 与 http:// 端点；不改变链上来源清单的 holder 校验（M-06）
 //   allowHttp: true      非 dev 下也接受 http:// 端点（仅测试）/ accept http endpoints outside dev (tests only)
 //   maxSkewS (默认 300)  信封 ts 与本地时钟的最大偏差（TAPI-21 §3.2）/ envelope ts freshness window
@@ -1283,6 +1294,7 @@ export function createTapeAPI(opts = {}) {
         // chains[n].pin says otherwise / 各链沿用同样的选择，但标签与时限取各链自己的，除非 chains[n].pin 另有规定
         clock: opts.clock, sentinel: opts.sentinel, requireContentSig: opts.requireContentSig, onWarning: opts.onWarning,
         delegationFloor: delegationFloor ?? undefined,
+        payment: opts.payment,   // 3.3: the same injected implementations on every chain / 3.3：各链用同样注入的实现
         pin: conf.pin ?? (pinConf ? (pinConf.mode === 'tap10' ? 'tap10' : { by: pinConf.by, cacheS: pinConf.cacheS }) : false),
         proofs: opts.proofs,
         // 1.4: the conformance mode on every chain, with each chain's own opener and payment contract (TAP-10 §2.2)
@@ -1365,6 +1377,14 @@ export function createTapeAPI(opts = {}) {
   //   settlementFacts { token(escrow), amountPaid(escrow, consumer, provider) }: F1 and F2 from configuration (any manifest,
   //                 only when given), until a settlement TAP names the functions
   // 没有 `usdPricing` 的清单永远走不到这里，其调用与 1.8.1 逐字节相同。
+  // payment.usdPricing (3.3; the usdPricing namespace of @tapeapi/sdk or @tapeapi/pay), when given, prices those methods
+  // as in 3.3; left out, the core quote checks (usd-quote.js, the same objects), with no notice: checking a quote only
+  // reads data and the chain, so it needs no payment code. / payment.usdPricing 可选：传了就和 3.3 一样用它计价；不传则用
+  // 核心的报价核验（对象相同），不发提示：核验报价只读数据和链，不需要付款代码。
+  if (opts.payment !== undefined && (opts.payment === null || typeof opts.payment !== 'object')) throw new TapeAPIError('INVALID_ARGUMENT', 'payment must be an object, such as { usdPricing }')
+  const usdImpl = opts.payment?.usdPricing
+  if (usdImpl !== undefined && (usdImpl === null || typeof usdImpl !== 'object' || USD_PRICING_USED.some((k) => usdImpl[k] === undefined))) throw new TapeAPIError('INVALID_ARGUMENT', 'payment.usdPricing must be the usdPricing namespace of @tapeapi/sdk or @tapeapi/pay')
+  const UP = usdImpl ?? CORE_USD_QUOTE
   const tapOpts = opts.usdPricing ?? {}
   if (tapOpts.toleranceBps !== undefined && (!Number.isInteger(tapOpts.toleranceBps) || tapOpts.toleranceBps < 0 || tapOpts.toleranceBps > 2000)) throw new TapeAPIError('INVALID_ARGUMENT', 'usdPricing.toleranceBps must be an integer from 0 to 2000')
   for (const k of ['reference', 'approve']) if (tapOpts[k] !== undefined && typeof tapOpts[k] !== 'function') throw new TapeAPIError('INVALID_ARGUMENT', `usdPricing.${k} must be a function`)

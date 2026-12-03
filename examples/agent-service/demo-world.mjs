@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { createProvider } from '@tapeapi/server'
 import { abi } from '@tapeapi/sdk'
-import { createAgentKit, EXECUTE_SELECTOR, TRANSFER_SELECTOR } from '@tapeapi/sdk/agent'
+import { createAgentKit, EXECUTE_SELECTOR, TRANSFER_SELECTOR, escrowPlan, closeOutPlan, closeOutNext } from '@tapeapi/sdk/agent'
 import { standardWorld, KEYS, addrOf, P, AG, S, S2, TOKEN, ADDR, NOW, RPC, BEM_TOKEN, escrowContract } from '../../sdk/test/helpers/agent-chain.mjs'
 import { createEscrowModel } from '../../sdk/test/helpers/escrow-model.mjs'
 import { createAgentService } from './agent.mjs'
@@ -98,7 +98,10 @@ export async function createDemoWorld({ sameHolder = false, agentOptions = {}, r
   if (agentOptions.spend?.vault) await service.recover()
 
   const principalApi = apiFor()
-  const principalKit = spend ? createAgentKit(principalApi, { clock, allowEscrows: [spend.escrow] }) : createAgentKit(principalApi, { clock })
+  // 3.3: the holder's plans passed explicitly (the same functions), so the console takes no implicit payment path
+  // 3.3：显式传入持有人计划（同样的函数），控制台不走隐式付款路径
+  const plans = { escrowPlan, closeOutPlan, closeOutNext }
+  const principalKit = spend ? createAgentKit(principalApi, { clock, allowEscrows: [spend.escrow], payment: plans }) : createAgentKit(principalApi, { clock, payment: plans })
   // phase 1 (M4): the escrow's state changes, modelled; the holder's BEM / 阶段 1：托管的状态变化（模型）与持有人的 BEM
   const escrow = spend ? createEscrowModel(x, { escrow: spend.escrow, token: BEM_TOKEN, clock }) : null
   if (spend) x.chain.setBalance(addrOf(KEYS.principalHolder), spend.holderBalance ?? 10n ** 12n)

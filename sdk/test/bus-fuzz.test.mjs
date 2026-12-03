@@ -338,3 +338,4 @@ test('bus reader, randomised: the seeds that found defects before still pass', a
 test('FIXED P101-1: the randomised bus runs do not depend on how busy the machine is', () => withClock(loadedMachine(50), async () => {
   for (const seed of [31392, SEED0, SEED0 + 1, SEED0 + 2]) await run(seed, '')
 }))
+// test-tier: integration (slow)

@@ -260,3 +260,4 @@ test('P-06 (parity): handler() and handleRequest() agree on status and error cod
   })
   assert.deepEqual(viaNode, viaFetch)
 })
+// test-tier: integration (server)

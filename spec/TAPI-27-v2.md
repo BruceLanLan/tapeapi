@@ -15,7 +15,7 @@
 
 > English is authoritative. 中文译文见下半部分，章节编号一一对应。
 
-> **Not a TAP.** "TAPI-27" is TapeAPI's own name for this document; it is not a TAP number (see [TAPI-27](TAPI-27.md) version 1). This is version 2 of TAPI-27 under the rule of TAPI-1 §4.1 ("Breaking changes and coexistence"): the TAPs editors asked, in the review of private channels ([PR #12](https://github.com/TapeOutProtocol/TAPs/pull/12)) and of private groups ([PR #20](https://github.com/TapeOutProtocol/TAPs/pull/20)), that no label look like a TAP number, and an incompatible change to a Stable (v1) document is made as v2 and never as an edit of v1. Version 1 is unchanged and stays Stable (v1). "Version 2" of this document is not "format 2": format 2 is the Experimental wire format of version 1 §3.8, and it exists in both versions.
+> **Not a TAP.** "TAPI-27" is TapeAPI's own name for this document; it is not a TAP number (see [TAPI-27](TAPI-27.md) version 1). This is version 2 of TAPI-27 under the rule of TAPI-1 §4.1 ("Breaking changes and coexistence"): the TAPs editors asked, in the review of private channels ([PR #12](https://github.com/TapeOutProtocol/TAPs/pull/12), now [TAP-14](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-14.md)) and of private groups ([PR #20](https://github.com/TapeOutProtocol/TAPs/pull/20), now [TAP-19](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-19.md)), that no label look like a TAP number, and an incompatible change to a Stable (v1) document is made as v2 and never as an edit of v1. Version 1 is unchanged and stays Stable (v1). "Version 2" of this document is not "format 2": format 2 is the Experimental wire format of version 1 §3.8, and it exists in both versions.
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119.
 
@@ -90,7 +90,7 @@ Copyright and related rights waived via [CC0](https://creativecommons.org/public
 
 > 以英文版为准。章节编号一一对应。
 
-> **不是 TAP。** “TAPI-27”是 TapeAPI 给本文档起的名字，不是 TAP 编号（见 [TAPI-27](TAPI-27.md) 第 1 版）。本文是 TAPI-27 按 TAPI-1 §4.1（"破坏性变更与并存"）出的第 2 版：TAPs 编辑在私密通道（[PR #12](https://github.com/TapeOutProtocol/TAPs/pull/12)）与私密群聊（[PR #20](https://github.com/TapeOutProtocol/TAPs/pull/20)）的评审中要求标签不要看起来像 TAP 编号，而对 Stable (v1) 文档的不兼容修改只能作为 v2 发布，绝不能改 v1。第 1 版不变，仍是 Stable (v1)。本文档的"第 2 版"不是"格式 2"：格式 2 是第 1 版 §3.8 的实验性线路格式，两个版本里都有。
+> **不是 TAP。** “TAPI-27”是 TapeAPI 给本文档起的名字，不是 TAP 编号（见 [TAPI-27](TAPI-27.md) 第 1 版）。本文是 TAPI-27 按 TAPI-1 §4.1（"破坏性变更与并存"）出的第 2 版：TAPs 编辑在私密通道（[PR #12](https://github.com/TapeOutProtocol/TAPs/pull/12)，现为 [TAP-14](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-14.md)）与私密群聊（[PR #20](https://github.com/TapeOutProtocol/TAPs/pull/20)，现为 [TAP-19](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-19.md)）的评审里要求标签不要看起来像 TAP 编号，而对 Stable (v1) 文档的不兼容修改只能作为 v2 发布，绝不能改 v1。第 1 版不变，仍是 Stable (v1)。本文档的"第 2 版"不是"格式 2"：格式 2 是第 1 版 §3.8 的实验性线路格式，两个版本里都有。
 
 > **状态：** Stable (v2)（稳定），自 TapeAPI 2.0.0（2026-10-12）起，并自该版本起成为 SDK 的默认版本（TAPI-1 §4.1，Stable (vN)）；第 1 版 §3.8（格式 2）在本版本中仍是 Experimental（实验性）。
 

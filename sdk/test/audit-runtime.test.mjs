@@ -210,3 +210,4 @@ test('I-08: host 1 answers a non-JSON 429 and host 2 is unreachable -> reported 
     await assert.rejects(api.call(svc, 'quote', {}), (e) => e.code === 'RATE_LIMITED')
   } finally { await w.close() }
 })
+// test-tier: integration (server)

@@ -78,10 +78,13 @@ TapeAPI is not on npm. Its packages are installed from the `.tgz` files attached
 
 | Version | Security fixes |
 |---|---|
-| 3.x | Yes: the current major version. |
-| 0.x packages (`@tapeapi/interop`, `@tapeapi/passport`, `@tapeapi/policy-circuit`) | No support period. They are experimental and outside the compatibility promise: a fix, security or not, ships only in a new 0.x release, and earlier 0.x releases are not patched. Upgrade to the latest one. |
+| 4.x | Yes: the current major version (4.0.0, 2026-12-03). |
+| 3.x | Security fixes only, until 2027-08-07 (see the note below the table). After that, 3.x is no longer maintained. |
+| 0.x packages (`@tapeapi/verify`, `@tapeapi/pay`, `@tapeapi/interop`, `@tapeapi/passport`, `@tapeapi/policy-circuit`) | No support period. They are experimental and outside the compatibility promise: a fix, security or not, ships only in a new 0.x release, and earlier 0.x releases are not patched. Upgrade to the latest one. |
 | 2.x | Security fixes only, for 6 months after the 3.0.0 release date (2026-11-06), that is until 2027-05-06. After that, 2.x is no longer maintained. |
 | 1.x | Security fixes only, for 6 months after 2.0.0 (released 2026-10-12), that is until 2027-04-12. After that, 1.x is no longer maintained. |
+
+**The 3.x line after 4.0.** 4.0.0 was released on 2026-12-03, earlier than the "no earlier than 2027-05-07" written before (decided 2026-12-03: release when ready). "3 months after 4.0" would then end 3.x on 2027-03-03, before 1.x and 2.x, so 3.x keeps the date the earlier promise gave at the least: security fixes until 2027-08-07 (3 months after 2027-05-07). 2.x keeps its promise until 2027-05-06 and 1.x until 2027-04-12, as stated above. See [the roadmap](docs/ROADMAP.md) for what 4.0 is.
 
 ---
 
@@ -161,7 +164,10 @@ TapeAPI 不在 npm 上。它的各个包从 GitHub Release 附带的 `.tgz` 文�
 
 | 版本 | 安全修复 |
 |---|---|
-| 3.x | 是：当前的大版本。 |
-| 0.x 包（`@tapeapi/interop`、`@tapeapi/passport`、`@tapeapi/policy-circuit`） | 没有支持期。它们是实验性的，不在兼容承诺内：任何修复（包括安全修复）只出现在新的 0.x 版本里，旧的 0.x 版本不再打补丁。请升级到最新的一版。 |
+| 4.x | 是：当前的大版本（4.0.0，2026-12-03）。 |
+| 3.x | 只修安全问题，到 2027-08-07（见表下说明）。之后 3.x 不再维护。 |
+| 0.x 包（`@tapeapi/verify`、`@tapeapi/pay`、`@tapeapi/interop`、`@tapeapi/passport`、`@tapeapi/policy-circuit`） | 没有支持期。它们是实验性的，不在兼容承诺内：任何修复（包括安全修复）只出现在新的 0.x 版本里，旧的 0.x 版本不再打补丁。请升级到最新的一版。 |
 | 2.x | 只修安全问题，期限为 3.0.0 发布日（2026-11-06）之后 6 个月，即到 2027-05-06。之后 2.x 不再维护。 |
 | 1.x | 只修安全问题，期限为 2.0.0（2026-10-12 发布）之后 6 个月，即到 2027-04-12。之后 1.x 不再维护。 |
+
+**4.0 之后的 3.x。**4.0.0 于 2026-12-03 发布，早于之前写的「不早于 2027-05-07」（2026-12-03 决定：准备好就发）。照「4.0 发布后 3 个月」算，3.x 会在 2027-03-03 停止修复，比 1.x 和 2.x 还早，所以 3.x 按原先承诺至少能得到的日期算：安全修复到 2027-08-07（2027-05-07 之后 3 个月）。2.x 仍到 2027-05-06，1.x 仍到 2027-04-12，如上所述。4.0 是什么见[路线图](docs/ROADMAP.md)。

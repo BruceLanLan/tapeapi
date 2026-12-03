@@ -68,3 +68,4 @@ test('tapeapi-mcp: the 2026-07-28 fields go to a request of that revision only; 
   assert.deepEqual(cm._meta[RECEIPT_META_KEY].params, { text: 'hi' })
   child.stdin.end()
 })
+// test-tier: integration (server, child process)

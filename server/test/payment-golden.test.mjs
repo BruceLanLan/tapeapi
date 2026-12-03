@@ -164,3 +164,4 @@ test('GOLDEN: a manifest without usdPricing behaves exactly as 1.8.1 (provider e
   for (let i = 0; i < want.client.length; i++) assert.deepEqual(got.client[i], want.client[i], `client scenario ${want.client[i].name}`)
   assert.equal(canonicalJSON(got), canonicalJSON(want))
 })
+// test-tier: integration (server)

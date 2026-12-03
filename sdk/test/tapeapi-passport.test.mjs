@@ -18,6 +18,7 @@ import { runConnect } from '../src/connect-cli.js'
 import { renderConnect } from '../src/connect.js'
 import { runInit } from '../src/init-cli.js'
 import { fakeChain } from '../../passport/test/helpers/fake-chain.mjs'
+import { signDigest } from '../src/sig.js'
 
 const V = JSON.parse(readFileSync(new URL('../../passport/test/fixtures/vectors.json', import.meta.url), 'utf8'))
 const snapOf = (id) => V.resolution.find((c) => c.id === id).snapshot
@@ -36,10 +37,10 @@ test('tapeapi passport: CONFIRMED exits 0 and says what was not checked; BROKEN 
   let r = await pp(snapOf('confirmed-by-agent'), ['1001'])
   assert.equal(r.code, 0, r.err)
   assert.match(r.out, /state \/ 状态: CONFIRMED/)
-  assert.match(r.out, /TapeOut passport 7\.2\.tape \(container 0x2737ba45df033da7be7d329e13e0898ebeb1c97c\) for agent 1001, confirmed at block 50000000; site operators not checked; holder history not checked/)
+  assert.match(r.out, /TapeOut passport 7\.2\.tape \(container 0x2737ba45df033da7be7d329e13e0898ebeb1c97c\) for agent 1001, confirmed at block 50000000; holder history not checked/)
   assert.match(r.out, /TapeOut 护照成立：7\.2\.tape/)
   assert.match(r.out, /not checked \/ 未检查: site operators \/ 站点操作员, holder history \/ 持有人历史/)
-  assert.match(r.out, /TAPs #83 @ cae25e6/)
+  assert.match(r.out, /TAPs #83 @ cbf4e03/)
   assert.match(r.out, /A receipt proves only what its signer says/)
   r = await pp(snapOf('confirmed-by-agent'), ['7.2.tape', '--lang', 'en'])
   assert.equal(r.code, 0); assert.doesNotMatch(r.out, /护照/)
@@ -71,6 +72,38 @@ test('tapeapi passport: with --logs-rpc the history is read (and checked); usage
   assert.match(k.err, /separate, experimental package, @tapeapi\/passport/)
   assert.deepEqual(passportInput('4246.0'), { name: '4246.0.tape' })
   assert.deepEqual(passportInput('0x50a994e71615474b55559ff4f500928fbc339dd9#4246'), { circuit: { processor: '0x50a994e71615474b55559ff4f500928fbc339dd9', tokenId: '4246' } })
+})
+
+// Review S3: with log nodes, stale-operator names the operators and the doctor's fix is setOperator(container, operator,
+// 0) by the holder (draft §6.4 item 4); holder-changed says the block and that earlier reputation is the earlier
+// holder's (§7). / 有日志节点时 stale-operator 列出操作员，doctor 的修复是持有人 setOperator(容器, 操作员, 0)；holder-changed 说明块号。
+test('stale-operator and holder-changed: the operator is shown, and the doctor fix says what the holder does (en + zh)', async () => {
+  const withLogs = async (id) => {
+    const snap = snapOf(id); const w = fakeChain(snap); const lw = fakeChain(snap); const c = capture()
+    const urls = lw.urls.map((u) => u.replace('passport-fake', 'logs-fake'))
+    const fetch = (u, init) => (String(u).includes('logs-fake') ? lw.fetch(String(u).replace('logs-fake', 'passport-fake'), init) : w.fetch(u, init))
+    const argv = [snap.input.agentId ?? '1001', '--rpc', w.urls.join(','), '--logs-rpc', urls.join(','), '--logs-from', '0', '--logs-chunk', '100000000']
+    const text = capture(); await runPassport([...argv, '--lang', 'en'], { passport, stdout: text.stdout, stderr: text.stderr, env: {}, apiOptions: { fetch } })
+    await runPassport([...argv, '--json'], { passport, stdout: c.stdout, stderr: c.stderr, env: {}, apiOptions: { fetch } })
+    return { j: JSON.parse(c.out), text: text.out }
+  }
+  let { j, text } = await withLogs('stale-operator')
+  assert.equal(j.state, 'CONFIRMED'); assert.ok(j.warnings.includes('stale-operator'), JSON.stringify(j.warnings))
+  assert.ok(j.staleOperators.length >= 1)
+  assert.match(text, new RegExp(`site operators the holder did not set: ${j.staleOperators[0]}`))
+  let fix = passportCheck(j).fix
+  assert.match(fix.en, new RegExp(`still active \\(${j.staleOperators[0]}.*setOperator\\(${j.container}, operator, 0\\) on the site store \\(draft §6\\.4 item 4\\)`))
+  assert.match(fix.zh, /setOperator\(0x[0-9a-f]{40}, 操作员, 0\) 逐个清除（草案 §6\.4 第 4 项）/)
+  assert.doesNotMatch(fix.en, /give log-capable nodes/, 'not the log-nodes advice')
+  ;({ j, text } = await withLogs('transferred-in-wallet-reset'))
+  assert.ok(j.warnings.includes('holder-changed'), JSON.stringify(j.warnings))
+  fix = passportCheck(j).fix
+  assert.match(fix.en, new RegExp(`changed hands \\(the current holder since block ${j.holderEpoch.startBlock}\\): reviews and reputation from before that belong to the earlier holder \\(draft §7\\)`))
+  assert.match(fix.zh, /此前的评价与声誉属于早先的持有人（草案 §7）/)
+  assert.match(text, new RegExp(`holder since block: ${j.holderEpoch.startBlock}`))
+  // without log nodes: the old advice / 没有日志节点：原来的说明
+  assert.match(passportCheck({ ...j, warnings: ['transfer-history-unavailable'] }).fix.en, /give log-capable nodes of two operators/)
+  seen.push(fix.en, fix.zh, text)
 })
 
 // From 3.0 the package ships as a tgz on the same GitHub release as the SDK, so the message names that address (the tag is
@@ -151,41 +184,124 @@ test('tapeapi connect --passport: a passport section beside the card, the exit c
 })
 
 const fsHost = { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync, join, dirname, relative, isAbsolute }
-test('tapeapi init --passport: read-only checks, the file written locally under .well-known/, the holder\'s own next steps; DONE / TODO / FAIL / ERR', async () => {
+test('tapeapi init --passport: read-only checks, the signing request, the holder\'s signature checked, the file written locally under .well-known/, the holder\'s own next steps; DONE / TODO / FAIL / ERR', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'tapeapi-init-passport-'))
+  // The draft's published test keys (TAP-11's test holder and a former holder), for tests only. The clock is the issued
+  // time of the draft's worked example (§5.5 item 8), so the holder's signature is that example's.
+  // 草案公开的测试密钥（只用于测试）；时钟取 §5.5 第 8 项例子的 issued，持有人的签名就是那个例子的签名。
+  const KEYS = V.constants.testKeys
+  const ex = V.listingSignatures.find((x) => x.id === 'listing-worked-example')
+  const now = () => new Date(ex.issued * 1000 + 400).toISOString()
   try {
     const init = async (id, argv, mod = passport) => {
       const w = fakeChain(snapOf(id)); const c = capture()
-      const r = await runInit(['--passport', '--dir', dir, '--rpc', w.urls.join(','), ...argv], { cmd: 'tapeapi', version: '0.0.0-test', host: fsHost, cwd: dir, passport: mod, stdout: c.stdout, stderr: c.stderr, env: {}, isTTY: false, apiOptions: { fetch: w.fetch } })
+      const r = await runInit(['--passport', '--dir', dir, '--rpc', w.urls.join(','), ...argv], { cmd: 'tapeapi', version: '0.0.0-test', host: fsHost, cwd: dir, passport: mod, stdout: c.stdout, stderr: c.stderr, env: {}, isTTY: false, apiOptions: { fetch: w.fetch }, now })
       return { ...c, code: r.exitCode, w }
     }
+    const READS = ['eth_blockNumber', 'eth_getBlockByNumber', 'eth_chainId', 'eth_getStorageAt', 'eth_call', 'eth_getCode']
     const file = join(dir, '.well-known', 'agent-registration.json')
+    const request = join(dir, 'passport-listing.json')
+    // 1. no signature yet: the signing request, no registration file, TODO, exit 0 / 还没有签名：只写签名请求
     let r = await init('confirmed-by-agent', ['--agent-id', '1001', '--name', '7.2.tape', '--gateway-domain', 'gateway.example'])
+    assert.equal(r.code, 0, r.err); assert.match(r.out, /TODO {2}the signing request is written here \(passport-listing\.json\)/)
+    assert.match(r.out, /what you sign: EIP-712 PassportListing\(agentId 1001, registry 0x8004a169fb4a3325136eb29fa0ceb6d2e539a432, container 0x2737ba45df033da7be7d329e13e0898ebeb1c97c, issued 1799999000\)/)
+    assert.match(r.out, /the typed data and its digest are in passport-listing\.json/)
+    // Review S5: the wallet must show PassportListing with only the four values; anything else, above all a Delegation, is
+    // refused (the request file is not signed). / 钱包必须显示 PassportListing 且只有四个值；其它类型尤其是 Delegation 一律拒签。
+    assert.match(r.out, /Your wallet must show primaryType PassportListing with only these four values; refuse anything else, above all a Delegation \(same domain\)/)
+    assert.match(r.out, /钱包显示的 primaryType 必须是 PassportListing，字段只能是这四个值；其它任何类型一律拒签，尤其是 Delegation/)
+    for (const t of [passport.listingSteps('7.2.tape')[0]]) {
+      assert.match(t.en, /The wallet must show primaryType PassportListing with only the four values printed here \(agentId, registry, container, issued\); refuse anything else, above all a Delegation/)
+      assert.match(t.zh, /钱包显示的 primaryType 必须是 PassportListing，字段只能是这里印出的四个值.*尤其是 Delegation/)
+    }
+    assert.match(r.out, /tap\.listing becomes \{"issued": 1799999000, "sig": "<your signature>"\}/)
+    assert.match(r.out, /eth_signTypedData_v4/)
+    assert.match(r.out, /--listing-sig 0x<signature>/)
+    assert.equal(existsSync(file), false, 'no registration file without the holder\'s listing')
+    const req = JSON.parse(readFileSync(request, 'utf8'))
+    assert.deepEqual([req.format, req.agentId, req.name, req.issued, req.digest], ['tapeapi-passport-listing-request/1', '1001', '7.2.tape', ex.issued, ex.digest])
+    assert.deepEqual(req.typedData, passport.listingTypedData({ agentId: 1001n, container: ex.container, issued: ex.issued }))
+    assert.ok(r.w.calls.every((x) => READS.includes(x.method)), 'reads only')
+    // Review S2: the request records the holder and the container; its issued is reused only for the same holder and
+    // container read at this run's pinned block and for 24 hours; otherwise "old request voided" and a new one from the
+    // clock. / 请求记下持有人与容器；只有两者不变且不到 24 小时才沿用 issued，否则作废并按当前时钟重写。
+    assert.match(req.holder, /^0x[0-9a-f]{40}$/); assert.equal(req.container, ex.container)
+    const first = ['--agent-id', '1001', '--name', '7.2.tape', '--gateway-domain', 'gateway.example', '--lang', 'en']
+    const rewrite = (patch) => writeFileSync(request, JSON.stringify({ ...req, ...patch }))
+    const issuedNow = () => JSON.parse(readFileSync(request, 'utf8')).issued
+    rewrite({ issued: ex.issued - 3600 })
+    r = await init('confirmed-by-agent', first)
+    assert.equal(r.code, 0, r.err); assert.equal(issuedNow(), ex.issued - 3600, 'reused: same holder and container, 1 hour old'); assert.doesNotMatch(r.out, /old request voided/)
+    for (const [patch, said] of [
+      [{ holder: '0x' + '22'.repeat(20) }, /old request voided: it was made for holder 0x2{40}, and the holder is now 0x[0-9a-f]{40}; a new one is written from this clock/],
+      [{ container: '0x' + '33'.repeat(20) }, /old request voided: it was made for container 0x3{40}, and the container is now 0x2737ba45df033da7be7d329e13e0898ebeb1c97c/],
+      [{ issued: ex.issued - 24 * 3600 }, /old request voided: it was written 24 hours ago \(it is reused for 24 hours at most\)/],
+      [{ holder: undefined }, /old request voided: it was made for holder \(not recorded\)/]]) {
+      rewrite({ issued: ex.issued - 3600, ...patch })
+      r = await init('confirmed-by-agent', first)
+      assert.equal(r.code, 0, r.err); assert.match(r.out, said); assert.equal(issuedNow(), ex.issued, 'rewritten from the clock')
+      assert.equal(JSON.parse(readFileSync(request, 'utf8')).holder, req.holder)
+    }
+    rewrite({ container: '0x' + '33'.repeat(20) })
+    r = await init('confirmed-by-agent', [...first, '--json'])
+    assert.match(JSON.parse(r.out).voidedRequest, /^old request voided: it was made for container/)
+    r = await init('confirmed-by-agent', [...first, '--json'])
+    assert.equal(JSON.parse(r.out).voidedRequest, null)
+    // 2. the holder's signature (the published test key signs here, as the holder's wallet would): checked, file, DONE
+    // 持有人的签名（这里由公开测试密钥代替持有人钱包）：核对、写文件、DONE
+    r = await init('confirmed-by-agent', ['--agent-id', '1001', '--name', '7.2.tape', '--gateway-domain', 'gateway.example', '--listing-sig', ex.sig])
     assert.equal(r.code, 0, r.err); assert.match(r.out, /DONE {2}passport confirmed for agent 1001/)
+    assert.match(r.out, /listing: the holder's listing signature is accepted \(ECDSA, issued 1799999000\)/)
     assert.match(r.out, /written \/ 已写出: \.well-known\/agent-registration\.json/)
     assert.match(r.out, /https:\/\/7-2\.gateway\.example\/\.well-known\/agent-registration\.json/)
     assert.match(r.out, /putFile/)
     assert.deepEqual(passport.checkRegistrationFile(new Uint8Array(readFileSync(file)), { agentId: 1001n, name: '7.2.tape' }), { ok: true })
-    assert.ok(r.w.calls.every((x) => ['eth_blockNumber', 'eth_getBlockByNumber', 'eth_chainId', 'eth_getStorageAt', 'eth_call'].includes(x.method)), 'reads only')
+    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')).tap.listing, { issued: ex.issued, sig: ex.sig })
+    assert.ok(r.w.calls.every((x) => READS.includes(x.method)), 'reads only')
     assert.equal(existsSync(join(dir, 'tapeapi-init.json')), false, 'the wizard state is not touched'); assert.equal(existsSync(join(dir, '.env')), false)
     rmSync(file)
-    r = await init('registration-file-missing', ['--agent-id', '1001', '--name', '7.2.tape', '--json'])
+    r = await init('registration-file-missing', ['--agent-id', '1001', '--name', '7.2.tape', '--json', '--listing-sig', ex.sig])
     let j = JSON.parse(r.out)
     assert.deepEqual([r.code, j.status, j.passport.reasons], [0, 'TODO', ['registration-file-missing']])
     assert.equal(j.agentUri, 'https://7-2.<gateway domain>/.well-known/agent-registration.json')
+    assert.equal(j.listing.branch, 'ecdsa')
     assert.ok(existsSync(file)); assert.ok(j.you.length >= 3)
     rmSync(file)
+    // 3. a signature that is not the holder's listing: FAIL, no file / 不是持有人的 listing：FAIL，不写文件
+    const former = signDigest(ex.digest, KEYS['former-holder'].key)
+    r = await init('confirmed-by-agent', ['--agent-id', '1001', '--name', '7.2.tape', '--lang', 'en', '--listing-sig', former])
+    assert.equal(r.code, 1); assert.match(r.out, /FAIL {2}not ready: listing-not-by-holder/); assert.equal(existsSync(file), false)
+    assert.match(r.out, /delete passport-listing\.json or run step 1 again \(without --listing-sig\), then sign the new request/)
     r = await init('identity-changed-hands', ['--agent-id', '1001', '--name', '7.2.tape', '--lang', 'en'])
     assert.equal(r.code, 1); assert.match(r.out, /FAIL {2}not ready: holder-mismatch/); assert.equal(existsSync(file), false)
     r = await init('registry-changed', ['--agent-id', '1001', '--name', '7.2.tape'])
     assert.equal(r.code, 3); assert.equal(existsSync(file), false)
-    for (const argv of [['--name', '7.2.tape'], ['--agent-id', 'x', '--name', '7.2.tape'], ['--agent-id', '1', '--name', '1.2.344.tape'], ['--agent-id', '1', '--name', '7.2.tape', '--step', '3'], ['--agent-id', '1', '--name', '7.2.tape', '--gateway-domain', 'no']]) {
+    for (const argv of [['--name', '7.2.tape'], ['--agent-id', 'x', '--name', '7.2.tape'], ['--agent-id', '1', '--name', '1.2.344.tape'], ['--agent-id', '1', '--name', '7.2.tape', '--step', '3'], ['--agent-id', '1', '--name', '7.2.tape', '--gateway-domain', 'no'],
+      ['--agent-id', '1001', '--name', '7.2.tape', '--listing-sig', '0x12g4'], ['--agent-id', '1002', '--name', '7.2.tape', '--listing-sig', ex.sig]]) {
       assert.equal((await init('confirmed-by-agent', argv)).code, 2, JSON.stringify(argv))
     }
     r = await init('confirmed-by-agent', ['--agent-id', '1', '--name', '7.2.tape'], null)
     assert.equal(r.code, 2); assert.match(r.err, /@tapeapi\/passport/)
+    // Review B1: a @tapeapi/passport with only the 0.1.0 interface (no listing, head cae25e6) is refused before any
+    // read, with or without --listing-sig (nothing written, the signature never dropped); a status this command does not
+    // know is ERR, not a TypeError. / 只有 0.1.0 接口的包被拒绝（退出码 2，不写任何东西）；不认识的状态为 ERR，不抛错。
+    const { listingTypedData: _l, listingDigest: _d, checkListingSignature: _c, listingSteps: _s, ...v010 } = passport
+    const old = { ...v010, DRAFT: { ...passport.DRAFT, head: 'cae25e6df54ad2e2e38e185304de55f92792966d' } }
+    rmSync(request, { force: true })
+    for (const extra of [[], ['--listing-sig', ex.sig]]) {
+      r = await init('confirmed-by-agent', ['--agent-id', '1001', '--name', '7.2.tape', '--lang', 'en', ...extra], old)
+      assert.equal(r.code, 2, r.out + r.err); assert.match(r.err, /follows draft head cae25e6 and has no listing signature; init --passport needs @tapeapi\/passport 0\.2\.0/)
+      if (extra.length) assert.match(r.err, /your --listing-sig would be dropped/)
+      assert.equal(r.w.calls.length, 0, 'no read'); assert.equal(existsSync(file), false); assert.equal(existsSync(request), false)
+    }
+    r = await init('confirmed-by-agent', ['--agent-id', '1001', '--name', '7.2.tape', '--lang', 'en'], { ...passport, preparePassportRegistration: async () => ({ status: 'sign' }) })
+    assert.equal(r.code, 3, r.err); assert.match(r.out, /ERR +the installed @tapeapi\/passport answered an unknown plan \(status "sign" without the typed data\)/); assert.doesNotMatch(r.out, /--listing-sig 0x<signature>/)
+    r = await init('confirmed-by-agent', ['--agent-id', '1001', '--name', '7.2.tape', '--lang', 'en', '--json'], { ...passport, preparePassportRegistration: async () => ({ status: 'later' }) })
+    j = JSON.parse(r.out); assert.deepEqual([r.code, j.status], [3, 'ERR']); assert.match(j.verdict, /an unknown plan \(status "later"\)/)
+    assert.equal(existsSync(file), false)
     const c = capture()
     assert.equal((await runInit(['--agent-id', '1', '--dir', dir], { host: fsHost, cwd: dir, stdout: c.stdout, stderr: c.stderr, env: {} })).exitCode, 2, '--agent-id without --passport')
+    assert.equal((await runInit(['--listing-sig', ex.sig, '--dir', dir], { host: fsHost, cwd: dir, stdout: c.stdout, stderr: c.stderr, env: {} })).exitCode, 2, '--listing-sig without --passport')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
@@ -194,3 +310,4 @@ test('wording: no passport output of these commands says certified, partner, rec
   for (const text of seen) assert.doesNotMatch(text, FORBIDDEN, text.match(FORBIDDEN)?.[0])
   for (const f of ['../src/passport-cli.js', '../src/passport-view.js']) assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), 'utf8'), FORBIDDEN, f)
 })
+// test-tier: integration (child process)

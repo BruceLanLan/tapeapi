@@ -651,3 +651,4 @@ test('FIXED RC-5: strict, a whole answer that fails: a synthetic 502 (x-should-r
   assert.equal(reports.length, 6)
   assert.ok(reports.every((r) => r.ok === false && r.problems.length && r.stream === false))
 })
+// test-tier: integration (server, child process)

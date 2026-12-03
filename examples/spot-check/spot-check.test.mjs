@@ -409,3 +409,4 @@ test('the legend and the README state numbers, not judgements; the README carrie
   assert.match(readme, /@Theairresearch/)
   assert.match(readme, /does not prove which model/i)
 })
+// test-tier: integration (server, child process)

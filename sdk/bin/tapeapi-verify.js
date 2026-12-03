@@ -44,7 +44,12 @@ import http from 'node:http'
 import { appendFileSync, readFileSync, realpathSync, statSync, mkdirSync, writeFileSync, chmodSync, unlinkSync } from 'node:fs'
 import { join as joinPath, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createTapeAPI, rpcUrlsFor, operatorOf, parseTapeName, CHAINS, chainByKey } from '../src/index.js'
+import { createTapeAPI, rpcUrlsFor, operatorOf, parseTapeName, CHAINS, chainByKey, usdPricing } from '../src/index.js'
+// 3.3: the commands pass the SDK's own usdPricing explicitly (then to keep a usd-pricing notice off their users'
+// terminals; since the 3.3 core quote checks (usd-quote.js) createTapeAPI writes no such notice either way, and passing it gives the same results)
+// 3.3：命令显式传入 SDK 的 usdPricing（当时为了不让命令使用者看到 usd-pricing 提示；3.3 的核心报价核验（usd-quote.js）起，createTapeAPI 两种写法都不发这条
+// 提示，传入与否结果相同）
+const PAYMENT = { usdPricing }
 import * as ai from '../src/ai.js'
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
@@ -344,7 +349,7 @@ async function main() {
   const chains = Object.fromEntries(Object.entries(opts.chainRpc).map(([id, urls]) => [id, { rpcUrls: urls }]))
   // 2.0: the TAP-10 / TAP-11 resolution by default; --no-conform for the 1.x one (--dev means it too)
   // 2.0：默认按 TAP-10 / TAP-11 解析；--no-conform 为 1.x 的解析（--dev 同样如此）
-  const api = createTapeAPI({ ...(rpcUrls ? { rpcUrls, quorum: 2 } : {}), ...(opts.dev ? { dev: true } : {}), ...(opts.noConform ? { conform: false } : {}), chains })
+  const api = createTapeAPI({ ...(rpcUrls ? { rpcUrls, quorum: 2 } : {}), ...(opts.dev ? { dev: true } : {}), ...(opts.noConform ? { conform: false } : {}), chains, payment: PAYMENT })
   log(`resolution: ${opts.noConform ? '1.x (--no-conform: conform: false, deprecated)' : opts.dev ? '1.x (--dev)' : 'TAP-10 / TAP-11 (the default since 2.0; --no-conform for the 1.x one)'}`)
   let svc, routes
   try {
@@ -799,7 +804,7 @@ async function taskMain(argv) {
   if (o.help || !o.file) return runTask(argv, { api: null })
   const rpcUrls = o.rpc ?? DEFAULT_RPC
   if (new Set(rpcUrls.map(operatorOf)).size < 2) { process.stderr.write('tapeapi-verify: --rpc needs nodes of at least 2 independent operators (every chain read must be agreed by 2)\n'); return 2 }
-  return runTask(argv, { api: createTapeAPI({ rpcUrls, quorum: 2 }) })
+  return runTask(argv, { api: createTapeAPI({ rpcUrls, quorum: 2, payment: PAYMENT }) })
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -876,7 +881,10 @@ export async function runReview(argv, { api, clock, out = (t) => process.stdout.
   }
   const R = await import('../src/review-public.js')
   const { plainText } = await import('../src/agent-verify.js')
-  const kit = R.createReviewKit(api, clock ? { clock } : {})
+  // 3.3: the inbox reader passed explicitly (the same createPaymentKit), so --inbox takes no implicit payment path
+  // 3.3：显式传入收件箱读取所用的付款工具（同一个 createPaymentKit），--inbox 不走隐式付款路径
+  const { createPaymentKit } = await import('../src/agent-public.js')
+  const kit = R.createReviewKit(api, { ...(clock ? { clock } : {}), payment: { createPaymentKit } })
   const revieweeEp = ADDRESS_RE.test(o.reviewee) ? R.endpointId(Number(api.chainId), o.reviewee) : o.reviewee
   const items = [], notes = []
   try {
@@ -917,7 +925,7 @@ async function reviewMain(argv) {
   if (o.help || !o.reviewee) return runReview(argv, { api: null })
   const rpcUrls = o.rpc ?? DEFAULT_RPC
   if (new Set(rpcUrls.map(operatorOf)).size < 2) { process.stderr.write('tapeapi-verify: --rpc needs nodes of at least 2 independent operators (every chain read must be agreed by 2)\n'); return 2 }
-  return runReview(argv, { api: createTapeAPI({ rpcUrls, quorum: 2 }) })
+  return runReview(argv, { api: createTapeAPI({ rpcUrls, quorum: 2, payment: PAYMENT }) })
 }
 
 // Run as a program, not when imported (tests import routesOf / route). / 作为程序运行时才启动（测试只导入函数）。

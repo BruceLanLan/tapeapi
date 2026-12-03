@@ -1,8 +1,8 @@
 // @tapeapi/policy-circuit: policy circuits after the Policy Circuit Gate TAP draft (TAPs pull request #84, not merged).
-// The WHOLE package is experimental (version 0.1.0) and may change or go away in any release. It is an off-chain check:
+// The WHOLE package is experimental (version 0.1.1) and may change or go away in any release. It is an off-chain check:
 // it constrains only the parties that check it, the agent's wallet may ignore it, and it is not a signing guardrail.
 // Bindings to a mandate or an escrow session are `conditional` at best, never `true`. Nothing is deployed for it.
-// 整个包都是实验性的（0.1.0）。它是链下核查：只约束去核查它的一方，代理的钱包可以不理会它，它不是签名护栏。
+// 整个包都是实验性的（0.1.1）。它是链下核查：只约束去核查它的一方，代理的钱包可以不理会它，它不是签名护栏。
 import type { Address, Hex, TapeAPIError } from '@tapeapi/sdk'
 
 /** A non-negative integer: a decimal string, a bigint, or a SAFE JS integer (an unsafe number is refused, never rounded). */

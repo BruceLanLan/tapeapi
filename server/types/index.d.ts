@@ -166,7 +166,7 @@ export interface ListeningServer {
 export interface Settlement extends VoucherRecord { deadline: number }
 
 export interface Provider {
-  /** Fetch-style entry point (Cloudflare Workers, Deno, Bun, Node 22+). */
+  /** Fetch-style entry point (Cloudflare Workers, Deno, Bun, Node 24+). */
   handleRequest(request: Request, ctx?: { clientIp?: string }): Promise<Response>
   /** Node only: start an http server (default port 0 = random, host 127.0.0.1). */
   listen(port?: number, host?: string): Promise<ListeningServer>

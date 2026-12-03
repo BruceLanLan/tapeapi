@@ -15,6 +15,9 @@
 //   eth_blockNumber                per URL: st.block − setHeadLag(url, n); eth_chainId per URL: setChainIdAnswer(url, id).
 //                                  setHeadLag(url, n, { state: true }): that node also lacks every block above its head, as a
 //                                  lagging geth does: a block above it is null, a state read at one is "header not found".
+//                                  { state: true, catchUpAfter: k, read }: the node catches up (its lag is cleared) once it
+//                                  has answered k state reads of `read` (a logged name such as 'ownerOf'; any read when
+//                                  omitted) with "header not found", as a public node a few blocks behind does a moment later.
 //   ERC-1967 slots                 the fake chain's: chains.js expectedImpl unless setImplementation (useLegacyBinding()
 //                                  puts the previous DomainBinding 0x4E8684Ea… in place and makes isContainerLive revert).
 //   TAP-10 §13.8 (1.5, the messaging path)  circuitBeacon.implementation() and .owner(), factory.isSealed(), hub.isSealed()
@@ -66,7 +69,7 @@ export function createConformChain({ chainId = 56, processors } = {}) {
     // 处理器号 -> 处理器合约；7 号是 ADDR.circuits，其余各不相同
     processors: processors ?? Array.from({ length: 8 }, (_, i) => (i === 7 ? ADDR.circuits : '0x' + (0x70 + i).toString(16).repeat(20))),
     accounts: new Map(), opened: new Map(), live: new Set(), containerLive: new Map(), defaultLive: true,
-    paidUntil: new Map(), fee: 0n, heads: new Map(), headState: new Set(), chainIds: new Map(), log: [], callFaults: new Map(),
+    paidUntil: new Map(), fee: 0n, heads: new Map(), headState: new Set(), catchUp: new Map(), chainIds: new Map(), log: [], callFaults: new Map(),
     seal: { beaconImplementation: TAP10_SEALS[chainId].circuitImplementation, beaconOwner: c.factory, factorySealed: 0, hubSealed: 0, hubOwner: HUB_OWNER },
     upgraded: defaultUpgraded(chainId), logFaults: new Map(),
   }
@@ -85,7 +88,10 @@ export function createConformChain({ chainId = 56, processors } = {}) {
     setContainerLive(container, v) { if (container === null) st.defaultLive = v; else st.containerLive.set(lc(container), v) },
     setUnactivated() { st.defaultLive = false; st.live.clear(); st.containerLive.clear() },
     useLegacyBinding() { chain.setImplementation(c.binding, LEGACY_BINDING); st.defaultLive = 'revert'; st.containerLive.clear() },
-    setHeadLag(url, n, { state = false } = {}) { if (n) st.heads.set(url, n); else st.heads.delete(url); if (n && state) st.headState.add(url); else st.headState.delete(url) },
+    setHeadLag(url, n, { state = false, catchUpAfter = 0, read = null } = {}) {
+      if (n) st.heads.set(url, n); else st.heads.delete(url); if (n && state) st.headState.add(url); else st.headState.delete(url)
+      if (n && state && catchUpAfter > 0) st.catchUp.set(url, { left: catchUpAfter, read }); else st.catchUp.delete(url)
+    },
     setChainIdAnswer(url, id) { if (id == null) st.chainIds.delete(url); else st.chainIds.set(url, id) },
     setSeal(over) { Object.assign(st.seal, over) },
     setUpgradedLogs(list) { st.upgraded = list },
@@ -137,7 +143,12 @@ export function createConformChain({ chainId = 56, processors } = {}) {
       if (req.method === 'eth_getBlockByNumber' && /^0x[0-9a-f]+$/i.test(String(req.params?.[0])) && Number(BigInt(req.params[0])) > head) return reply(req, null)
       const b = blockArg === undefined ? null : req.params?.[blockArg]
       const n = b && typeof b === 'object' ? (b.blockHash ? parseInt(b.blockHash.slice(4), 16) : Number(BigInt(b.blockNumber))) : (/^0x[0-9a-f]+$/i.test(String(b)) ? Number(BigInt(b)) : null)
-      if (n !== null && n > head) return json({ jsonrpc: '2.0', id: req.id, error: { code: -32000, message: b?.blockHash ? `header for hash ${b.blockHash} not found` : 'header not found' } })
+      if (n !== null && n > head) {
+        // catchUpAfter: the k-th miss of `read` is the last; the node answers from then on / 第 k 次缺块之后该节点追上
+        const cu = st.catchUp.get(url)
+        if (cu && (cu.read === null || cu.read === (logged ?? req.method)) && --cu.left <= 0) chain.setHeadLag(url, 0)
+        return json({ jsonrpc: '2.0', id: req.id, error: { code: -32000, message: b?.blockHash ? `header for hash ${b.blockHash} not found` : 'header not found' } })
+      }
     }
     if (req.method === 'eth_chainId' && st.chainIds.has(url)) return reply(req, '0x' + st.chainIds.get(url).toString(16))
     if (req.method === 'eth_getLogs' && lc(req.params?.[0]?.address) === lc(c.hub) && lc(req.params[0].topics?.[0]) === UPGRADED) {

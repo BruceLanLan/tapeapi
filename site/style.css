@@ -532,6 +532,11 @@ body.home {
 .home .pc-verdict p { margin: 4px 0 0; font-size: 14px; color: var(--ink); line-height: 1.6; }
 .home .pc-verdict .pc-v { margin: 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 500; font-size: 15px; letter-spacing: .06em; color: var(--h-warn); }
 .home .pc-cap { margin: 14px 8px 0; font-size: 13px; color: var(--ink-3); line-height: 1.55; }
+/* the hero's runnable snippet (3.1): full width under the sentence, then its real output / 首屏可照抄的代码（3.1）：在一句话下面占满一行，再是它的真实输出 */
+.home .hero-run { flex: 1 1 100%; max-width: none; display: flex; flex-direction: column; gap: 14px; }
+.home .hero-run pre { font-size: 12.5px; }
+.home .run-cap { margin: 0 8px; font-size: 14px; color: var(--ink-2); line-height: 1.6; }
+.home .limits .pcard { margin-top: 24px; }
 
 /* four layers */
 .home .layers { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 36px; }

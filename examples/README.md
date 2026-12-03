@@ -1,6 +1,6 @@
 # 示例索引 / Examples
 
-所有示例都在 `tapeapi/` 根目录下运行（先 `npm install --no-audit --no-fund` 一次），只依赖 Node 22+、`@tapeapi/server`、`@tapeapi/sdk`，不装新的 npm 包。
+所有示例都在 `tapeapi/` 根目录下运行（先 `npm install --no-audit --no-fund` 一次），只依赖 Node 24+、`@tapeapi/server`、`@tapeapi/sdk`，不装新的 npm 包。
 每个示例都是 `manifest.json`（`dev: true`、`delegation: null`）+ `index.mjs` + 中英 README，不设 `SIGNER_KEY` 时用临时 signer（私钥不打印；设置了 `DELEGATION_SIG` 而没有 `SIGNER_KEY` 会拒绝启动）。
 免费方法直接 curl 即可；收费方法在 dev 模式下会返回签名的错误信封（清单里的 escrow 是占位符），本地调试加 `FREE_ALL=1`。
 消费者端：`createTapeAPI({ dev: true })` 才能 `resolve({ dev: url })` 与 http 端点；主网至少给 2 个 `rpcUrls`（少于 quorum 会抛错，除非 `allowSingleNode: true`）。
@@ -34,10 +34,11 @@
 | [group-chat](./group-chat/) | 要加群聊的应用（TAPI-27） | 公共中继上的最小群聊：两个临时身份，群主用 `deliverGroupUpdate` 一次投递纪元消息（群房间）与邀请（成员的收件房间），成员用 `checkGroupInvites` 收到邀请、入群、双方互发消息；演示用 `trust-roster`，正式应用必须用 `api.groupVerifier()` | `node examples/group-chat/index.mjs` |
 | [container-interop](./container-interop/) | 想看容器与容器之间怎么互通的人（**实验性**，只在假链与测试里） | 三种互通：(a) 代理在授权书的上限内调用另一个容器的付费方法（限额器、凭证、回执核验、收尾取回）；(b) 任务消息线程，B 交付、A 自己核对后验收或拒收；(c) 私密通道（TAPI-26 v2 标签）里的加密消息，B 在通道里回一张签名回执。README 写明各自证明什么、不证明什么，以及"缺口"表；(a) 的托管合约没有经过审计、没有部署，主网不可用 | `node examples/container-interop/run.mjs all` |
 | [demo-site](./demo-site/) | 前端 | 浏览器里（DeWEB 相对路径）解析清单、调用、校验签名 | 用任意静态服务器托管 `tapeapi/`，打开 `examples/demo-site/index.html` |
+| [verify-browser](./verify-browser/) | 想在浏览器里离线核验签名的前端（`@tapeapi/verify`，**实验性**） | 零构建：一个 HTML 文件用 import map 指向本地的 `verify/src` 与 `@noble` 文件，离线核对一条现成的 TAPI-20 委托签名向量（另演示改动到期时间、截短签名）；不读链、不签名；Node 测试经由同一张 import map 运行同一段代码 | 用 http 托管 `tapeapi/`，打开 `examples/verify-browser/`；`node --test examples/verify-browser/verify-browser.test.mjs` |
 
 ---
 
-All examples run from the `tapeapi/` root (`npm install --no-audit --no-fund` once) and depend only on Node 22+, `@tapeapi/server` and `@tapeapi/sdk` — no new npm packages.
+All examples run from the `tapeapi/` root (`npm install --no-audit --no-fund` once) and depend only on Node 24+, `@tapeapi/server` and `@tapeapi/sdk` — no new npm packages.
 Each is a `manifest.json` (`dev: true`, `delegation: null`) + `index.mjs` + a Chinese/English README, and uses an ephemeral signer unless `SIGNER_KEY` is set (the key is never printed; with `DELEGATION_SIG` set and no `SIGNER_KEY` the example refuses to start).
 Free methods work with a plain curl; paid methods return a signed error envelope in dev mode (the manifest's escrow is a placeholder) — set `FREE_ALL=1` to debug locally.
 Consumer side: `createTapeAPI({ dev: true })` is required to `resolve({ dev: url })` and to accept http endpoints; on mainnet pass at least 2 `rpcUrls` (fewer than `quorum` throws unless `allowSingleNode: true`).
@@ -71,6 +72,7 @@ Where the other documents are: [`../docs/README.md`](../docs/README.md) (documen
 | [group-chat](./group-chat/) | apps adding group chat (TAPI-27) | a minimal group chat over the public relay: two throwaway identities; the owner delivers the epoch message (group room) and the invite (the member's inbox room) in one `deliverGroupUpdate` call, the member finds it with `checkGroupInvites`, joins, and each sends a message; the demo uses `trust-roster`, a real app must use `api.groupVerifier()` | `node examples/group-chat/index.mjs` |
 | [container-interop](./container-interop/) | people who want to see how containers interoperate (**experimental**, fake chain and tests only) | three kinds of interop: (a) an agent calls another container's paid method inside the limit of a mandate (limiter, vouchers, receipt checks, close-out); (b) a task message thread, B delivers and A checks for itself before it accepts or rejects; (c) encrypted messages in a private channel (TAPI-26 v2 labels), with a signed receipt B returns in the channel. The README says what each proves and does not prove, and has a "Gaps" table; the escrow contract behind (a) is unaudited and not deployed, so it is not available on mainnet | `node examples/container-interop/run.mjs all` |
 | [demo-site](./demo-site/) | front-ends | resolve, call and verify a signature in the browser with DeWEB-style relative paths | serve `tapeapi/` statically, open `examples/demo-site/index.html` |
+| [verify-browser](./verify-browser/) | front-ends that verify signatures offline in the browser (`@tapeapi/verify`, **experimental**) | no build step: one HTML file whose import map points at the local `verify/src` and `@noble` files checks one ready-made TAPI-20 delegation signature vector offline (and shows a moved expiry and a cut signature); no chain read, no signing; the Node test runs the same code through the same import map | serve `tapeapi/` over http, open `examples/verify-browser/`; `node --test examples/verify-browser/verify-browser.test.mjs` |
 
 ## 收费服务：计量与结算 / A paid service: the meter and the settler
 

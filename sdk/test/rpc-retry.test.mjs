@@ -5,6 +5,8 @@
 // rpcRetries (2) more rounds, waits from retryDelays adding up to at most rpcRetryMaxMs (2000). Each round asks every node
 // and needs the same agreement as the first (strict: every configured node). Never retried: a disagreement (beyond the
 // one re-ask of 1.x), a JSON-RPC error, a refusal, anything a node answered. rpcRetries 0 is the 2.2 client exactly.
+// 3.0.2: one JSON-RPC error is retried, on a read pinned to a block: a node saying it does not have that block yet
+// (rpc-behind-pin.test.mjs). / 3.0.2：只有一种 JSON-RPC 错误会重试：钉块读取中节点说自己还没有该块。
 // 2.3（实验性）：某轮作答太少、每个失败节点都属网络类故障（连接断开或被拒、DNS 失败、网关超时以外不带 JSON-RPC 回答的 HTTP 5xx；
 // 超时与中止不算，2026-10-16 决定）、且该轮用时少于 rpcRetryFastMs（2000，2026-10-17 决定）时，整次读取再问：
 // 最多再 rpcRetries（2）轮，等待（retryDelays）总和至多 rpcRetryMaxMs（2000）。每轮都问全部节点、一致要求与第一轮相同（严格：每个配置
@@ -184,10 +186,16 @@ test('RPC-RETRY: JSON-RPC answers and refusals are not retried: a revert, invali
     assert.equal(e.code, code, what)
     assert.deepEqual(w.asked, { 'http://rpc1': 1, 'http://rpc2': 1, 'http://rpc3': 1 }, what)
   }
-  // a pinned read a lagging node answers "header not found" for / 落后节点对钉块读取答 "header not found"
+  // 3.0.2: a pinned read a lagging node answers "header not found" for IS asked again now, at the same block, and a node
+  // that stays behind gives the error of rpcRetries 0 (rpc-behind-pin.test.mjs has the rest). Until 3.0.2 it was one round.
+  // 3.0.2：落后节点对钉块读取答 "header not found" 现在会在同一个块上再问；一直落后则与 rpcRetries 0 的错误相同（其余见
+  // rpc-behind-pin.test.mjs）。3.0.2 之前只有一轮。
   const lag = nodes((url, n, b) => (url === 'http://rpc2' ? rpcError(b, -32000, 'header not found') : undefined))
-  assert.equal((await errorOf(mk(lag.fetch).call('eth_getStorageAt', ['0x' + '11'.repeat(20), '0x0', '0x10'], { strict: true }))).code, 'RPC_UNAVAILABLE')
-  assert.equal(lag.asked['http://rpc1'], 1)
+  const lagOff = nodes((url, n, b) => (url === 'http://rpc2' ? rpcError(b, -32000, 'header not found') : undefined))
+  const at = ['eth_getStorageAt', ['0x' + '11'.repeat(20), '0x0', '0x10'], { strict: true }]
+  sameError(await errorOf(mk(lag.fetch, { rpcRetryMaxMs: 30 }).call(...at)), await errorOf(mk(lagOff.fetch, { rpcRetries: 0 }).call(...at)))
+  assert.equal(lag.asked['http://rpc1'], 2)
+  assert.equal(lagOff.asked['http://rpc1'], 1)
 })
 
 test('RPC-RETRY: what counts as a network failure', () => {
@@ -433,3 +441,4 @@ test('RPC-RETRY doctor: a node that fails twice then answers no longer makes che
   assert.match(formatReport(a, { lang: 'both' }), /无法判定：RPC_UNAVAILABLE eth_chainId: only 2\/3 nodes answered \(node#1\(rpc2\): http 500\)/)
   assert.match(formatReport(a, { lang: 'both' }), /exit 3/)
 })
+// test-tier: integration (slow)

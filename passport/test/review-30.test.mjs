@@ -1,6 +1,8 @@
 // Review 3.0 (adversarial, local): reproducers for the findings on @tapeapi/passport and pins for what held. Each test
 // names its finding (R30-P<n>) as the internal review lists it. Expected values that concern the reference
-// were checked against passport.py (cae25e6, Python 3.9) when written; the cross-check runs again when python3 is there.
+// were checked against passport.py (cae25e6, Python 3.9) when written; the cross-check runs again when python3 and the
+// draft's assets are there (it reads whichever passport.py sits next to the checkout; the casefold and long-literal rules
+// it checks are the same at cbf4e03).
 // 3.0 对抗性审查（本地）：@tapeapi/passport 各发现的复现用例，以及确认成立之处的钉住用例。编号与内部审查记录一致。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -175,3 +177,4 @@ test('R30-S1 (fixed): tapeapi init --passport with an agentId above 2^256 - 1 is
     assert.equal(fs.existsSync(path.join(dir, '.well-known')), false)
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 })
+// test-tier: integration (child process)

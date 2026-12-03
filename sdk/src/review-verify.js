@@ -17,7 +17,8 @@ import { toHex, isAddress, eqAddr, checksumAddress } from './abi.js'
 import { recoverAddress, recoverResponseSigner, recoverResponseSignerFromHashes, responseDigestFromHashes } from './sig.js'
 import { normalizeMandate, normalizeTaskVerdict, mandateDigest, taskVerdictDigest, phase0Problems } from './agent-sig.js'
 import { createAgentKit, agentKitInternals, agentMessageProblem, hashOnlyReceiptProblem, plainText } from './agent-verify.js'
-import { createPaymentKit, paymentKitInternals, decodeContent, INBOX_PAGE_MAX } from './agent-pay.js'
+import { paymentKitInternals, decodeContent, INBOX_PAGE_MAX } from './pay-facts-agent.js'
+import { createInboxReader } from './inbox-reader.js'
 import { open as openPayload, encodePublic, endpoint as tapesendEndpoint, MAX_PAYLOAD } from './tapesend.js'
 import {
   normalizeReview, parseEndpoint, endpointId, reviewDigest, jsonHash, textProblem, isTapeOutChain, ReviewFormError,
@@ -312,24 +313,34 @@ export function reviewMessageContent(record, { body } = {}) {
  *   eip1271   false: decline EIP-1271 (a contract holder's record is holder-signature-unsupported). Default true.
  *   kits      { [chainId]: createAgentKit(...) }: the agent kit used on that chain (default: createAgentKit(api) on the
  *             client's chain, createAgentKit(api.forChain(chainId)) on another)
+ *   payment   3.3: { createPaymentKit } (from @tapeapi/sdk/agent, or @tapeapi/pay): optional. When given, readReviewMessages
+ *             reads the inbox with the kit it builds, one per chain (createPaymentKit(api), or of api.forChain(chainId)),
+ *             as in 3.3. Left out, the SDK core's own inbox reader (inbox-reader.js, the same reads), with no notice:
+ *             reading the inbox only reads the chain, so it needs no payment code.
  * Returns { verifyReview, verifyReviews, readReviewFile, readReviewMessages, chainId }.
- * 绑定一个客户端的评价核验（至少两家运营方的节点，严格读取）。
+ * 绑定一个客户端的评价核验（至少两家运营方的节点，严格读取）。payment.createPaymentKit 可选：传了就和 3.3 一样用它建的付款工具读收件箱；
+ * 不传则用 SDK 核心自己的收件箱读取器（读法相同），不发提示：读收件箱只是读链，不需要付款代码。
  */
 export function createReviewKit(api, opts = {}) {
   if (!api || typeof api !== 'object' || !api.chain || !api.addresses) throw new TapeAPIError('INVALID_ARGUMENT', 'createReviewKit takes a createTapeAPI() client')
   if (opts.clock !== undefined && typeof opts.clock !== 'function') throw new TapeAPIError('INVALID_ARGUMENT', 'clock must be a function returning Unix seconds')
   if (opts.eip1271 !== undefined && typeof opts.eip1271 !== 'boolean') throw new TapeAPIError('INVALID_ARGUMENT', 'eip1271 must be a boolean')
+  if (opts.payment !== undefined && (opts.payment === null || typeof opts.payment !== 'object')) throw new TapeAPIError('INVALID_ARGUMENT', 'payment must be an object, such as { createPaymentKit }')
+  if (opts.payment?.createPaymentKit !== undefined && typeof opts.payment.createPaymentKit !== 'function') throw new TapeAPIError('INVALID_ARGUMENT', 'payment.createPaymentKit must be createPaymentKit from @tapeapi/sdk/agent or @tapeapi/pay')
   const chainId = Number(api.chainId)
   const clock = opts.clock ?? (() => Math.floor(Date.now() / 1000))
   const eip1271 = opts.eip1271 ?? true
   const apiFor = (c) => (c === chainId ? api : api.forChain(c))
-  const agentKits = new Map(), payKits = new Map()
+  const agentKits = new Map(), readers = new Map()
   for (const [c, k] of Object.entries(opts.kits ?? {})) {
     if (!agentKitInternals(k)) throw new TapeAPIError('INVALID_ARGUMENT', 'kits holds createAgentKit() results')
     agentKits.set(Number(c), k)
   }
   const agentKit = (c) => { if (!agentKits.has(c)) agentKits.set(c, createAgentKit(apiFor(c), { clock })); return agentKits.get(c) }
-  const payKit = (c) => { if (!payKits.has(c)) payKits.set(c, createPaymentKit(apiFor(c))); return payKits.get(c) }
+  // the inbox reader of a chain: from payment.createPaymentKit when given (as in 3.3), else the core one
+  // 某条链的收件箱读取器：传了 payment.createPaymentKit 就用它（同 3.3），否则用核心的
+  const createPaymentKit = opts.payment?.createPaymentKit
+  const readerOf = (c) => { if (!readers.has(c)) readers.set(c, createPaymentKit ? paymentKitInternals(createPaymentKit(apiFor(c))) : createInboxReader(apiFor(c))); return readers.get(c) }
 
   // A session: one pinned block per chain for every read it makes (TAP-10 §5.3), and the TAP-11 resolutions it made.
   // 一个会话：每条链一个钉块，以及本会话的 TAP-11 解析。
@@ -431,7 +442,8 @@ export function createReviewKit(api, opts = {}) {
     const start = o.start ?? 0, limit = o.limit ?? INBOX_PAGE_MAX
     if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(limit) || limit < 1) throw new TapeAPIError('INVALID_ARGUMENT', 'start and limit are whole numbers (limit at least 1)')
     if (o.from !== undefined && !isAddress(o.from)) throw new TapeAPIError('INVALID_ARGUMENT', 'from is a container address')
-    const P = paymentKitInternals(payKit(hubChain))
+    const P = readerOf(hubChain)
+    if (!P) throw new TapeAPIError('INVALID_ARGUMENT', 'payment.createPaymentKit did not return a createPaymentKit() result of this SDK')
     const to = toHex(tapesendEndpoint(epKey(re)))
     const count = Number(await P.inboxCount(to))
     const items = [], skipped = []

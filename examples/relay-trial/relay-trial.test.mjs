@@ -41,3 +41,4 @@ test('FIXED ONB2-2: without npm ci the trial says to run it at the repository ro
   const src = readFileSync(fileURLToPath(new URL('./trial.mjs', import.meta.url)), 'utf8')
   for (const [, from] of src.matchAll(/^import .* from '([^']+)'/gm)) assert.match(from, /^node:/, from)
 })
+// test-tier: integration (child process)

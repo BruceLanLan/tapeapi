@@ -171,3 +171,4 @@ test('a priced relay carries the handshake for free, so the responder can answer
   bob.confirm(decodeWire((await bobLink.poll(0))[0]).handshake)
   srv.close(); await startRelay('0')
 })
+// test-tier: integration (server)

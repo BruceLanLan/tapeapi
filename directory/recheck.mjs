@@ -224,6 +224,24 @@ export function directoryDefaultApi(fetch) {
   return createTapeAPI({ rpcUrls: rpcUrlsFor(56), quorum: 2, fetch, rpcRetries: 0 })
 }
 
+/**
+ * 3.3: the onWarning of the daily recheck. The directory uses conform: false on purpose (decision D-3, above), so its
+ * DEPRECATED warning for `conform` is dropped here, explicitly; every other warning is printed as the SDK's console
+ * warning prints it (stderr, `[tapeapi] CODE: message`, once per process). stdout is unchanged.
+ * 3.3：每日复核用的 onWarning。目录是故意用 conform: false（上面的决定 D-3），所以这里显式丢掉 `conform` 的 DEPRECATED 警告；其余
+ * 警告照 SDK 控制台警告的样子打印（stderr、`[tapeapi] CODE: message`、每进程一次）。stdout 不变。
+ */
+export function recheckWarnings(write = (line) => console.warn(line)) {
+  const shown = new Set()
+  return (w) => {
+    if (w?.code === 'DEPRECATED' && w?.option === 'conform') return
+    const line = `[tapeapi] ${w?.code}: ${w?.message}`
+    if (shown.has(line)) return
+    shown.add(line)
+    write(line)
+  }
+}
+
 /** Entries that stopped passing today (the job fails so a maintainer sees them). / 今天新近不再通过的条目。 */
 export function newlyFailing(previous, status) {
   return Object.entries(status.providers).filter(([n, s]) => (s.flag === 'failing' || s.flag === 'stale') && lastVerdict(previous?.providers?.[n]) === 'ok').map(([n]) => n)
@@ -241,7 +259,8 @@ async function main() {
   if (args.includes('--recheck')) {
     let previous = null
     try { previous = JSON.parse(readFileSync(STATUS_FILE, 'utf8')) } catch { /* first run */ }
-    const status = await recheck({ doc, previous, apiFor: (fetch) => directoryApi(fetch), defaultApiFor: (fetch) => directoryDefaultApi(fetch) })
+    const onWarning = recheckWarnings()
+    const status = await recheck({ doc, previous, apiFor: (fetch) => directoryApi(fetch, { onWarning }), defaultApiFor: (fetch) => directoryDefaultApi(fetch) })
     for (const [name, s] of Object.entries(status.providers)) console.log(`${s.flag.padEnd(9)} ${name}  rpc ${s.rpcRequests}/${status.rpcBudgetPerName}${s.failed.length ? `  failed: ${s.failed.join(', ')}` : ''}${s.consecutiveFailures ? `  (${s.consecutiveFailures} day(s))` : ''}${s.defaultMode ? `  default mode: ${s.defaultMode.status}${s.defaultMode.reason ? ` (${s.defaultMode.reason})` : ''}, rpc ${s.defaultMode.rpcRequests}` : ''}`)
     // An empty directory is not rewritten every day for a new timestamp alone. / 空目录不会只为新的时间戳每天重写。
     const worthWriting = doc.providers.length > 0 || Object.keys(previous?.providers ?? {}).length > 0

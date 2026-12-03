@@ -335,7 +335,7 @@ test('FIXED MCP-CONFORM-2: tapeapi-mcp pins the declared service, checks its too
   const pins = join(TMP, 'conform', 'pins.json')
   const s = await mcpSession(['--dev', w.url, '--pin', pins])
   const tools = (await s.request('tools/list')).result.tools
-  assert.deepEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort(), 'the REST methods are not tools of the declared endpoint')
+  assert.deepEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES, 'inspect', 'passport'].sort(), 'the REST methods are not tools of the declared endpoint (inspect and passport: the local read-only checks, 3.0.2)')
   assert.match(tools[0].description, /pins \(mcp\.toolsSha256 [0-9a-f]{16}\.\.\.\)/)
   const r = await s.request('tools/call', { name: 'tool_block_number', arguments: {} })
   assert.equal(r.result.isError, false, textOf(r))
@@ -492,7 +492,7 @@ test('old clients: an SDK client ignores the new member and calls as before; CON
   await s.close()
   s = await mcpSession(['--dev', after.url, '--pin', pins])
   // It still lists the tools it pinned (the REST methods) and refuses to call them. / 仍列出钉住的工具（REST 方法），并拒绝调用。
-  assert.deepEqual((await s.request('tools/list')).result.tools.map((t) => t.name).sort(), MANIFEST_METHODS.map((x) => x.name).sort())
+  assert.deepEqual((await s.request('tools/list')).result.tools.map((t) => t.name).sort(), [...MANIFEST_METHODS.map((x) => x.name), 'inspect', 'passport'].sort())
   const refused = await s.request('tools/call', { name: 'blockNumber', arguments: {} })
   assert.equal(refused.result.isError, true)
   assert.match(textOf(refused), /changed on chain since they were pinned/)
@@ -504,3 +504,4 @@ test('old clients: an SDK client ignores the new member and calls as before; CON
   assert.deepEqual(ok.result.structuredContent, { blockNumber: 1000 })
   await s.close()
 })
+// test-tier: integration (server, child process)

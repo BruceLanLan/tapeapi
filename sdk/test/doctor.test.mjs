@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { createTapeAPI, CHAINS, MAINNET } from '../src/index.js'
-import { diagnose, formatReport, DOCTOR_CHECKS, INVALID_KEY, RENEW_DAYS, doctorCommands, releaseTgz } from '../src/doctor.js'
+import { diagnose, formatReport, DOCTOR_CHECKS, INVALID_KEY, RENEW_DAYS, doctorCommands, releaseTgz, releaseVerifyTgz, VERIFY_VERSION } from '../src/doctor.js'
 import { howRun } from '../bin/tapeapi-doctor.js'
 import { privateKeyToAddress, signDigest, delegationDigest } from '../src/sig.js'
 import { ADDR } from './helpers/fake-chain.mjs'
@@ -479,6 +479,10 @@ test('FIXED ONB2-1: the commands the doctor names are the way it was run: a chec
   assert.deepEqual(npx, { run: 'npx', version: '1.2.0' })
   assert.equal(doctorCommands(npx).doctor('42.1013.tape'), `npx -y --package=${releaseTgz('1.2.0')} tapeapi-doctor 42.1013.tape`)
   assert.equal(releaseTgz('1.2.0'), 'https://github.com/BruceLanLan/tapeapi/releases/download/v1.2.0/tapeapi-sdk-1.2.0.tgz')
+  assert.equal(releaseVerifyTgz('1.2.0'), null, 'before 4.0.0 there is no verify package')
+  assert.equal(releaseVerifyTgz('4.0.0'), `https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-${VERIFY_VERSION}.tgz`)
+  assert.equal(doctorCommands({ run: 'npx', version: '4.0.0' }).doctor('x.tape'), `npx -y --package=${releaseVerifyTgz('4.0.0')} --package=${releaseTgz('4.0.0')} tapeapi-doctor x.tape`, '4.0: verify is not on npm, so npx gets its tarball too')
+  assert.equal(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).dependencies['@tapeapi/verify'], VERIFY_VERSION)
   const inst = doctorCommands(howRun(pkgBin('/srv/app'), '/srv/app', '1.2.0'))
   assert.equal(inst.doctor('42.1013.tape'), 'npx tapeapi-doctor 42.1013.tape')
   assert.match(inst.trial, /git clone .* && npm ci .* && node examples\/relay-trial\/trial\.mjs/, 'a package has no trial: the hint says how to get one')
@@ -587,7 +591,11 @@ test('FIXED ONB2-7: --lang zh prints what went wrong in Chinese, --lang en has n
 const doc = (p) => readFileSync(`${ROOT}${p}`, 'utf8')
 // the current release: the documents name the package of the version being released, whatever it is
 // 当前版本：文档写的是正在发布的那个版本的安装包，不写死版本号
-const TGZ = releaseTgz(JSON.parse(doc('sdk/package.json')).version)
+const SDK_VER = JSON.parse(doc('sdk/package.json')).version
+const TGZ = releaseTgz(SDK_VER)
+// from 4.0.0 every install line names verify's tarball before the SDK's / 4.0.0 起每条安装命令都先写 verify 的安装包
+const VTGZ = releaseVerifyTgz(SDK_VER)
+const NPX = VTGZ ? `npx -y --package=${VTGZ} --package=${TGZ}` : `npx -y --package=${TGZ}`
 const GUIDES = ['docs/guides/ai-providers.md', 'docs/guides/zh-CN/ai-providers.md']
 /** The table rows of "From zero to live", keyed by step number. / “从零到上线”表格的各行，按步骤号取。 */
 const stepRows = (text) => Object.fromEntries(text.split('\n').filter((l) => /^\| [0-7]b? \|/.test(l)).map((l) => [l.split('|')[1].trim(), l]))
@@ -597,7 +605,7 @@ test('FIXED ONB2-1: the documents say tapeapi-doctor ships in the release packag
     const t = doc(p)
     assert.ok(!/1\.1\.0 (package|的发布包)|from a checkout of (this|the) repository for now|目前从本仓库的检出运行|Until tapeapi-doctor ships in a release|进入发布包之前/.test(t), `${p} still says the doctor is not released`)
   }
-  for (const p of [...GUIDES, 'sdk/README.md']) assert.ok(doc(p).includes(`npx -y --package=${TGZ} tapeapi-doctor`), `${p}: the npx form`)
+  for (const p of [...GUIDES, 'sdk/README.md']) assert.ok(doc(p).includes(`${NPX} tapeapi-doctor`), `${p}: the npx form`)
   for (const p of GUIDES) {
     const rows = stepRows(doc(p))
     assert.deepEqual(Object.keys(rows).sort(), ['0', '1', '2', '2b', '3', '4', '5', '6', '7'], p)
@@ -654,7 +662,7 @@ test('FIXED ONB2-7: the documents agree on key names and Codex, mark the doctor 
   assert.match(doc(GUIDES[0]), /`tapeapi-doctor` \(experimental\)/); assert.match(doc(GUIDES[0]), /It is experimental/)
   assert.match(doc(GUIDES[1]), /`tapeapi-doctor`（实验性）/); assert.match(doc(GUIDES[1]), /它是实验性的/)
   const ver = JSON.parse(doc('sdk/package.json')).version.replaceAll('.', '\\.')   // the current release / 当前版本
-  const both = new RegExp(`npm install https://\\S+tapeapi-sdk-${ver}\\.tgz https://\\S+tapeapi-server-${ver}\\.tgz`)
+  const both = new RegExp(`npm install (https://\\S+tapeapi-verify-[0-9.]+\\.tgz )?https://\\S+tapeapi-sdk-${ver}\\.tgz https://\\S+tapeapi-server-${ver}\\.tgz`)
   assert.match(doc('README.md'), both); assert.match(doc('README.en.md'), both)
   assert.match(doc('README.en.md'), /fails with a 404/); assert.match(doc('README.md'), /报 404/)
   const ignore = doc('.gitignore')
@@ -1151,3 +1159,4 @@ test('PAID-6: tapeapi-doctor --json carries the fields on the activation check (
     assert.deepEqual(Object.keys(a.notice), ['en', 'zh'])
   } finally { await node.close(); reset() }
 })
+// test-tier: integration (server, child process)

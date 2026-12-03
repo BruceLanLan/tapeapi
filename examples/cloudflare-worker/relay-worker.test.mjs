@@ -113,3 +113,4 @@ test('relay setup mode: health names the signer derived from SIGNER_KEY until th
   assert.equal(m.signer, signer, 'SIGNER_ADDRESS is no longer needed')
   assert.throws(() => buildRelay({ ...env, SIGNER_ADDRESS: '0x' + '99'.repeat(20) }), /does not match SIGNER_KEY/)
 })
+// test-tier: integration (socket, slow)

@@ -16,11 +16,11 @@ Not on npm yet: install both packages from the GitHub release, the SDK first (th
 which npm would otherwise look for in the registry):
 
 ```bash
-npm install https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz
-npm install https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-server-3.0.0.tgz
+npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz
+npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-server-4.0.0.tgz
 ```
 
-Built from https://github.com/BruceLanLan/tapeapi (folder `server/`). ES modules; Node 22+. TypeScript declarations
+Built from https://github.com/BruceLanLan/tapeapi (folder `server/`). ES modules; Node 24+. TypeScript declarations
 are included.
 
 ## Run a service

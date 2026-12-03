@@ -416,3 +416,4 @@ test('createMcpProxy, upstreamNegotiation auto over HTTP: the headers a 2026-07-
   assert.deepEqual(methods.slice(0, 3), ['server/discover', 'initialize', 'notifications/initialized'])
   assert.throws(() => proxyOver({ call: core.handle }, { upstreamNegotiation: 'modern' }), /upstreamNegotiation/)
 })
+// test-tier: integration (server, child process)

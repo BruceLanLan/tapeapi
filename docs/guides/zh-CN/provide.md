@@ -155,14 +155,10 @@ USDT 锚定币与 WBNB 按需。托管金额按代币合约自己的 `decimals()
 并写明原因。托管合约未经审计、未部署，
 所以今天没有任何线上服务收费。
 
-结算时，维护贡献从你的所得中划出，不会加到消费者的价格上。默认是 1%（100 bps，托管合约里的常量）。你可以用电路持有者
-的钱包发送 `api.tx.setContribution({ circuits, tokenId, bps })`，为自己的服务把它设为 0（关闭），或最高 20% 的任意值。
-设为 0 的服务得到完全相同的对待。见 [`docs/FEES.md`](../../FEES.md)。每个托管实例各自保存这个设置：有多个实例时请逐个设置
-（`escrow` 选项），或用 `api.tx.setContributionAll({ circuits, tokenId, bps, escrows })` 一次为全部实例构造（每个实例一笔交易；
-实验性），`tapeapi-doctor --escrows <a,b>` 会在它们不一致时提示。
+TapeAPI 不收任何贡献或费用：结算时你拿到的就是消费者付的钱。`contracts/src` 里的托管合约（未经审计、未部署）仍带一个贡献机制（`DEFAULT_CONTRIBUTION_BPS = 100`、`setContribution`、`treasuryAccrued`）；任何部署之前，必须先把它从合约里删掉。SDK 里的 `api.tx.setContribution` 与
+`setContributionAll` 只是因为合约里还有这个机制才存在。见 [`docs/FEES.md`](../../FEES.md)。
 
-> 托管合约尚未在主网上部署。付费方法目前可以针对示例运行，不收取任何费用。仓库里的参考托管合约已经按默认 1% 计算；
-> 它未经审计。
+> 托管合约尚未在主网上部署。付费方法目前可以针对示例运行，不收取任何费用。仓库里的参考托管合约未经审计。
 
 ## 6. 运维
 

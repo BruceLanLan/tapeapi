@@ -48,3 +48,4 @@ test('the JS evaluator agrees with the draft\'s Python TAP-02 reference on 10,00
   assert.deepEqual(diffs.slice(0, 3), [], `${diffs.length} of ${cases.length} beats differ`)
   console.log(`# policy-circuit differential: ${cases.length} beats, 0 differences against the Python TAP-02 reference`)
 })
+// test-tier: integration (child process)

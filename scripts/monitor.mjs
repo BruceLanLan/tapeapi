@@ -11,6 +11,8 @@
 // scheduled run red); activated = the paid-until date and the days left (containerPaidUntil): under 14 days a warning,
 // under 3 days (or past) a problem; unreadable = a warning. For an activated name it also reads monthlyFee() (2.2): a fee
 // that is not 0 (it is 0 on BSC mainnet today) is a note under "Notes" with its value in wei, never an ALERT or a problem.
+// Container beacon (3.0): implementation() and owner() of the beacon behind every TapeOut container on BNB Smart Chain,
+// against the values pinned in CONTAINER_BEACON; a change, or a read that fails, is a WARNING with a named reason only.
 // Exit 0 when everything is healthy, 1 when anything is down, a delegation expires in fewer than 14 days, or an activation
 // that exists expires in fewer than 3 days. Warnings (listed under "Notes") never change the exit code.
 // 2.0: the client is the SDK's default, the TAP-10 conformance mode, so a failed resolve names what is wrong in e.data.status and the
@@ -33,6 +35,8 @@
 // 的客户端得到 unpaid、不解析它。监控对每个服务报告：未激活只是警告（服务照常应答、站点文件仍可读取，不能让定时任务变红）；
 // 已激活则给出到期日与剩余天数（containerPaidUntil）：不足 14 天警告，不足 3 天（或已过期）算问题；读不到则警告。已激活时也读 monthlyFee()
 // （2.2）：不为 0（今天 BSC 主网上为 0）就在 Notes 下给一条带 wei 值的提示，绝不是 ALERT，也不算问题。
+// 容器信标（3.0）：BNB Smart Chain 上所有 TapeOut 容器背后信标的 implementation() 与 owner()，与 CONTAINER_BEACON 钉住的值比对；
+// 有变化或读不到都只是带名字的警告。
 // 全部健康退出码 0；任何服务不可用、委托不足 14 天到期、或已有的激活不足 3 天到期，退出码 1。警告（列在 Notes 下）不改变退出码。
 // 2.0：客户端用 SDK 的默认（TAP-10 一致模式），解析失败时 e.data.status 说明原因，监控按它分类而不是一律同样处理：not-opened（容器从未
 // 开通）、unpaid（付费到期：任何默认客户端都不再解析该服务）、store-changed（站点存储或付费合约运行着 SDK 未列出的实现）都算问题，
@@ -41,6 +45,7 @@
 // 解析成功时把默认客户端的结果（'resolved'）记在 chain.conform，报告逐个服务写明（"Default-mode resolution"）。
 import { fileURLToPath } from 'node:url'
 import { rpcUrlsFor } from '../sdk/src/rpc-defaults.js'
+import { CONTAINER_BEACON } from '../sdk/src/container-beacon.js'
 
 // The SDK's defaults: three distinct operators (NodeReal, Alchemy, 48 Club) / SDK 默认：三家运营方
 export const RPC_URLS = rpcUrlsFor(56)
@@ -57,6 +62,13 @@ const DAY_S = 86400
 export const ASYNC_WAIT_S = 60
 // The service the async check posts to / 异步检查投递的服务
 export const ASYNC_SERVICE = 'relay'
+// The beacon behind every TapeOut container's logic on BNB Smart Chain, and what it answered when it was pinned: the pin
+// lives in sdk/src/container-beacon.js (one copy, also used by tapeapi-mcp's inspect). The SDK pins accountImplementation
+// but nothing in it watches the beacon, so the monitor does. A different answer is a WARNING with a named reason, never a
+// problem: the services keep working, and what it means for containers is for a person to read.
+// BNB Smart Chain 上所有 TapeOut 容器逻辑背后的信标及钉住时的回答：钉值在 sdk/src/container-beacon.js（只有一份，tapeapi-mcp 的 inspect 也用）。
+// SDK 钉住了 accountImplementation，但没有任何东西盯着信标，所以由监控来盯。回答不同就是带名字的警告，绝不算问题。
+export { CONTAINER_BEACON }
 
 export const randomRoom = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('')
 
@@ -215,6 +227,36 @@ export function slotFindings(s) {
 }
 
 /**
+ * The container beacon check (results.containerBeacon, from checkContainerBeacon) against CONTAINER_BEACON:
+ * { status: 'unchanged' | 'changed' | 'undetermined', reasons[], warnings[] }. Never a problem, never an ALERT, never the
+ * exit code. Reasons: container-beacon-implementation-changed, container-beacon-owner-changed, container-beacon-unreadable
+ * (the read failed or an answer is not an address: whether anything changed cannot be told, which is never "unchanged").
+ * No result (an older run) is 'undetermined' with no warning, so the evaluation of such a run is exactly what it was.
+ * 容器信标检查与 CONTAINER_BEACON 比对。绝不算问题、绝不是 ALERT、不影响退出码。读不到或回答不是地址 = 无法判定，绝不当作"未变"。
+ */
+export function beaconFindings(b, pinned = CONTAINER_BEACON) {
+  if (!b) return { status: 'undetermined', reasons: [], warnings: [] }
+  const where = `container beacon ${pinned.beacon} (BNB Smart Chain)`
+  const since = `pinned in scripts/monitor.mjs from block ${pinned.readAt.block} (${pinned.readAt.date})`
+  const isAddr = (a) => typeof a === 'string' && /^0x[0-9a-f]{40}$/i.test(a)
+  if (b.error || !isAddr(b.implementation) || !isAddr(b.owner)) {
+    const why = b.error ?? `implementation ${show(b.implementation)}, owner ${show(b.owner)}`
+    return { status: 'undetermined', reasons: ['container-beacon-unreadable'], warnings: [`container-beacon-unreadable: ${where} could not be read (${why}); whether its implementation or owner changed is undetermined (a note only)`] }
+  }
+  const reasons = []; const warnings = []
+  const at = Number.isInteger(b.block) ? ` at block ${b.block}` : ''
+  if (lc(b.implementation) !== lc(pinned.implementation)) {
+    reasons.push('container-beacon-implementation-changed')
+    warnings.push(`container-beacon-implementation-changed: ${where} now answers implementation() ${b.implementation}${at}, not ${pinned.implementation} (${since}): every TapeOut container on this chain now runs different logic (execute, isValidSignature, ...). A note only: read what the new implementation does, then update docs/guides/container-facts.md and CONTAINER_BEACON`)
+  }
+  if (lc(b.owner) !== lc(pinned.owner)) {
+    reasons.push('container-beacon-owner-changed')
+    warnings.push(`container-beacon-owner-changed: ${where} now answers owner() ${b.owner}${at}, not ${pinned.owner} (${since}): whoever can upgrade every container's logic is now someone else. A note only: read the new owner, then update docs/guides/container-facts.md and CONTAINER_BEACON`)
+  }
+  return { status: reasons.length ? 'changed' : 'unchanged', reasons, warnings }
+}
+
+/**
  * results: { services: [{ name, label, health: { status, ok, signer, delegationExpires, latencyMs, error },
  *                         chain: { signer, expires, conform?, error, status? }, call: { method, ok, skipped, error },
  *                         activation?: { live, paidUntil, feeWei, feeText, feeUnread?, error, skipped },
@@ -226,6 +268,8 @@ export function slotFindings(s) {
  * `activation` is judged by activationFindings(): only an activation that expires in fewer than 3 days is a problem; every other
  * finding (not activated, fewer than 14 days, unreadable) is a warning, and a missing or skipped one says nothing.
  * 2.2: an activated name whose monthlyFee() is not 0, or could not be read, adds one note to the warnings (feeNotes()).
+ * 3.0: results.containerBeacon ({ beacon, block, implementation, owner } or { beacon, error }), when there, adds a note
+ * when it differs from CONTAINER_BEACON or could not be read (beaconFindings()); never a problem.
  * activation 由 activationFindings() 判断：只有已激活且不足 3 天到期才算问题，其余（未激活、不足 14 天、读不到）都是警告；缺失或跳过则不说话。
  * 2.2：已激活名字的 monthlyFee() 不为 0 或读不到时，在警告里加一条提示（feeNotes()）。
  */
@@ -272,6 +316,8 @@ export function evaluate(results, now = Math.floor(Date.now() / 1000), { warnDay
   if (a && !a.skipped && a.ok !== true) {
     problems.push(`${a.name ?? ASYNC_SERVICE}: async delivery ${a.kind === 'unreachable' ? 'unreachable' : 'failed'} after ${a.waitS ?? '?'} s idle (${a.error ?? 'unexpected result'})`)
   }
+  // 3.0: the container beacon, warnings only (beaconFindings) / 3.0：容器信标，只有警告
+  warnings.push(...beaconFindings(results?.containerBeacon).warnings)
   return { healthy: problems.length === 0, problems, warnings, ...(alerts.length ? { alerts } : {}), ...(Object.keys(counts).length ? { counts } : {}) }
 }
 
@@ -403,6 +449,14 @@ export function report(results, evaluation, now = Math.floor(Date.now() / 1000))
     L.push('', '| Check | Result | Idle |', '|---|---|---|')
     L.push(`| relay async delivery \`${a.label ?? ''}\` | ${res} | ${Number.isFinite(a.waitS) ? `${a.waitS} s` : '-'} |`.replace(/\n/g, ' '))
   }
+  const cb = results.containerBeacon
+  if (cb) {
+    // A line only when the run read the beacon, so a report without it is what it was. / 只有读过信标才有这一行。
+    const f = beaconFindings(cb)
+    const res = f.status === 'unchanged' ? `unchanged: implementation ${short(cb.implementation)}, owner ${short(cb.owner)}${Number.isInteger(cb.block) ? ` (block ${cb.block})` : ''}`
+      : f.status === 'changed' ? `CHANGED (${f.reasons.join(', ')})` : 'undetermined (could not be read)'
+    L.push('', `Container beacon \`${short(cb.beacon ?? CONTAINER_BEACON.beacon)}\` (BNB Smart Chain): ${res}.`)
+  }
   L.push('')
   const rest = evaluation.problems.filter((p) => !alerts.includes(p))
   if (rest.length) L.push('**Problems**', '', ...rest.map((p) => `- ${p}`), '')
@@ -503,6 +557,32 @@ export async function checkSlots(api, target, { pauseMs = 2000 } = {}) {
       implementations: Array.isArray(v?.implementations) ? v.implementations.map((i) => ({ role: i.role, proxy: i.proxy, implementation: i.implementation, accepted: i.accepted === true })) : null,
     }
   } catch (e) { return { error: msg(e), status: e?.data?.status ?? 'unavailable' } }
+}
+
+/**
+ * The container beacon read (3.0): implementation() and owner() of CONTAINER_BEACON.beacon, both at one block (the head the
+ * client reports), through the monitor's client (the SDK's quorum over its three default operators). Read-only: two eth_calls
+ * and one eth_blockNumber per run, retried once on a failure. Never throws: { beacon, block, implementation, owner } or
+ * { beacon, error }. An answer that is not one 32-byte word with an address in it is an error (undetermined), never a guess.
+ * 容器信标读取（3.0）：在同一个块上读 implementation() 与 owner()，经监控的客户端（SDK 三家默认运营方的法定数）。只读：每次运行两次
+ * eth_call 加一次 eth_blockNumber，失败重试一次。从不抛错。回答不是一个含地址的 32 字节字时算错误（无法判定），绝不猜。
+ */
+export async function checkContainerBeacon(api, { pinned = CONTAINER_BEACON, pauseMs = 2000 } = {}) {
+  const beacon = pinned.beacon
+  const word = (hex, what) => {
+    if (typeof hex !== 'string' || !/^0x0{24}[0-9a-f]{40}$/i.test(hex)) throw new Error(`${what} answered ${show(hex)}, not an address`)
+    return '0x' + hex.slice(-40).toLowerCase()
+  }
+  try {
+    return await retry(async () => {
+      const block = Number(await api.rpc.blockNumber())
+      if (!Number.isInteger(block) || block <= 0) throw new Error(`no usable head block (${show(block)})`)
+      const tag = '0x' + block.toString(16)
+      const implementation = word(await api.rpc.ethCall(beacon, '0x5c60da1b', tag), 'implementation()')   // implementation()
+      const owner = word(await api.rpc.ethCall(beacon, '0x8da5cb5b', tag), 'owner()')                      // owner()
+      return { beacon, block, implementation, owner }
+    }, { pauseMs })
+  } catch (e) { return { beacon, error: msg(e) } }
 }
 
 export async function checkChainAndCall(api, svc, { pauseMs = 2000 } = {}) {
@@ -660,6 +740,8 @@ export async function run({ services = SERVICES, pages = PAGES, rpcUrls = RPC_UR
     })
     return { ...base, ...r }
   })() : null
+  // Chain-wide, alongside the services; it never throws. / 全链一项，与各服务并行；从不抛错。
+  const beaconP = checkContainerBeacon(api)
   const svcResults = await Promise.all(services.map(async (svc) => {
     const [health, cc] = await Promise.all([checkHealth(svc), checkChainAndCall(api, svc)])
     return { name: svc.name, label: svc.label, base: svc.base, health, ...cc }
@@ -667,6 +749,7 @@ export async function run({ services = SERVICES, pages = PAGES, rpcUrls = RPC_UR
   const pageResults = await Promise.all(pages.map(checkPage))
   const out = { checkedAt: new Date().toISOString(), services: svcResults, pages: pageResults }
   if (asyncP) out.relayAsync = await asyncP
+  out.containerBeacon = await beaconP
   return out
 }
 

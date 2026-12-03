@@ -1,0 +1,54 @@
+{
+  "name": "@tapeapi/pay",
+  "version": "0.1.0",
+  "description": "TapeAPI payment names (experimental, frozen): the payment kit, the spend limiter, the key vault, the enforcement backends, the x402 batch-settlement prototype and the usdPricing namespace, re-exported from @tapeapi/sdk, which still holds the code in 3.x. No new payment features; the escrow contract is not audited and not deployed",
+  "keywords": [
+    "tapeapi",
+    "tapeout",
+    "bnb",
+    "bsc",
+    "web3",
+    "payment",
+    "experimental"
+  ],
+  "homepage": "https://tapeapi.fun/docs/",
+  "bugs": {
+    "url": "https://github.com/BruceLanLan/tapeapi/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BruceLanLan/tapeapi.git",
+    "directory": "pay"
+  },
+  "license": "MIT",
+  "author": "Bruce (@BruceLanLan)",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "types",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@tapeapi/sdk": "^4.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -22,18 +22,19 @@ Boundaries:
 
 ## Install
 
-Not on npm: install from the GitHub release, the SDK first and from the same release (this package depends on
+Not on npm: install from the GitHub release, the SDK (with `@tapeapi/verify`, which it depends on) first and from the same release (this package depends on
 `@tapeapi/sdk`, which npm would otherwise look for in the registry, where neither package is):
 
 ```bash
-npm install https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz
-npm install https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-interop-0.1.0.tgz
+npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz
+npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-interop-0.1.1.tgz
 ```
 
-Experimental and outside the compatibility promise. It has a version of its own (0.1.0); the release's tag is the
-SDK's version. Built from https://github.com/BruceLanLan/tapeapi (folder `interop/`).
+Experimental and outside the compatibility promise. It has a version of its own (0.1.1); the release's tag is the
+SDK's version. 0.1.1 ships with the 4.0.0 release and differs from 0.1.0 (in the 3.0.0 release) only in its
+`@tapeapi/sdk` range, now `^4.0.0`. Built from https://github.com/BruceLanLan/tapeapi (folder `interop/`).
 
-ES modules; Node 22+, and browser-plain (no `node:` import, `Buffer` or `process`). TypeScript declarations are
+ES modules; Node 24+, and browser-plain (no `node:` import, `Buffer` or `process`). TypeScript declarations are
 included.
 
 ## Use

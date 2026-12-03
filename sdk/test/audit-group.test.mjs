@@ -634,3 +634,4 @@ test('CONFIRMED C-08: a non-member who reads the room (gid, epoch messages) cann
   const nc = new Uint8Array(32).fill(0xff); nc[0] = 0xee; nc[31] = 0x7f
   assert.throws(() => channel.assertEd25519Public(nc), /not a point/)
 })
+// test-tier: integration (child process)

@@ -15,7 +15,7 @@
 
 > English is authoritative. 中文译文见下半部分，章节编号一一对应。
 
-> **Not a TAP.** "TAPI-26" is TapeAPI's own name for this document; it is not a TAP number (see [TAPI-26](TAPI-26.md) version 1). This is version 2 of TAPI-26 under the rule of TAPI-1 §4.1 ("Breaking changes and coexistence"): the TAPs editors asked, in the review of private channels ([PR #12](https://github.com/TapeOutProtocol/TAPs/pull/12)), that no label look like a TAP number, and an incompatible change to a Stable (v1) document is made as v2 and never as an edit of v1. Version 1 is unchanged and stays Stable (v1).
+> **Not a TAP.** "TAPI-26" is TapeAPI's own name for this document; it is not a TAP number (see [TAPI-26](TAPI-26.md) version 1). This is version 2 of TAPI-26 under the rule of TAPI-1 §4.1 ("Breaking changes and coexistence"): the TAPs editors asked, in the review of private channels ([PR #12](https://github.com/TapeOutProtocol/TAPs/pull/12), now [TAP-14](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-14.md)), that no label look like a TAP number, and an incompatible change to a Stable (v1) document is made as v2 and never as an edit of v1. Version 1 is unchanged and stays Stable (v1).
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119.
 
@@ -87,7 +87,7 @@ Copyright and related rights waived via [CC0](https://creativecommons.org/public
 
 > 以英文为准。章节编号与上半部分一一对应。
 
-> **不是 TAP。** “TAPI-26”是 TapeAPI 给本文档起的名字，不是 TAP 编号（见 [TAPI-26](TAPI-26.md) 第 1 版）。本文是 TAPI-26 按 TAPI-1 §4.1（"破坏性变更与并存"）出的第 2 版：TAPs 编辑在私密通道的评审中（[PR #12](https://github.com/TapeOutProtocol/TAPs/pull/12)）要求标签不要看起来像 TAP 编号，而对 Stable (v1) 文档的不兼容修改只能作为 v2 发布，绝不能改 v1。第 1 版不变，仍是 Stable (v1)。
+> **不是 TAP。** “TAPI-26”是 TapeAPI 给本文档起的名字，不是 TAP 编号（见 [TAPI-26](TAPI-26.md) 第 1 版）。本文是 TAPI-26 按 TAPI-1 §4.1（"破坏性变更与并存"）出的第 2 版：TAPs 编辑在私密通道（[PR #12](https://github.com/TapeOutProtocol/TAPs/pull/12)，现为 [TAP-14](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-14.md)）的评审里要求标签不要看起来像 TAP 编号，而对 Stable (v1) 文档的不兼容修改只能作为 v2 发布，绝不能改 v1。第 1 版不变，仍是 Stable (v1)。
 
 > **状态：** Stable (v2)（稳定），自 TapeAPI 2.0.0（2026-10-12）起，并自该版本起成为 SDK 的默认版本（TAPI-1 §4.1，Stable (vN)）。
 

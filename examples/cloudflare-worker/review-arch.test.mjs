@@ -129,3 +129,4 @@ test('FIXED B2 (Worker): the client IP reaches the Durable Object as the 0x03 so
   const got = await call(iso, 'relayRecv', { room: r, after: -1, waitMs: 0 })
   assert.equal(got.result.frames.filter((f) => Buffer.from(f.frame, 'base64')[0] === 0x03).length, 9, 'all nine invites are still there')
 })
+// test-tier: integration (socket, slow)

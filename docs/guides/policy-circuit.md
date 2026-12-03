@@ -12,7 +12,7 @@ part of the SDK) does this, following the Policy Circuit Gate TAP draft.
 > guardrail**, and a binding is not a guarantee that an agent cannot overspend. A limit over a period counts only the
 > requests one gatekeeper saw. The draft is a pull request (TAPs #84, a conditional draft), submitted, now a draft PR,
 > **not merged**; of the drafts it leans on, mandates of TAP-18 (from #47) are merged as a Draft (merging is not
-> adoption) and the escrow drafts (#59, #60) are submitted (in review); the escrow contract is not audited and not deployed. **Nothing is deployed** for policy circuits (no gatekeeper contract, no netlist-NFT contract with the
+> adoption) and the escrow drafts (#59, #60) are submitted, now draft PRs; the escrow contract is not audited and not deployed. **Nothing is deployed** for policy circuits (no gatekeeper contract, no netlist-NFT contract with the
 > Eval extension), and nothing in the package sends a transaction. Everything here may change or go away in any release: the package is
 > **outside the compatibility promise**.
 

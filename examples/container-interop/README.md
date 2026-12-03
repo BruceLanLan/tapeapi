@@ -1,8 +1,8 @@
 # 容器与容器的互通示例 / Container-to-container interop example (experimental)
 
-**实验性。** 用**现有 API** 演示容器与容器之间三种互通：(a) 代理在授权书的上限内调用另一个容器的付费方法；(b) 任务消息线程：交付与验收；(c) 私密通道里的加密消息，以及对请求的签名回执。全部在 SDK 的**假链**上、同一个进程里跑：不联网、不花钱、不碰真实钱包，密钥都是测试夹具。基于 `@tapeapi/sdk/agent` 与 `@tapeapi/sdk` 的通道模块；`agent` 子路径整体不受兼容承诺约束，格式可能随公开讨论（TapeOutProtocol/TAPs 的 #47 草稿、#41、#12）改变。示例不在 npm 包里。
+**实验性。** 用**现有 API** 演示容器与容器之间三种互通：(a) 代理在授权书的上限内调用另一个容器的付费方法；(b) 任务消息线程：交付与验收；(c) 私密通道里的加密消息，以及对请求的签名回执。全部在 SDK 的**假链**上、同一个进程里跑：不联网、不花钱、不碰真实钱包，密钥都是测试夹具。基于 `@tapeapi/sdk/agent` 与 `@tapeapi/sdk` 的通道模块；`agent` 子路径整体不受兼容承诺约束，格式可能随公开讨论（TapeOutProtocol/TAPs 的 #47 草稿，现为 TAP-18；#41；#12，现为 TAP-14）改变。示例不在 npm 包里。
 
-**Experimental.** It demonstrates three kinds of container-to-container interop with the **existing API**: (a) an agent calls another container's paid method inside the limit a mandate sets; (b) a task message thread, with delivery and acceptance; (c) encrypted messages in a private channel, and a signed receipt for a request. Everything runs on the SDK's **fake chain**, inside one process: no network, no cost, no real wallet, and every key is a test fixture. It builds on `@tapeapi/sdk/agent` and the channel module of `@tapeapi/sdk`; the `agent` subpath is outside the compatibility promise as a whole, and its formats may change with the public discussions (the draft in TapeOutProtocol/TAPs #47, #41 and #12). The example is not in the npm package.
+**Experimental.** It demonstrates three kinds of container-to-container interop with the **existing API**: (a) an agent calls another container's paid method inside the limit a mandate sets; (b) a task message thread, with delivery and acceptance; (c) encrypted messages in a private channel, and a signed receipt for a request. Everything runs on the SDK's **fake chain**, inside one process: no network, no cost, no real wallet, and every key is a test fixture. It builds on `@tapeapi/sdk/agent` and the channel module of `@tapeapi/sdk`; the `agent` subpath is outside the compatibility promise as a whole, and its formats may change with the public discussions (the draft in TapeOutProtocol/TAPs #47, now TAP-18; #41; and #12, now TAP-14). The example is not in the npm package.
 
 应用与服务之间的访客授权（VisitorGrant）是另一条线，不在这里。这里只有容器对容器。
 Visitor authorisation between an application and a service is a separate line of work and is not here. This is containers only.
@@ -31,8 +31,8 @@ Visitor authorisation between an application and a service is a separate line of
 
 ## 运行 / Run
 
-在仓库根目录（先 `npm install --no-audit --no-fund` 一次），Node 22+。
-From the repository root (`npm install --no-audit --no-fund` once), Node 22+.
+在仓库根目录（先 `npm install --no-audit --no-fund` 一次），Node 24+。
+From the repository root (`npm install --no-audit --no-fund` once), Node 24+.
 
 ```bash
 node examples/container-interop/run.mjs spend                 # (a) A's agent calls B's paid method inside a cap

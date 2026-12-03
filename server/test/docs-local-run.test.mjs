@@ -46,3 +46,4 @@ for (const file of ['docs/guides/provide.md', 'docs/guides/zh-CN/provide.md', 's
     } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 }
+// test-tier: integration (server, child process)

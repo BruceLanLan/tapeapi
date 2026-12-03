@@ -632,3 +632,4 @@ test('RPC-RETRY: createProvider takes rpcRetries (default: the SDK\'s, 2; 0 turn
   assert.deepEqual(off.asked, { 'http://rpc1': 1, 'http://rpc2': 1, 'http://rpc3': 1 }, 'rpcRetries 0: one round, as 2.2')
   for (const bad of [-1, 6, 1.5, '2', null]) assert.throws(() => mk({ rpcUrls: urls, fetch: off.fetch, rpcRetries: bad }), (e) => e.code === 'INVALID_ARGUMENT', String(bad))
 })
+// test-tier: integration (server)

@@ -7,10 +7,15 @@
     "server",
     "interop",
     "passport",
-    "policy-circuit"
+    "policy-circuit",
+    "verify",
+    "pay"
   ],
   "scripts": {
     "test": "node scripts/test.mjs",
+    "test:fast": "node scripts/test.mjs --tier=fast",
+    "test:integration": "node scripts/test.mjs --tier=integration",
+    "test:full": "node scripts/test.mjs --tier=full",
     "check:types": "npx --yes -p typescript@5.9.3 tsc --noEmit --strict --module nodenext --moduleResolution nodenext --target es2022 --lib es2022,dom scripts/types-sample.ts",
     "compile": "node scripts/compile.mjs",
     "monitor": "node scripts/monitor.mjs",

@@ -63,7 +63,7 @@ body:
     id: env
     attributes:
       label: Environment / 环境
-      description: "Node version, OS, browser, forge version if relevant. 例：Node 22.11 / macOS 15 / Chrome 140 / forge 1.3"
+      description: "Node version, OS, browser, forge version if relevant. 例：Node 24.11 / macOS 15 / Chrome 140 / forge 1.3"
     validations:
       required: true
   - type: checkboxes

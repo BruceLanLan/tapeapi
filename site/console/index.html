@@ -146,7 +146,7 @@
   @media (max-width: 420px) { dl { grid-template-columns: 1fr; gap: 0 0; } dd { margin-bottom: 6px; } }
 </style>
 <script src="./lang.js?v=5f71b1c280"></script>
-<script type="module" src="./console.js?v=0225cbaa65"></script>
+<script type="module" src="./console.js?v=3881f47c65"></script>
 </head>
 <body>
 <header class="hd-bar">
@@ -157,6 +157,7 @@
       <a href="../playground/"><span lang="zh">调试台</span><span lang="en">Playground</span></a>
       <a href="../dashboard/"><span lang="zh">我的服务</span><span lang="en">Dashboard</span></a>
       <a href="../status/"><span lang="zh">状态</span><span lang="en">Status</span></a>
+      <a href="../passport/"><span lang="zh">查护照</span><span lang="en">Passport</span></a>
       <a href="https://github.com/BruceLanLan/tapeapi">GitHub</a>
     </nav>
     <div class="hd-tools"><button id="lang-btn" class="hd-btn" type="button">中文</button></div>
@@ -289,6 +290,36 @@
       <span><span lang="zh">已发布过，仍要再发布（第 4 步续期委托后才需要）</span><span lang="en">Already published; publish again (only needed after renewing the delegation in step 4)</span></span></label>
     <button id="btn-publish" type="button" disabled><span lang="zh">核对并写上链</span><span lang="en">Check and publish</span></button>
     <div id="publish-out"></div>
+  </section>
+
+  <section id="s-listing">
+    <h2><span lang="zh">护照：签 listing（可选，实验性）</span><span lang="en">Passport: sign the listing (optional, experimental)</span></h2>
+    <p class="muted">
+      <span lang="zh">给同时持有一个 ERC-8004 agent 身份和这个电路的持有人。护照草案（TAPs #83，头 cbf4e03，已提交（评审中），未合并）要求容器站点里的登记文件 <code>.well-known/agent-registration.json</code> 带上持有人对 <code>PassportListing</code> 的签名（<code>tap.listing</code>）。要签的四个值里，container 从链上读（只读）；agentId 由你填写，本页在链上核对它的所有者；registry 是草案固定的地址；issued 是本机时间。链上的读取都经你的钱包所连的那一个节点。本页把四个值显示出来，请你的钱包签名（EIP-712，不涉及资金），在页面上核对签名，然后给出登记文件和你要自己发的那笔站点存储交易。本页不发交易，不代付 gas，不保存签名。只在 BNB Chain。</span>
+      <span lang="en">For a holder who holds both an ERC-8004 agent identity and this circuit. The passport draft (TAPs #83, head cbf4e03, submitted (in review), not merged) asks for the holder's signature of a <code>PassportListing</code> (<code>tap.listing</code>) in the registration file <code>.well-known/agent-registration.json</code> of the container's site. Of the four values to sign, the container is read from the chain (read only); you enter the agentId and the page checks its owner on chain; the registry is the address the draft fixes; issued is this computer's time. Every chain read goes through the one node your wallet uses. The page shows the four values, asks your wallet to sign (EIP-712, no funds involved), checks the signature on the page, then gives you the registration file and the one site-store transaction you send yourself. This page never sends the transaction, pays no gas and keeps no signature. BNB Chain only.</span>
+    </p>
+    <p class="banner" role="note">
+      <span lang="zh">钱包里显示的 primaryType 必须是 <b>PassportListing</b>，字段只能是本页列出的四个值。其它任何类型一律拒签，尤其是 <b>Delegation</b>（它用的是同一个域）。listing 不会过期：换了身份、电路或容器就要重签。</span>
+      <span lang="en">The wallet must show primaryType <b>PassportListing</b> with only the four values this page lists. Refuse any other type, above all a <b>Delegation</b>, which uses the same domain. A listing does not expire: after a change of identity, circuit or container, sign a new one.</span>
+    </p>
+    <p class="muted">
+      <span lang="zh">先决条件：身份已由持有人的钱包登记（register），它的 <code>tap.passport</code> 键写的是这个电路。本页不做登记。命令行的同一步是 <code>tapeapi init --passport</code>。</span>
+      <span lang="en">Before this: the identity is registered from the holder's wallet (register), and its <code>tap.passport</code> key names this circuit. This page does not register. The same step on the command line is <code>tapeapi init --passport</code>.</span>
+    </p>
+    <p id="listing-l2" class="warn" hidden>
+      <span lang="zh">你选的是 X Layer 或 Base：护照草案只定义在 BNB Chain 上，这一节不可用。</span>
+      <span lang="en">You chose X Layer or Base: the passport draft is defined on BNB Chain only, so this section is off.</span>
+    </p>
+    <div class="row">
+      <input id="l-name" spellcheck="false" autocomplete="off" placeholder="circuit name, e.g. 11.1013.tape" aria-label="circuit name"
+        data-zh-placeholder="电路名字，如 11.1013.tape" data-en-placeholder="circuit name, e.g. 11.1013.tape" data-zh-aria-label="电路名字" data-en-aria-label="circuit name">
+      <input id="l-agent" inputmode="numeric" spellcheck="false" autocomplete="off" placeholder="agentId, e.g. 1001" aria-label="agentId"
+        data-zh-placeholder="agentId（ERC-8004 身份编号），如 1001" data-en-placeholder="agentId (the ERC-8004 identity), e.g. 1001" data-zh-aria-label="agentId" data-en-aria-label="agentId">
+    </div>
+    <button id="btn-listing-read" type="button" disabled><span lang="zh">只读核对并准备签名</span><span lang="en">Check (read only) and prepare</span></button>
+    <div id="listing-out"></div>
+    <button id="btn-listing-sign" type="button" disabled><span lang="zh">用钱包签 PassportListing</span><span lang="en">Sign the PassportListing in your wallet</span></button>
+    <div id="listing-sign-out"></div>
   </section>
 
   <details id="s-advanced">

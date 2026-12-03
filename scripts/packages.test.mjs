@@ -1,4 +1,4 @@
-// Publish-readiness of @tapeapi/sdk, @tapeapi/server, @tapeapi/interop, @tapeapi/passport and @tapeapi/policy-circuit: package.json fields, exports and types that resolve to real
+// Publish-readiness of @tapeapi/sdk, @tapeapi/server, @tapeapi/interop, @tapeapi/passport, @tapeapi/policy-circuit, @tapeapi/verify and @tapeapi/pay: package.json fields, exports and types that resolve to real
 // files, declarations that name every runtime export, every "@tapeapi/sdk/<subpath>" the repo documents, and the exact
 // file list `npm pack` would publish. Network-free.
 // 发布就绪检查：package.json 字段、exports 与 types 指向真实文件、声明覆盖全部运行时导出、仓库文档里用到的每个子路径、
@@ -16,12 +16,16 @@ const readJSON = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'))
 // interop (3.0 candidate): the visitor grants, a package of their own next to the SDK (experimental; never an SDK release).
 // interop（3.0 候选）：访客授权，SDK 旁边的独立包（实验性；从未随 SDK 发布）。
 // passport (3.0 candidate): the Agent Passport resolver, a package of its own (experimental, follows the open TAPs #83
-// draft at cae25e6; its own version, 0.x, not the SDK's). / passport（3.0 候选）：Agent 护照解析，独立包（实验性，依据未合并的
+// draft at cbf4e03; its own version, 0.x, not the SDK's). / passport（3.0 候选）：Agent 护照解析，独立包（实验性，依据未合并的
 // TAPs #83 草案；有自己的 0.x 版本号，不随 SDK 的版本号）。
 // policy-circuit (3.0 candidate): policy circuits after the Policy Circuit Gate TAP draft (TAPs #84, not merged), a package of
 // its own at its own version (0.1.0, experimental), never part of an SDK release.
 // policy-circuit（3.0 候选）：按 Policy Circuit Gate TAP 草稿（TAPs #84，未合并）的策略电路，独立包、独立版本（0.1.0，实验性），从不随 SDK 发布。
-const PKGS = { sdk: readJSON('sdk/package.json'), server: readJSON('server/package.json'), interop: readJSON('interop/package.json'), passport: readJSON('passport/package.json'), 'policy-circuit': readJSON('policy-circuit/package.json') }
+// verify (3.2 candidate): @tapeapi/verify, the offline verification core the SDK re-exports (0.1.0, experimental; it
+// depends on no other @tapeapi package). / verify（3.2 候选）：@tapeapi/verify，SDK 转发的离线核验核心（0.1.0，实验性；不依赖其它 @tapeapi 包）。
+// pay (3.2 candidate): @tapeapi/pay, the SDK's payment names re-exported (0.1.0, experimental, frozen; it depends on the
+// SDK alone, and the SDK does not depend on it). / pay（3.2 候选）：@tapeapi/pay，转发 SDK 的付费相关名字（0.1.0，实验性，冻结；只依赖 SDK，SDK 不依赖它）。
+const PKGS = { sdk: readJSON('sdk/package.json'), server: readJSON('server/package.json'), interop: readJSON('interop/package.json'), passport: readJSON('passport/package.json'), 'policy-circuit': readJSON('policy-circuit/package.json'), verify: readJSON('verify/package.json'), pay: readJSON('pay/package.json') }
 const REPO = 'https://github.com/BruceLanLan/tapeapi'
 
 // Every export value is { types, default } (types first, as TypeScript requires) except ./package.json.
@@ -41,7 +45,7 @@ for (const [dir, pkg] of Object.entries(PKGS)) {
     assert.equal(pkg.repository?.directory, dir)
     assert.equal(pkg.homepage, 'https://tapeapi.fun/docs/')
     assert.equal(pkg.bugs?.url, `${REPO}/issues`)
-    assert.equal(pkg.engines?.node, '>=22')
+    assert.equal(pkg.engines?.node, '>=24')   // 4.0, decided 2026-11-17 (3.x: '>=22') / 4.0，11-17 已定
     // FIXED N9: `node --test test` takes the directory for a module on Node 22 (MODULE_NOT_FOUND); the glob is quoted so
     // node, not the shell, expands it, on sh and cmd alike. / N9：Node 22 把 `node --test test` 当成模块（MODULE_NOT_FOUND）；
     // 通配加了引号，由 node 而不是 shell 展开，sh 与 cmd 都一样。
@@ -139,6 +143,12 @@ for (const [dir, pkg] of Object.entries(PKGS)) {
     // The passport package has a guard of its own (132,063 bytes unpacked at 0.1.0, measured 2026-10-29): the draft's
     // vectors (880,934 bytes) must never be packed. / 护照包自己的护栏（0.1.0 解包 132,063 字节，2026-10-29 实测）：草案向量（880,934 字节）绝不能被打包。
     if (dir === 'passport') assert.ok(info.unpackedSize < 192 * 1024, `passport unpacked size ${info.unpackedSize} under 192 KiB`)
+    // verify 0.1.0 unpacks to 50,668 bytes (sources with their bilingual comments, declarations, README); the guard is 64 KiB.
+    // verify 0.1.0 解包 50,668 字节（含双语注释的源码、声明、README）；护栏 64 KiB。
+    if (dir === 'verify') assert.ok(info.unpackedSize < 64 * 1024, `verify unpacked size ${info.unpackedSize} under 64 KiB`)
+    // pay 0.1.0 is re-exports and a README: 14,205 bytes unpacked; the guard is 32 KiB (no code may be copied in by mistake).
+    // pay 0.1.0 只有 re-export 和 README：解包 14,205 字节；护栏 32 KiB（防止误把代码拷进来）。
+    if (dir === 'pay') assert.ok(info.unpackedSize < 32 * 1024, `pay unpacked size ${info.unpackedSize} under 32 KiB`)
     // policy-circuit has a guard of its own: 113,302 bytes unpacked at 0.1.0 (38,617 packed; measured 2026-10-29); the SDK's guard is untouched.
     // The vendored vectors (118,460 bytes), the five .tapnet files and the Python reference stay in test/ and are never packed.
     // policy-circuit 有自己的护栏：0.1.0 解包 113,302 字节（2026-10-29 实测）；SDK 的护栏不变。测试向量、.tapnet 与 Python 参考实现只在 test/，从不打包。
@@ -217,14 +227,14 @@ test('dependencies: exact @noble versions, server and interop take the sdk by a 
   assert.deepEqual(Object.keys(PKGS.interop.dependencies).sort(), ['@noble/hashes', '@tapeapi/sdk'])
   assert.equal(PKGS.interop.dependencies['@noble/hashes'], PKGS.sdk.dependencies['@noble/hashes'])
   assert.equal(PKGS.interop.dependencies['@tapeapi/sdk'], PKGS.server.dependencies['@tapeapi/sdk'], 'interop and server take the same SDK range')
-  // policy-circuit imports the SDK's public entries and @noble/hashes, as interop does; its version is its own (0.1.0).
+  // policy-circuit imports the SDK's public entries and @noble/hashes, as interop does; its version is its own (0.1.1: 0.1.0 plus the SDK range ^3.0.1, R30B-7).
   // policy-circuit 与 interop 一样只导入 SDK 的公开入口与 @noble/hashes；版本独立（0.1.0）。
   const pcPkg = PKGS['policy-circuit']
   assert.deepEqual([...new Set(bare('policy-circuit'))].sort(), ['@noble/hashes', '@tapeapi/sdk'])
   assert.deepEqual(Object.keys(pcPkg.dependencies).sort(), ['@noble/hashes', '@tapeapi/sdk'])
   assert.equal(pcPkg.dependencies['@noble/hashes'], PKGS.sdk.dependencies['@noble/hashes'])
   assert.equal(pcPkg.dependencies['@tapeapi/sdk'], PKGS.server.dependencies['@tapeapi/sdk'], 'policy-circuit and server take the same SDK range')
-  assert.equal(pcPkg.version, '0.1.0', 'policy-circuit is versioned on its own (experimental)')
+  assert.equal(pcPkg.version, '0.1.1', 'policy-circuit is versioned on its own (experimental)')
   // 3.0: interop has its own version too, 0.x (experimental, never in an SDK release), attached to the same release.
   // 3.0：interop 也用自己的版本号 0.x（实验性，从未随 SDK 发布），tgz 挂在同一个发布上。
   assert.match(PKGS.interop.version, /^0\.\d+\.\d+$/, 'interop is versioned on its own, 0.x (experimental)')
@@ -235,7 +245,21 @@ test('dependencies: exact @noble versions, server and interop take the sdk by a 
   assert.equal(PKGS.passport.dependencies['@noble/hashes'], PKGS.sdk.dependencies['@noble/hashes'])
   assert.equal(PKGS.passport.dependencies['@tapeapi/sdk'], PKGS.server.dependencies['@tapeapi/sdk'], 'passport and server take the same SDK range')
   assert.match(PKGS.passport.version, /^0\.\d+\.\d+$/, 'passport stays 0.x while its draft is an open pull request')
-  assert.deepEqual(PKGS.passport.tapeapi?.draft, { repo: 'TapeOutProtocol/TAPs', pr: 83, head: 'cae25e6df54ad2e2e38e185304de55f92792966d', vectorsSha256: '7720772c05d60062f48daa7c1d2ab6f45affc3d05425126d9de9b00a4ff8fca4' })
+  assert.deepEqual(PKGS.passport.tapeapi?.draft, { repo: 'TapeOutProtocol/TAPs', pr: 83, head: 'cbf4e03d2990d44bf3c8c6b0f4bc3da6e0a17a3d', vectorsSha256: 'a03e690d7ec7e0d96435d0bd71768829e114b324d792bbc2150c527f2c856066' })
+  // 3.2: @tapeapi/verify depends on the @noble pins of the SDK and on nothing else; the SDK takes it at its exact version.
+  // 3.2：@tapeapi/verify 只依赖 SDK 钉住的 @noble；SDK 按精确版本依赖它。
+  assert.deepEqual([...new Set(bare('verify'))].sort(), ['@noble/curves', '@noble/hashes'])
+  assert.deepEqual(Object.keys(PKGS.verify.dependencies).sort(), ['@noble/curves', '@noble/hashes'])
+  for (const n of ['@noble/curves', '@noble/hashes']) assert.equal(PKGS.verify.dependencies[n], PKGS.sdk.dependencies[n], `verify ${n}`)
+  assert.match(PKGS.verify.version, /^0\.\d+\.\d+$/, 'verify is versioned on its own, 0.x (experimental)')
+  assert.equal(PKGS.sdk.dependencies['@tapeapi/verify'], PKGS.verify.version, 'the SDK takes @tapeapi/verify at its exact version')
+  // 3.2: @tapeapi/pay imports the SDK alone, by the server's range; nothing depends on pay (scripts/check-package-graph.mjs).
+  // 3.2：@tapeapi/pay 只导入 SDK，范围与 server 相同；没有包依赖 pay（scripts/check-package-graph.mjs）。
+  assert.deepEqual([...new Set(bare('pay'))], ['@tapeapi/sdk'])
+  assert.deepEqual(Object.keys(PKGS.pay.dependencies), ['@tapeapi/sdk'])
+  assert.equal(PKGS.pay.dependencies['@tapeapi/sdk'], PKGS.server.dependencies['@tapeapi/sdk'], 'pay and server take the same SDK range')
+  assert.match(PKGS.pay.version, /^0\.\d+\.\d+$/, 'pay is versioned on its own, 0.x (experimental)')
+  for (const p of Object.values(PKGS)) assert.equal(p.dependencies?.['@tapeapi/pay'], undefined, `${p.name} does not depend on @tapeapi/pay`)
   assert.equal(PKGS.server.version, PKGS.sdk.version, 'the SDK and the server are released together, at one version (the release tag)')
   const range = PKGS.server.dependencies['@tapeapi/sdk']
   const m = /^\^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.]+))?$/.exec(range)
@@ -305,8 +329,8 @@ test('R30B-11: caretSatisfies follows npm semver for caret ranges, pre-releases 
 // 的包都接受它：SDK 是预发布时，^3.0.0 之类的范围不匹配，npm 会去 registry 找 @tapeapi/sdk。
 test('R30B-11: when the SDK is a pre-release, the server and every 0.x package take it by a range that matches it', () => {
   const sdk = PKGS.sdk.version
-  const ranges = Object.entries(PKGS).filter(([dir]) => dir !== 'sdk').map(([dir, p]) => [dir, p.dependencies?.['@tapeapi/sdk']])
-  assert.deepEqual(ranges.map(([dir]) => dir), ['server', 'interop', 'passport', 'policy-circuit'])
+  const ranges = Object.entries(PKGS).filter(([dir]) => dir !== 'sdk' && dir !== 'verify').map(([dir, p]) => [dir, p.dependencies?.['@tapeapi/sdk']])
+  assert.deepEqual(ranges.map(([dir]) => dir), ['server', 'interop', 'passport', 'policy-circuit', 'pay'])
   for (const [dir, range] of ranges) {
     assert.equal(typeof range, 'string', `${dir} depends on @tapeapi/sdk`)
     assert.ok(caretSatisfies(sdk, range), `${dir}: @tapeapi/sdk ${range} does not match the SDK's ${sdk}; ${SEMVER_RE.exec(sdk)?.[4] ? `a pre-release needs the range widened first (for example ^${sdk.replace(/-.*/, '')}-0), or the RC stays internal` : 'the same release must satisfy it'}`)
@@ -343,6 +367,8 @@ test('declarations name every runtime export of every subpath', async () => {
     ['passport', '.', PKGS.passport.exports['.']],
     ['passport', './feedback', PKGS.passport.exports['./feedback']],
     ['policy-circuit', '.', PKGS['policy-circuit'].exports['.']],
+    ['verify', '.', PKGS.verify.exports['.']],
+    ['pay', '.', PKGS.pay.exports['.']],
   ]
   for (const [dir, sub, value] of cases) {
     const runtime = Object.keys(await import(pathToFileURL(join(ROOT, dir, value.default)).href)).sort()
@@ -372,7 +398,7 @@ test('every documented @tapeapi/<pkg>/<subpath> import is in the exports map', (
       if (st.isDirectory()) walk(p)
       else if (EXT.test(name) && st.size < 2 * 1024 * 1024) {
         const text = readFileSync(p, 'utf8')
-        for (const m of text.matchAll(/@tapeapi\/(sdk|server|interop|passport|policy-circuit)\/([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)/g)) {
+        for (const m of text.matchAll(/@tapeapi\/(sdk|server|interop|passport|policy-circuit|verify|pay)\/([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)/g)) {
           const where = relative(ROOT, p)
           if (FROZEN.has(where) && m[0] === ['@tapeapi', 'sdk', 'interop'].join('/')) continue   // written so that this file does not match itself
           found.push({ pkg: m[1], sub: `./${m[2]}`, where })
@@ -380,9 +406,9 @@ test('every documented @tapeapi/<pkg>/<subpath> import is in the exports map', (
       }
     }
   }
-  for (const d of ['docs', 'examples', 'site', 'sdk', 'server', 'interop', 'passport', 'policy-circuit', 'conformance', 'scripts', 'spec']) if (existsSync(join(ROOT, d))) walk(join(ROOT, d))
+  for (const d of ['docs', 'examples', 'site', 'sdk', 'server', 'interop', 'passport', 'policy-circuit', 'verify', 'pay', 'conformance', 'scripts', 'spec']) if (existsSync(join(ROOT, d))) walk(join(ROOT, d))
   for (const f of readdirSync(ROOT)) if (f.endsWith('.md')) {
-    for (const m of readFileSync(join(ROOT, f), 'utf8').matchAll(/@tapeapi\/(sdk|server|interop|passport|policy-circuit)\/([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)/g)) found.push({ pkg: m[1], sub: `./${m[2]}`, where: f })
+    for (const m of readFileSync(join(ROOT, f), 'utf8').matchAll(/@tapeapi\/(sdk|server|interop|passport|policy-circuit|verify|pay)\/([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)/g)) found.push({ pkg: m[1], sub: `./${m[2]}`, where: f })
   }
   const bad = found.filter(({ pkg, sub }) => !(sub in PKGS[pkg].exports)).map(({ pkg, sub, where }) => `@tapeapi/${pkg}${sub.slice(1)} in ${where}`)
   assert.deepEqual([...new Set(bad)], [])
@@ -493,6 +519,22 @@ test('passport: installed from a release after the SDK of the same release, neve
   assert.ok(!PKGS.passport.files.some((f) => /test|fixture/.test(f)))
 })
 
+// Review S1 (passport 0.2.0): a placeholder such as `{release}` must never reach a reader. It is refused in every
+// user-visible file (README*, the guides, passport/README.md, the generated site/docs) and in the CHANGELOG outside
+// its [Unreleased] section; the docs name the release instead. / 占位符 `{release}` 不得出现在任何用户可见的文件里（CHANGELOG
+// 只在 [Unreleased] 一节里允许）；文档要写出具体的发布。
+test('no literal {release} placeholder in README*, docs/guides, passport/README.md, site/docs, or the released CHANGELOG', () => {
+  const files = []
+  const walk = (d) => { for (const e of readdirSync(join(ROOT, d), { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else files.push(p) } }
+  for (const f of readdirSync(ROOT)) if (/^README.*\.md$/.test(f)) files.push(f)
+  files.push('passport/README.md'); walk('docs/guides'); walk('site/docs')
+  const hits = files.filter((f) => /\.(md|html|json)$/.test(f) && readFileSync(join(ROOT, f), 'utf8').includes('{release}'))
+  const log = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8')
+  const unreleased = /^## \[Unreleased\]\n[\s\S]*?(?=^## \[)/m.exec(log)?.[0] ?? ''
+  if (log.replace(unreleased, '').includes('{release}')) hits.push('CHANGELOG.md (outside [Unreleased])')
+  assert.deepEqual(hits, [])
+})
+
 test('policy-circuit: installed from a release after the SDK of the same release, never `npm i @tapeapi/policy-circuit`', () => {
   assert.deepEqual(installProblems(installOf('policy-circuit'), 'policy-circuit'), [])
 })
@@ -522,3 +564,4 @@ test('workflows: every action is pinned to a commit SHA, permissions are declare
   }
   assert.ok(pinned >= 10, `${pinned} pinned uses`)
 })
+// test-tier: integration (child process)

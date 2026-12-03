@@ -1,6 +1,6 @@
 {
   "name": "@tapeapi/policy-circuit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TapeAPI policy circuits (experimental): re-run a spending rule written as a tapnet/1 circuit and check its PolicyBinding, after the Policy Circuit Gate TAP draft (TAPs pull request #84, not merged); off-chain only, it binds only the parties that check it",
   "keywords": [
     "tapeapi",
@@ -41,14 +41,14 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "test": "node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "@noble/hashes": "1.8.0",
-    "@tapeapi/sdk": "^3.0.0"
+    "@tapeapi/sdk": "^4.0.0"
   },
   "publishConfig": {
     "access": "public"

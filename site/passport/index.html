@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh" data-default-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-G/hX+NFFmuSiXfY2mkC6rqAvLPgi78ClFRbVrhNBEgM='; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>TapeAPI 查护照 · Look up a passport</title>
+<meta name="description" content="Look up the Agent Passport of a TapeOut name in your browser, read-only, from public BNB Chain nodes: one state word and its reason, under an open TAP draft. 在浏览器里只读地查一个 TapeOut 名字的 Agent Passport。">
+<!-- Hand-written page. The name arrives in the URL fragment (#4246.0.tape, which browsers never send to a server) or is
+     typed. The passport is resolved here with @tapeapi/passport from the playground's vendored tree
+     (../playground/vendor/<hash>/; the import map below is the playground's with ./vendor/ read as ../playground/vendor/).
+     Read-only: no wallet, no key, no signature, no transaction, and no TapeAPI server reads for the page: it asks the
+     public BSC nodes directly. Scripts: files from this site only, plus the import map by its hash.
+     scripts/build-playground.mjs writes the map, the vendor paths in the scripts and the map's hash in the policy;
+     scripts/passport-page.test.mjs checks the page. No external resources.
+     手写页面。名字来自 URL 片段（#4246.0.tape，浏览器不会发给服务器）或输入。护照在本页用调试台 vendor 里的 @tapeapi/passport 解析。
+     只读：不连钱包、不要密钥、不签名、不发交易，也没有 TapeAPI 服务器替本页读取：页面直接问公共 BSC 节点。
+     脚本只允许本站文件与按哈希放行的 import map；map、vendor 路径与策略里的哈希由 scripts/build-playground.mjs 写入。无外部资源。 -->
+<script src="boot.js?v=070909a3d8"></script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TapeAPI">
+<meta property="og:title" content="TapeAPI: look up a passport">
+<meta property="og:description" content="Look up the Agent Passport of a TapeOut name in your browser, read-only, from public BNB Chain nodes.">
+<meta property="og:url" content="https://tapeapi.fun/passport/">
+<meta property="og:image" content="https://tapeapi.fun/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TapeAPI: signed, verifiable APIs for TapeOut circuits on BNB Chain. tapeapi.fun">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TapeAPI: look up a passport">
+<meta name="twitter:description" content="Look up the Agent Passport of a TapeOut name in your browser, read-only, from public BNB Chain nodes.">
+<meta name="twitter:image" content="https://tapeapi.fun/og.png">
+<link rel="stylesheet" href="../playground/playground.css?v=32b1ff5853">
+<link rel="stylesheet" href="passport.css?v=07b4c9e142">
+<script type="importmap">
+{
+  "imports": {
+    "@noble/ciphers/chacha": "../playground/vendor/843f90ef65/noble-ciphers/chacha.js",
+    "@noble/curves/ed25519": "../playground/vendor/843f90ef65/noble-curves/ed25519.js",
+    "@noble/curves/secp256k1": "../playground/vendor/843f90ef65/noble-curves/secp256k1.js",
+    "@noble/hashes/crypto": "../playground/vendor/843f90ef65/noble-hashes/crypto.js",
+    "@noble/hashes/hkdf": "../playground/vendor/843f90ef65/noble-hashes/hkdf.js",
+    "@noble/hashes/hmac": "../playground/vendor/843f90ef65/noble-hashes/hmac.js",
+    "@noble/hashes/hmac.js": "../playground/vendor/843f90ef65/noble-hashes/hmac.js",
+    "@noble/hashes/sha2": "../playground/vendor/843f90ef65/noble-hashes/sha2.js",
+    "@noble/hashes/sha2.js": "../playground/vendor/843f90ef65/noble-hashes/sha2.js",
+    "@noble/hashes/sha256": "../playground/vendor/843f90ef65/noble-hashes/sha256.js",
+    "@noble/hashes/sha3": "../playground/vendor/843f90ef65/noble-hashes/sha3.js",
+    "@noble/hashes/utils": "../playground/vendor/843f90ef65/noble-hashes/utils.js",
+    "@noble/hashes/utils.js": "../playground/vendor/843f90ef65/noble-hashes/utils.js",
+    "@tapeapi/sdk": "../playground/vendor/843f90ef65/tapeapi-sdk/index.js",
+    "@tapeapi/sdk/abi": "../playground/vendor/843f90ef65/tapeapi-sdk/abi.js",
+    "@tapeapi/sdk/chains": "../playground/vendor/843f90ef65/tapeapi-sdk/chains.js",
+    "@tapeapi/sdk/rpc": "../playground/vendor/843f90ef65/tapeapi-sdk/rpc-public.js",
+    "@tapeapi/sdk/sig": "../playground/vendor/843f90ef65/tapeapi-sdk/sig.js",
+    "@tapeapi/verify": "../playground/vendor/843f90ef65/tapeapi-verify/index.js"
+  }
+}
+</script>
+<script type="module" src="passport.js?v=ebd2bb8802"></script>
+</head>
+<body>
+<header class="hd-bar">
+  <div class="hd">
+    <a class="hd-brand" href="../" aria-label="TapeAPI"><svg class="hd-mark" width="24" height="24" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M9 6h4v4h-3v12h3v4H6V9zM19 6h7v20h-7v-4h3V10h-3zM2 12h4v2H2zM2 18h4v2H2zM26 12h4v2h-4zM26 18h4v2h-4zM13 13h6v6h-6z"/></svg><svg class="hd-word" width="99" height="11" viewBox="0 0 896 100" aria-hidden="true" focusable="false"><path d="M44.1 100V21.1H0.05V-0.18H113.32V21.1H69.27V100ZM136.08 100 185.88 -0.18H214.12L263.92 100H236.47L227.75 81.94H170.64L161.96 100ZM179.86 62.49H218.53L207.88 39.65Q207.22 38.14 205.98 35.26Q204.73 32.38 203.46 29.28Q202.19 26.17 201.16 23.75Q200.13 21.33 199.85 20.77H198.72Q197.5 23.59 195.94 27.25Q194.37 30.92 192.94 34.32Q191.5 37.72 190.51 39.76ZM296.36 100V-0.18H371.38Q381.18 -0.18 388.47 4.1Q395.77 8.37 399.82 15.86Q403.88 23.35 403.88 33.13Q403.88 42.86 399.75 50.48Q395.62 58.09 388.21 62.35Q380.8 66.61 370.92 66.61H321.52V100ZM321.52 46.7H363.94Q371.24 46.7 375.17 43.16Q379.1 39.61 379.1 33.26Q379.1 28.98 377.34 25.97Q375.58 22.96 372.21 21.34Q368.84 19.73 363.94 19.73H321.52ZM437.46 100V-0.18H540.04V19.73H462.66V39.32H531.07V58.94H462.66V80.09H541.21V100ZM569.17 100 618.97 -0.18H647.21L697.01 100H669.56L660.84 81.94H603.73L595.05 100ZM612.95 62.49H651.62L640.97 39.65Q640.31 38.14 639.07 35.26Q637.82 32.38 636.55 29.28Q635.28 26.17 634.25 23.75Q633.22 21.33 632.94 20.77H631.81Q630.59 23.59 629.03 27.25Q627.46 30.92 626.03 34.32Q624.59 37.72 623.6 39.76ZM729.45 100V-0.18H804.47Q814.27 -0.18 821.56 4.1Q828.86 8.37 832.91 15.86Q836.97 23.35 836.97 33.13Q836.97 42.86 832.84 50.48Q828.71 58.09 821.3 62.35Q813.89 66.61 804.01 66.61H754.61V100ZM754.61 46.7H797.03Q804.33 46.7 808.26 43.16Q812.19 39.61 812.19 33.26Q812.19 28.98 810.43 25.97Q808.67 22.96 805.3 21.34Q801.93 19.73 797.03 19.73H754.61ZM870.55 100V-0.18H895.72V100Z"/></svg></a>
+    <nav class="hd-nav" aria-label="TapeAPI">
+      <a href="../docs/"><span lang="zh">手册</span><span lang="en">Docs</span></a>
+      <a href="../playground/"><span lang="zh">调试台</span><span lang="en">Playground</span></a>
+      <a href="../dashboard/"><span lang="zh">我的服务</span><span lang="en">Dashboard</span></a>
+      <a href="../status/"><span lang="zh">状态</span><span lang="en">Status</span></a>
+      <a href="./" aria-current="page"><span lang="zh">查护照</span><span lang="en">Passport</span></a>
+      <a href="https://github.com/BruceLanLan/tapeapi">GitHub</a>
+    </nav>
+    <div class="hd-tools"><button class="hd-btn" id="lang-btn" type="button">English</button><button class="hd-btn" id="theme-btn" type="button">主题</button></div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h1><span class="t" lang="zh">查护照</span><span class="t" lang="en">Look up a passport</span></h1>
+    <p class="lede"><span class="t" lang="zh">输入一个 TapeOut 名字。本页在你的浏览器里，按 Agent Passport 草案从 BNB 链只读地解析它：同一个钱包是否同时持有这枚电路和一个 ERC-8004 agent 身份，并在容器站点里用自己的签名公布了这一关联。结果是一个状态词和一个原因。</span><span class="t" lang="en">Enter a TapeOut name. This page resolves it in your browser, read-only, from BNB Chain under the Agent Passport draft: whether one wallet holds both this circuit and an ERC-8004 agent identity, and published the link in the container's site under its own signature. The result is one state word and one reason.</span></p>
+  </div>
+
+  <section class="panel" id="s-input" aria-labelledby="h-input">
+    <h2 id="h-input"><span class="num">1</span><span class="t" lang="zh">名字</span><span class="t" lang="en">Name</span></h2>
+    <form id="input-form" autocomplete="off">
+      <label for="name-input" class="lbl"><span class="t" lang="zh">TapeOut 名字（BNB 链）</span><span class="t" lang="en">TapeOut name (BNB Smart Chain)</span></label>
+      <div class="row">
+        <input id="name-input" class="mono" type="text" spellcheck="false" autocapitalize="off" placeholder="4246.0.tape" maxlength="121">
+        <button class="btn" id="check-btn" type="submit"><span class="t" lang="zh">查询</span><span class="t" lang="en">Look up</span></button>
+      </div>
+      <div class="actions"><span class="muted" id="status" role="status" aria-live="polite"></span></div>
+    </form>
+    <p class="hint"><span class="t" lang="zh">链接可以直接分享：名字写在地址栏的 <code>#</code> 后面，例如 <code>https://tapeapi.fun/passport/#4246.0.tape</code>。片段只在你的浏览器里，不会发给任何服务器。</span><span class="t" lang="en">Links can be shared as they are: the name goes after the <code>#</code> in the address bar, for example <code>https://tapeapi.fun/passport/#4246.0.tape</code>. The fragment stays in your browser and is never sent to a server.</span></p>
+    <div id="input-error" class="errbox" role="alert" hidden></div>
+  </section>
+
+  <section class="panel" id="s-result" aria-labelledby="h-result" hidden>
+    <h2 id="h-result"><span class="num">2</span><span class="t" lang="zh">结果</span><span class="t" lang="en">Result</span></h2>
+    <div id="verdict" class="vd"></div>
+    <p><button class="ctl" id="retry-btn" type="button"><span class="t" lang="zh">重新读链</span><span class="t" lang="en">Read the chain again</span></button></p>
+    <p class="note" id="draft"></p>
+    <div id="warnings-wrap" hidden>
+      <h3 class="sub"><span class="t" lang="zh">警告（草案里的名字）</span><span class="t" lang="en">Warnings (the draft's names)</span></h3>
+      <ul class="how-list" id="warnings"></ul>
+    </div>
+    <h3 class="sub"><span class="t" lang="zh">读到的事实</span><span class="t" lang="en">What was read</span></h3>
+    <dl class="kv" id="facts"></dl>
+    <p class="muted"><span class="t" lang="zh">问过的节点：</span><span class="t" lang="en">Nodes asked: </span><span id="nodes"></span></p>
+    <p class="muted"><span class="t" lang="zh">分享链接：</span><span class="t" lang="en">Share link: </span><code id="share"></code></p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-how">
+    <h2 id="h-how"><span class="t" lang="zh">本页怎么读</span><span class="t" lang="en">How this page reads</span></h2>
+    <ol class="how-list">
+      <li><span class="t" lang="zh">名字给出处理器号与 #ID；本页先读出电路合约、持有人和容器，再读容器站点里的登记文件，最后读 ERC-8004 身份注册表。顺序与草案的参考实现一致，结果给出第一个不成立的原因。</span><span class="t" lang="en">The name gives the processor number and the #ID; the page reads the circuit contract, the holder and the container, then the registration file in the container's site, then the ERC-8004 identity registry. The order is the draft reference's, and the result names the first reason that fails.</span></li>
+      <li><span class="t" lang="zh">全部读取钉在同一个块上（按哈希），问 3 家不同运营方的公共 BSC 节点，每一项都要 3 家全部一致（TAP-10 §5.2 的严格共识）。不一致或读不到，结果是 <code>UNAVAILABLE</code>，不会算作“不是护照”。</span><span class="t" lang="en">Every read is pinned to one block (by hash) and asked of public BSC nodes of 3 distinct operators; each answer must agree across all three (the strict agreement of TAP-10 §5.2). A disagreement or a missing answer gives <code>UNAVAILABLE</code>, never "not a passport".</span></li>
+      <li><span class="t" lang="zh">本页不查持有人历史（需要日志查询，公共节点不提供长区间），所以成立的护照会附带“持有人历史未检查”。没有任何状态词依赖这段历史。</span><span class="t" lang="en">The page does not check the holder history (that needs log queries, which public nodes do not serve over long ranges), so a confirmed passport carries "holder history not checked". No state word depends on that history.</span></li>
+    </ol>
+    <h3 class="sub"><span class="t" lang="zh">护照不说明什么</span><span class="t" lang="en">What a passport does not say</span></h3>
+    <ul class="how-list">
+      <li><span class="t" lang="zh">护照只说明同一个钱包持有两枚代币、且持有人公布了这一关联；不说明 agent 运行什么代码，也不说明它诚实或安全。</span><span class="t" lang="en">A passport says only that one wallet holds both tokens and that the holder published the link; it does not say which code the agent runs, nor that it is honest or safe.</span></li>
+      <li><span class="t" lang="zh">草案是公开的拉取请求（TAPs PR #83），已提交（评审中），未合并：它的文字和向量都可能变，本页的结果也随之可能变。</span><span class="t" lang="en">The draft is an open pull request (TAPs PR #83), submitted (in review), not merged: its text and vectors may change, and so may this page's results.</span></li>
+      <li><span class="t" lang="zh">元数据不隐藏：本页读链时，公共 BSC 节点看得到你的 IP 和你在查哪个名字。</span><span class="t" lang="en">Metadata is not hidden: while this page reads the chain, the public BSC nodes see your IP address and which name you are looking up.</span></li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <p><span class="t" lang="zh">只读：本页不连接钱包，不需要任何密钥，不签名，也不发交易。没有 TapeAPI 服务器替本页读取：它直接问公共 BSC 节点。本页是纯静态文件（仓库里的 <code>site/passport/</code>），可以自己托管；命令行与程序里用 <code>@tapeapi/passport</code> 的 <code>resolvePassport</code> 得到同样的结果。</span><span class="t" lang="en">Read-only: this page connects no wallet, needs no key, signs nothing and sends no transaction. No TapeAPI server reads for it: it asks the public BSC nodes directly. The page is static files (<code>site/passport/</code> in the repository) that you can host yourself; <code>resolvePassport</code> of <code>@tapeapi/passport</code> gives the same result in a program.</span></p>
+  </footer>
+</main>
+</body>
+</html>

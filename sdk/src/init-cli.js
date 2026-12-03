@@ -103,15 +103,20 @@ ${STEPS.map((s, i) => `    [${i}/${LAST}] ${s.title.en} / ${s.title.zh}`).join('
   --rpc-xlayer <urls>  X Layer nodes      --rpc-base <urls>  Base nodes
   --json               one JSON object on stdout (no questions)     --lang <en|zh|both>  (default both)     --no-color
   --help
-  --passport --agent-id <n> [--name <name>] [--gateway-domain <domain>]
+  --passport --agent-id <n> [--name <name>] [--gateway-domain <domain>] [--listing-sig <0x...>]
                        experimental (3.0), a step of its own: the Agent Passport registration file of the open draft
-                       TAPs #83. After read-only checks (the identity's owner is your circuit's holder, its tap.passport
-                       key names this circuit) it writes .well-known/agent-registration.json in --dir and prints what you
-                       do next in your own wallet (putFile in the holder console, at your cost). It registers nothing,
-                       sends nothing and writes nothing on chain. Needs the separate package @tapeapi/passport
-                       实验性，单独一步：按未合并的 TAPs #83 草案生成 Agent 护照登记文件。只读检查之后在 --dir 写出
-                       .well-known/agent-registration.json，并打印你接下来在自己钱包里做的事（在持有人操作台 putFile，费用自付）。
-                       它不登记、不发送、不往链上写任何东西。需要独立包 @tapeapi/passport
+                       TAPs #83 (head cbf4e03). After read-only checks (the identity's owner is your circuit's holder,
+                       its tap.passport key names this circuit) it writes passport-listing.json in --dir: the EIP-712
+                       PassportListing your own wallet signs (it authorises nothing and costs nothing). Run it again
+                       with --listing-sig: the signature is checked for the identity's owner at a pinned block, then
+                       .well-known/agent-registration.json is written and it prints what you do next (putFile in the
+                       holder console, at your cost). It registers nothing, signs nothing, sends nothing and writes
+                       nothing on chain. Needs the separate package @tapeapi/passport
+                       实验性，单独一步：按未合并的 TAPs #83 草案（头 cbf4e03）生成 Agent 护照登记文件。只读检查之后在 --dir 写出
+                       passport-listing.json：你自己的钱包要签的 EIP-712 PassportListing（不授权任何东西、不花钱）。带
+                       --listing-sig 再运行一次：在一个钉块上核对签名是身份所有者的，然后写出 .well-known/agent-registration.json，
+                       并打印你接下来做的事（在持有人操作台 putFile，费用自付）。它不登记、不签名、不发送、不往链上写任何东西。
+                       需要独立包 @tapeapi/passport
 
 Questions are asked only on a terminal without --yes, --answers or --json; none of them is a key, a password, a token
 or a wallet secret. Output redaction as tapeapi connect's.
@@ -130,7 +135,7 @@ const INIT_SPEC = {
   '--dir': 'value', '--step': 'value', '--renew': 'bool', '--name': 'value', '--sidecar-url': 'value', '--formats': 'value', '--confirm-all-formats': 'bool',
   '--upstream': 'value', '--answers': 'value', '--yes': 'bool', '-y': '--yes', '--rpc': 'value', '--rpc-xlayer': 'value', '--rpc-base': 'value',
   '--json': 'bool', '--lang': 'value', '--no-color': 'bool', '--help': 'bool', '-h': '--help',
-  '--passport': 'bool', '--agent-id': 'value', '--gateway-domain': 'value',
+  '--passport': 'bool', '--agent-id': 'value', '--gateway-domain': 'value', '--listing-sig': 'value',
 }
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 const yes = (s) => /^\s*(y|yes|是)\s*$/i.test(String(s ?? ''))
@@ -305,8 +310,8 @@ export async function runInit(argv, io = {}) {
     return fail2(e)
   }
 
-  if (o['--passport']) return passportStep({ io, o, common, h, dir, state, cmd, version, env, apiOptions, chainRpc, say, stdout, stderr, fail2, isTTY })
-  for (const f of ['--agent-id', '--gateway-domain']) if (o[f] !== undefined) return fail2(usage(`${f} goes with --passport`, `${f} 要与 --passport 一起用`))
+  if (o['--passport']) return passportStep({ io, o, common, h, dir, state, cmd, version, env, apiOptions, chainRpc, say, stdout, stderr, fail2, isTTY, now: io.now })
+  for (const f of ['--agent-id', '--gateway-domain', '--listing-sig']) if (o[f] !== undefined) return fail2(usage(`${f} goes with --passport`, `${f} 要与 --passport 一起用`))
 
   // Answers: the flags, then --answers, then what the state file kept. / 答案：命令行参数优先，其次 --answers，再次状态文件。
   const A = { ...state.answers, ...fileAnswers }
@@ -455,14 +460,36 @@ export async function runInit(argv, io = {}) {
 }
 
 // `tapeapi init --passport` (3.0, experimental): a step of its own, outside STEPS and the state file. Read-only checks
-// through io.passport (the separate package @tapeapi/passport, loaded by the bin), then the file written locally, the
-// holder's own next steps, and one more resolution: DONE (CONFIRMED), TODO (waiting for the holder), FAIL, or ERR.
-// tapeapi init --passport（3.0，实验性）：单独一步，不在 STEPS 与状态文件里。经 io.passport 只读检查，然后在本地写文件、打印持有人
-// 自己的下一步，并再解析一次：DONE、TODO（等持有人去做）、FAIL 或 ERR。
-const WAITING = new Set(['registration-file-missing', 'not-listed', 'registration-file-incomplete', 'wallet-unset', 'stale-agent-wallet'])
+// through io.passport (the separate package @tapeapi/passport, loaded by the bin). The draft at cbf4e03 needs the
+// holder's listing signature in the file (tap.listing, §5.5), and init never signs: the first run writes the signing
+// request (passport-listing.json: the EIP-712 typed data, issued from this clock, W-5) and stops at TODO; the second,
+// with --listing-sig, checks the signature for the identity's owner at a pinned block, writes the file, prints the
+// holder's own next steps and resolves once more: DONE (CONFIRMED), TODO (waiting for the holder), FAIL, or ERR.
+// tapeapi init --passport（3.0，实验性）：单独一步，不在 STEPS 与状态文件里。cbf4e03 的草案要求文件里有持有人的 listing 签名，而 init
+// 从不签名：第一次运行写出签名请求（passport-listing.json：EIP-712 类型数据，issued 取自本机时钟）并停在 TODO；第二次带 --listing-sig，
+// 在钉块上核对签名是身份所有者的，然后写文件、打印持有人自己的下一步，并再解析一次：DONE、TODO、FAIL 或 ERR。
+// A registration file from 0.1.0 (no tap.listing) on the site resolves as registration-file-invalid, and an old listing as
+// listing-not-by-holder, until the holder stores the new file: both are waiting for the holder here.
+// 站点上 0.1.0 的登记文件（没有 tap.listing）解析为 registration-file-invalid，旧的 listing 为 listing-not-by-holder，直到持有人写入新文件：都算在等持有人。
+const WAITING = new Set(['registration-file-missing', 'not-listed', 'registration-file-incomplete', 'registration-file-invalid', 'listing-not-by-holder', 'wallet-unset', 'stale-agent-wallet'])
+const LISTING_REQUEST = 'passport-listing.json'
+// The draft head this command's two-run flow follows; an older @tapeapi/passport (0.1.0, cae25e6) has no listing and
+// would write a file that is registration-file-invalid, or drop --listing-sig: refused, exit 2 (review B1).
+// 本命令两步流程依据的草案头；旧的 @tapeapi/passport（0.1.0，cae25e6）没有 listing，会写出无效文件或丢掉 --listing-sig：拒绝，退出码 2。
+const PASSPORT_HEAD = 'cbf4e03d2990d44bf3c8c6b0f4bc3da6e0a17a3d'
+const LISTING_FORMAT = 'tapeapi-passport-listing-request/1'
+const LISTING_REQUEST_MAX_AGE_S = 24 * 3600
+// The request an earlier run wrote for this identity and name, or null (absent, unreadable, or for another one).
+// 之前运行为这个身份与名字写出的签名请求；没有、读不了或属于别的身份时为 null。
+function listingRequestOf(h, file, agentId, name) {
+  let j
+  try { j = JSON.parse(h.readFileSync(file, 'utf8')) } catch { return null }
+  if (!j || j.format !== LISTING_FORMAT || j.agentId !== agentId || j.name !== name || !Number.isSafeInteger(j.issued) || j.issued < 0) return null
+  return j
+}
 async function passportStep(c) {
   const { io, o, common, h, dir, state, cmd, version, say, stdout, stderr, fail2 } = c
-  let agentId, name, gatewayDomain
+  let agentId, name, gatewayDomain, listingSig
   try {
     if (o['--step'] !== undefined || o['--renew']) throw usage('--passport is a step of its own: it goes without --step and --renew', '--passport 是单独的一步：不与 --step、--renew 同用')
     agentId = o['--agent-id']
@@ -473,20 +500,56 @@ async function passportStep(c) {
     if (!/^[1-9][0-9]*\.(0|[1-9][0-9]*)\.tape$/.test(name)) throw usage('the passport draft defines passports on BNB Smart Chain only: a name <#ID>.<processor>.tape', '护照草案只在 BNB 链上定义护照：名字须为 <#ID>.<处理器>.tape')
     gatewayDomain = o['--gateway-domain']
     if (gatewayDomain !== undefined && !/^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$/.test(gatewayDomain)) throw usage('--gateway-domain takes a domain name, such as gateway.example', '--gateway-domain 接收一个域名，例如 gateway.example')
+    listingSig = o['--listing-sig']
+    if (listingSig !== undefined && !/^0x(?:[0-9a-fA-F]{2}){1,4096}$/.test(listingSig)) throw usage('--listing-sig takes the signature your wallet returned for passport-listing.json: 0x and hex (65 bytes from an account, any length up to 4,096 bytes from a contract wallet)', '--listing-sig 接收你的钱包对 passport-listing.json 返回的签名：0x 加十六进制（账户为 65 字节，合约钱包至多 4,096 字节）')
   } catch (e) {
     if (!e.usage) throw e
     return fail2(e)
   }
   if (!io.passport) { say(stderr, `${cmd} init: ${PASSPORT_MISSING.en}\n${cmd} init: ${PASSPORT_MISSING.zh}\n`); return { exitCode: 2 } }
+  if (typeof io.passport.listingTypedData !== 'function' || io.passport.DRAFT?.head !== PASSPORT_HEAD) {
+    const head = String(io.passport.DRAFT?.head ?? 'unknown').slice(0, 7)
+    return fail2(usage(`the installed @tapeapi/passport follows draft head ${head} and has no listing signature; init --passport needs @tapeapi/passport 0.2.0 (TAPs #83 at cbf4e03${listingSig !== undefined ? '; your --listing-sig would be dropped' : ''}): upgrade it, from the GitHub release this SDK came from, and run again`,
+      `已安装的 @tapeapi/passport 依据草案头 ${head}，没有 listing 签名；init --passport 需要 @tapeapi/passport 0.2.0（TAPs #83 的 cbf4e03${listingSig !== undefined ? '；你给的 --listing-sig 会被丢掉' : ''}）：从这个 SDK 所在的 GitHub 发布升级它，再运行`))
+  }
+  // The issued time the holder signs comes from the request this tool wrote (its own clock, W-5). A run with
+  // --listing-sig uses it. A run without it reuses it only for the same holder and container, read at this run's pinned
+  // block, and while the request is younger than 24 hours; otherwise the request is voided and written again from the
+  // clock (review S2: issued is the time the holder signs, §5.5 item 4). / 持有人签的 issued 取自本工具写出的请求（本机时钟）。
+  // 带 --listing-sig 时用它；不带时只有持有人与容器都等于本次钉块上读到的、且请求不到 24 小时，才沿用；否则作废并按当前时钟重写。
+  const requestFile = h.join(dir, LISTING_REQUEST)
+  const request = listingRequestOf(h, requestFile, agentId, name)
+  if (listingSig !== undefined && !request) return fail2(usage(`--listing-sig needs the signing request ${LISTING_REQUEST} for agent ${agentId} and ${name} in --dir: run once without --listing-sig, sign what it writes, then give the signature`, `--listing-sig 需要 --dir 里有 agent ${agentId} 与 ${name} 的签名请求 ${LISTING_REQUEST}：先不带 --listing-sig 运行一次，签署它写出的内容，再给出签名`))
   const api = createTapeAPI({ rpcUrls: c.chainRpc.bsc ?? rpcUrlsFor(56), quorum: 2, quiet: true, conform: 'tap10', ...c.apiOptions })
   // INVALID_ARGUMENT comes before any read (an agentId above 2^256 - 1): a usage mistake, exit 2 (FIXED R30-S1)
   // INVALID_ARGUMENT 在任何读取之前抛出（agentId 超过 2^256 - 1）：用法错误，退出码 2
-  let plan
-  try { plan = await io.passport.preparePassportRegistration({ api, agentId, name, ...(gatewayDomain ? { gatewayDomain } : {}) }) } catch (e) {
+  const nowMs = () => (c.now ? Date.parse(c.now()) : Date.now())   // io.now gives an ISO time, as for the state file / io.now 返回 ISO 时间
+  const prepare = (extra) => io.passport.preparePassportRegistration({ api, agentId, name, ...(gatewayDomain ? { gatewayDomain } : {}), ...extra, now: nowMs })
+  let plan, voided = null
+  try {
+    plan = await prepare(listingSig !== undefined ? { listing: { issued: request.issued, sig: listingSig } } : request ? { issued: request.issued } : {})
+    if (listingSig === undefined && request && plan.status === 'sign') {
+      const age = Math.floor(nowMs() / 1000) - request.issued
+      voided = request.holder !== plan.holder ? T(`it was made for holder ${request.holder ?? '(not recorded)'}, and the holder is now ${plan.holder}`, `它是为持有人 ${request.holder ?? '（未记录）'} 写的，现在的持有人是 ${plan.holder}`)
+        : request.container !== plan.listing?.container ? T(`it was made for container ${request.container ?? '(not recorded)'}, and the container is now ${plan.listing?.container}`, `它是为容器 ${request.container ?? '（未记录）'} 写的，现在的容器是 ${plan.listing?.container}`)
+          : !(age >= -300 && age < LISTING_REQUEST_MAX_AGE_S) ? T(`it was written ${Math.round(age / 3600)} hours ago (it is reused for 24 hours at most)`, `它写于 ${Math.round(age / 3600)} 小时前（最多沿用 24 小时）`) : null
+      if (voided) plan = await prepare({})
+    }
+  } catch (e) {
     if (e?.code !== 'INVALID_ARGUMENT') throw e
     return fail2(usage(e.message, e.message))
   }
-  let written = null, after = null
+  let written = null, after = null, requested = null
+  if (plan.status === 'sign' && plan.listing?.typedData) {
+    const l = plan.listing
+    requested = requestFile
+    h.writeFileSync(requestFile, JSON.stringify({
+      format: LISTING_FORMAT, experimental: true, draft: 'TAPs #83 at cbf4e03, §5.5',
+      note: "Sign typedData with the circuit holder's wallet (eth_signTypedData_v4, no EIP-191 prefix); it authorises nothing and sends nothing. Then: tapeapi init --passport ... --listing-sig 0x<signature>",
+      agentId, name, holder: plan.holder, registry: l.registry, container: l.container, issued: l.issued, digest: l.digest, typedData: l.typedData,
+      registrationFileListing: { issued: l.issued, sig: '<the signature>' },
+    }, null, 2) + '\n')
+  }
   if (plan.status === 'ready') {
     const folder = h.join(dir, '.well-known')
     if (typeof h.mkdirSync === 'function') h.mkdirSync(folder, { recursive: true })
@@ -494,14 +557,22 @@ async function passportStep(c) {
     h.writeFileSync(written, plan.file.text)
     after = await io.passport.resolvePassport({ agentId }, { api })
   }
-  const status = plan.status === 'unavailable' || after?.state === 'UNAVAILABLE' ? 'ERR' : plan.status === 'fail' ? 'FAIL' : after.state === 'CONFIRMED' ? 'DONE' : WAITING.has(after.reasons[0]) ? 'TODO' : 'FAIL'
+  // A status this command does not know (a newer or older package) is ERR, never a TypeError (review B1).
+  // 本命令不认识的状态（更新或更旧的包）记为 ERR，绝不抛 TypeError。
+  const known = (plan.status === 'sign' && plan.listing?.typedData) || (plan.status === 'ready' && after) || plan.status === 'fail' || plan.status === 'unavailable'
+  const status = !known || plan.status === 'unavailable' || after?.state === 'UNAVAILABLE' ? 'ERR' : plan.status === 'fail' ? 'FAIL' : plan.status === 'sign' ? 'TODO' : after.state === 'CONFIRMED' ? 'DONE' : WAITING.has(after.reasons?.[0]) ? 'TODO' : 'FAIL'
+  const why = known ? plan.reason ?? after?.reasons?.[0] ?? 'unknown' : `an unknown plan (status ${JSON.stringify(plan.status)}${plan.status === 'sign' ? ' without the typed data' : ''})`
   const exitCode = { DONE: 0, TODO: 0, FAIL: 1, ERR: 3 }[status]
   const again = `${cmd} init --passport --agent-id ${agentId} --name ${name}${gatewayDomain ? ` --gateway-domain ${gatewayDomain}` : ''}${o['--dir'] !== undefined ? ` --dir ${shellWord(o['--dir'])}` : ''}`
-  const next = status === 'DONE' ? `${cmd} passport ${agentId}` : again
+  const next = status === 'DONE' ? `${cmd} passport ${agentId}` : !known ? again : plan.status === 'sign' || plan.reason === 'listing-not-by-holder' ? `${again} --listing-sig 0x<signature>` : again
   const verdict = status === 'DONE' ? T(`passport confirmed for agent ${agentId}`, `agent ${agentId} 的护照已成立`)
-    : status === 'TODO' ? T(`the file is written here; the passport resolves as ${after.state} (${after.reasons[0]}) until you do the steps above`, `文件已在本地写出；在你完成上面的步骤之前，护照解析为 ${after.state}（${after.reasons[0]}）`)
-      : status === 'FAIL' ? T(`not ready: ${plan.reason ?? after?.reasons[0]}`, `尚不能生成：${plan.reason ?? after?.reasons[0]}`)
-        : T(`could not be read under strict agreement: ${plan.reason ?? after?.reasons[0]}; run it again`, `未能在严格共识下读到：${plan.reason ?? after?.reasons[0]}；请重试`)
+    : !known ? T(`the installed @tapeapi/passport answered ${why}, which this command does not know: install the @tapeapi/passport of the release this SDK came from`, `已安装的 @tapeapi/passport 给出了本命令不认识的 ${why}：请安装与这个 SDK 同一发布的 @tapeapi/passport`)
+    : plan.status === 'sign' ? T(`the signing request is written here (${LISTING_REQUEST}); sign it in your own wallet, then run again with --listing-sig`, `签名请求已在本地写出（${LISTING_REQUEST}）；用你自己的钱包签署，然后带 --listing-sig 再运行`)
+    : status === 'TODO' ? T(`the file is written here; the passport resolves as ${after.state} (${why}) until you do the steps above`, `文件已在本地写出；在你完成上面的步骤之前，护照解析为 ${after.state}（${why}）`)
+      : status === 'FAIL' ? (why === 'listing-not-by-holder'
+        ? T(`not ready: ${why}; if the holder, the container or the request changed since you signed, delete ${LISTING_REQUEST} or run step 1 again (without --listing-sig), then sign the new request`, `尚不能生成：${why}；如果签名之后持有人、容器或请求变了，请删掉 ${LISTING_REQUEST}，或不带 --listing-sig 重做第 1 步，然后签署新的请求`)
+        : T(`not ready: ${why}`, `尚不能生成：${why}`))
+        : T(`could not be read under strict agreement: ${why}; run it again`, `未能在严格共识下读到：${why}；请重试`)
   const notes = [io.passport.PASSPORT_NOTES.experimental, INOTES.boundary, INOTES.money]
   const uri = plan.agentUri ?? plan.agentUriForm ?? null
   const uriNote = T(`agentURI in the canonical form (R-3): ${uri}; any other form only gives the warning agent-uri-not-canonical`, `规范形式（R-3）的 agentURI：${uri}；其它形式只会得到警告 agent-uri-not-canonical`)
@@ -509,7 +580,8 @@ async function passportStep(c) {
     const P = (t) => (t ? (common.lang === 'en' ? t.en : common.lang === 'zh' ? t.zh : t) : null)
     say(stdout, JSON.stringify({
       tool: 'tapeapi', command: 'init', mode: 'passport', version, experimental: true, ok: exitCode === 0, exitCode, status, agentId, name,
-      checks: plan.checks.map((x) => ({ ...x, detail: P(x.detail) })), written: written ? [shown(written, h)] : [], agentUri: uri,
+      checks: (plan.checks ?? []).map((x) => ({ ...x, detail: P(x.detail) })), written: [written, requested].filter(Boolean).map((f) => shown(f, h)), agentUri: uri,
+      listing: plan.listing ?? null, voidedRequest: P(voided && T(`old request voided: ${voided.en}`, `旧请求已作废：${voided.zh}`)),
       you: (plan.steps ?? []).map(P), passport: after ? { ...after, snapshot: undefined } : null, verdict: P(verdict), notes: notes.map(P), next,
     }, null, 2) + '\n')
     return { exitCode }
@@ -519,8 +591,16 @@ async function passportStep(c) {
   const out = [`${cmd} init --passport${version ? ` ${version}` : ''} ${U.experimental}   dir ${clean(shown(dir, h))}`]
   for (const n of notes) out.push(...U.say(n))
   out.push('')
-  for (const x of plan.checks) { const [first, ...more] = U.say(x.detail); out.push(`  ${x.ok ? 'ok  ' : U.red('FAIL')}  ${x.id}: ${first}`, ...more.map((m) => `        ${m}`)) }
+  for (const x of plan.checks ?? []) { const [first, ...more] = U.say(x.detail); out.push(`  ${x.ok ? 'ok  ' : U.red('FAIL')}  ${x.id}: ${first}`, ...more.map((m) => `        ${m}`)) }
   if (written) out.push('', `  ${U.lab(T('written', '已写出'))}: ${clean(shown(written, h))} (${plan.file.bytes.length} ${U.lab(T('bytes', '字节'))})`, ...U.say(uriNote, '  '))
+  if (requested) {
+    const l = plan.listing
+    if (voided) out.push('', ...U.say(T(`old request voided: ${voided.en}; a new one is written from this clock`, `旧请求已作废：${voided.zh}；已按当前时钟写出新的请求`), '  '))
+    out.push('', `  ${U.lab(T('written', '已写出'))}: ${clean(shown(requested, h))}`,
+      ...U.say(T(`what you sign: EIP-712 PassportListing(agentId ${agentId}, registry ${l.registry}, container ${l.container}, issued ${l.issued}), domain TapeAPI 1, chain 56, verifyingContract ${l.typedData.domain.verifyingContract} (the typed data and its digest are in ${LISTING_REQUEST}). Your wallet must show primaryType PassportListing with only these four values; refuse anything else, above all a Delegation (same domain): ${LISTING_REQUEST} is not signed, and anything that can write --dir can change it`,
+        `你要签的：EIP-712 PassportListing（agentId ${agentId}、注册表 ${l.registry}、容器 ${l.container}、issued ${l.issued}），域 TapeAPI 1、链 56、verifyingContract ${l.typedData.domain.verifyingContract}（类型数据与摘要在 ${LISTING_REQUEST} 里）。钱包显示的 primaryType 必须是 PassportListing，字段只能是这四个值；其它任何类型一律拒签，尤其是 Delegation（同一个域）：${LISTING_REQUEST} 没有签名，能写 --dir 的任何东西都能改它`), '  '),
+      ...U.say(T(`where it goes: the registration file's tap.listing becomes {"issued": ${l.issued}, "sig": "<your signature>"}; this step writes it once the signature is checked`, `签名放在哪里：登记文件的 tap.listing 写成 {"issued": ${l.issued}, "sig": "<你的签名>"}；签名核对成立之后由这一步写入`), '  '))
+  }
   if (plan.steps?.length) {
     out.push('', `  ${U.yellow('TODO')}  ${U.lab(T('You, in your own wallet (init sends nothing)', '你自己在钱包里做（init 不发送任何东西）'))}:`)
     plan.steps.forEach((t, i) => { const [first, ...more] = U.say(t); out.push(`        ${i + 1}. ${first}`, ...more.map((m) => `           ${m}`)) })

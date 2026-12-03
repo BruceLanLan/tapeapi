@@ -2,7 +2,7 @@
 // 监控评估逻辑的离线测试：不联网，结果手工构造。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { monitorClient, defaultModeLine, evaluate, report, daysUntil, effectiveExpiry, retry, SERVICES, PAGES, WARN_DAYS, ACTIVATION_FAIL_DAYS, checkActivation, activationFindings, feeNotes, ASYNC_WAIT_S, asyncWaitMs, testFrame, judgeAsync, isNetworkError, checkRelayAsync, randomRoom, chainFailure, slotFindings, checkSlots, checkChainAndCall, retryableResolve } from './monitor.mjs'
+import { monitorClient, defaultModeLine, evaluate, report, daysUntil, effectiveExpiry, retry, SERVICES, PAGES, WARN_DAYS, ACTIVATION_FAIL_DAYS, checkActivation, activationFindings, feeNotes, ASYNC_WAIT_S, asyncWaitMs, testFrame, judgeAsync, isNetworkError, checkRelayAsync, randomRoom, chainFailure, slotFindings, checkSlots, checkChainAndCall, retryableResolve, CONTAINER_BEACON, beaconFindings, checkContainerBeacon } from './monitor.mjs'
 import { encodeCall } from '../sdk/src/abi.js'
 import { TapeAPIError, sig, MANIFEST_KEY, MAINNET, CHAINS } from '../sdk/src/index.js'
 import { CONFORM_MODE } from '../sdk/src/conform-sibling.js'
@@ -906,4 +906,115 @@ test('MON-2.2-7: monthlyFee() unreadable: no retry, no error, the check still co
   assert.deepEqual(Object.keys(un.a), ['live', 'isLive', 'isContainerLive', 'isLiveReverted', 'paidUntil', 'feeWei', 'feeText', 'binding'])
   // a reverting monthlyFee() is unreadable too / monthlyFee() revert 也算读不到
   assert.match((await feeRun(reverted())).a.feeUnread, /^monthlyFee\(\) could not be read: /)
+})
+
+// ---------------------------------------------------------------- 3.0: the container beacon / 3.0：容器信标
+// Pinned values come from docs/guides/container-facts.md (BSC block 132553371, 2026-11-09). No network: a stand-in client.
+// 钉住的值来自 container-facts.md（BSC 块 132553371，2026-11-09）。不联网：用替身客户端。
+const addrWord = (a) => '0x' + '0'.repeat(24) + a.slice(2).toLowerCase()
+const OTHER = '0x000000000000000000000000000000000000dEaD'
+function beaconChain({ implementation = addrWord(CONTAINER_BEACON.implementation), owner = addrWord(CONTAINER_BEACON.owner), head = 132600000 } = {}) {
+  const f = { calls: [], rpc: {
+    blockNumber: async () => { f.calls.push('blockNumber'); if (head instanceof Error) throw head; return head },
+    ethCall: async (to, data, block) => {
+      f.calls.push([to, data, block])
+      const a = data === '0x5c60da1b' ? implementation : data === '0x8da5cb5b' ? owner : null
+      if (a instanceof Error) throw a
+      return typeof a === 'function' ? a() : a
+    },
+  } }
+  return f
+}
+
+test('MON-3.0-B1: the pinned container beacon is the BSC beacon read on 2026-11-09, lower case, with the block it was read at', () => {
+  assert.deepEqual({ ...CONTAINER_BEACON, readAt: { ...CONTAINER_BEACON.readAt } }, {
+    chainId: 56, beacon: '0xe88f14464efe088267bbb8c5a7e6012f9cb75013',
+    implementation: '0xd4d2262d70015246bb08812e748f3260a2650308', owner: '0xb3d85b42a045c1a88d800cad0f55d2566a4d3138',
+    readAt: { block: 132553371, date: '2026-11-09' },
+  })
+  assert.ok(Object.isFrozen(CONTAINER_BEACON) && Object.isFrozen(CONTAINER_BEACON.readAt))
+  // The beacon is the one in the bytecode of the accountImplementation the SDK pins (chains.js), not a new address.
+  assert.equal(CHAINS[56].accountImplementation.toLowerCase(), '0xaf4e78a2257c9c5480c2f8310e3b00437260751d')
+})
+
+test('MON-3.0-B2: unchanged: both reads at one block, recorded, no warning; healthy, problems and warnings are exactly what they are without the check', async () => {
+  const chain = beaconChain()
+  const b = await checkContainerBeacon(chain, { pauseMs: 0 })
+  assert.deepEqual(b, { beacon: CONTAINER_BEACON.beacon, block: 132600000, implementation: CONTAINER_BEACON.implementation, owner: CONTAINER_BEACON.owner })
+  assert.deepEqual(chain.calls, ['blockNumber', [CONTAINER_BEACON.beacon, '0x5c60da1b', '0x7e750c0'], [CONTAINER_BEACON.beacon, '0x8da5cb5b', '0x7e750c0']])
+  assert.deepEqual(beaconFindings(b), { status: 'unchanged', reasons: [], warnings: [] })
+  const base = results(svc('api'), svc('relay'))
+  assert.deepEqual(evaluate({ ...base, containerBeacon: b }, NOW), evaluate(base, NOW))
+  assert.deepEqual(evaluate({ ...base, containerBeacon: b }, NOW), { healthy: true, problems: [], warnings: [] })
+  // An address in another case is the same address / 大小写不同仍是同一地址
+  assert.equal(beaconFindings({ ...b, owner: '0xB3D85b42A045c1A88D800CAD0F55d2566a4D3138' }).status, 'unchanged')
+  const md = report({ ...base, containerBeacon: b }, evaluate(base, NOW), NOW)
+  assert.match(md, /all healthy/)
+  assert.match(md, /Container beacon `0xe88f…5013` \(BNB Smart Chain\): unchanged: implementation 0xd4d2…0308, owner 0xb3d8…3138 \(block 132600000\)\./)
+  // A run without the key (older results) reports exactly what it did / 没有这个键的结果报告不变
+  assert.doesNotMatch(report(base, evaluate(base, NOW), NOW), /Container beacon/)
+  assert.doesNotThrow(() => JSON.stringify({ ...base, containerBeacon: b }))
+})
+
+test('MON-3.0-B3: implementation or owner changed: a WARNING with a named reason, never a problem, an alert or a count; the exit code stays 0', async () => {
+  const base = results(svc('api'), svc('relay'))
+  for (const [over, reasons] of [
+    [{ implementation: addrWord(OTHER) }, ['container-beacon-implementation-changed']],
+    [{ owner: addrWord(OTHER) }, ['container-beacon-owner-changed']],
+    [{ implementation: addrWord(OTHER), owner: addrWord('0x0000000000000000000000000000000000000000') }, ['container-beacon-implementation-changed', 'container-beacon-owner-changed']],
+  ]) {
+    const b = await checkContainerBeacon(beaconChain(over), { pauseMs: 0 })
+    const f = beaconFindings(b)
+    assert.equal(f.status, 'changed')
+    assert.deepEqual(f.reasons, reasons)
+    const ev = evaluate({ ...base, containerBeacon: b }, NOW)
+    assert.deepEqual([ev.healthy, ev.problems, 'alerts' in ev, 'counts' in ev], [true, [], false, false])
+    assert.equal(ev.healthy ? 0 : 1, 0)
+    assert.equal(ev.warnings.length, reasons.length)
+    ev.warnings.forEach((w, i) => assert.ok(w.startsWith(`${reasons[i]}: container beacon ${CONTAINER_BEACON.beacon}`), w))
+    assert.match(ev.warnings.join('\n'), /pinned in scripts\/monitor\.mjs from block 132553371 \(2026-11-09\)/)
+    const md = report({ ...base, containerBeacon: b }, ev, NOW)
+    assert.match(md, new RegExp(`\\(BNB Smart Chain\\): CHANGED \\(${reasons.join(', ')}\\)`))
+    assert.match(md, /Notes/)
+    assert.doesNotMatch(md, /\*\*Problems\*\*|\*\*ALERT\*\*/)
+  }
+  // A change next to a real problem leaves that problem as it was / 与真实问题并存时，问题不变
+  const down1 = results(svc('api', { health: { status: 502 } }), svc('relay'))
+  const b = await checkContainerBeacon(beaconChain({ owner: addrWord(OTHER) }), { pauseMs: 0 })
+  assert.deepEqual(evaluate({ ...down1, containerBeacon: b }, NOW).problems, evaluate(down1, NOW).problems)
+})
+
+test('MON-3.0-B4: unreadable is "cannot tell", never "unchanged": a node error, a revert, no code (0x) or a word that is not an address; retried once; never throws', async () => {
+  const base = results(svc('api'), svc('relay'))
+  const cases = [
+    { implementation: down() },
+    { owner: reverted() },
+    { head: down() },
+    { implementation: '0x' },                                  // no code at the beacon / 信标没有代码
+    { owner: '0x' + 'f'.repeat(64) },                          // not an address / 不是地址
+    { implementation: addrWord(CONTAINER_BEACON.implementation) + '00' },   // not one word / 不是一个字
+  ]
+  for (const over of cases) {
+    const chain = beaconChain(over)
+    const b = await checkContainerBeacon(chain, { pauseMs: 0 })
+    assert.equal(b.beacon, CONTAINER_BEACON.beacon)
+    assert.equal(typeof b.error, 'string', JSON.stringify(over))
+    assert.equal(chain.calls.filter((c) => c === 'blockNumber').length, 2, 'retried once')
+    const f = beaconFindings(b)
+    assert.notEqual(f.status, 'unchanged')
+    assert.deepEqual([f.status, f.reasons], ['undetermined', ['container-beacon-unreadable']])
+    const ev = evaluate({ ...base, containerBeacon: b }, NOW)
+    assert.deepEqual([ev.healthy, ev.problems, 'alerts' in ev], [true, [], false])
+    assert.equal(ev.warnings.length, 1)
+    assert.match(ev.warnings[0], /^container-beacon-unreadable: .*; whether its implementation or owner changed is undetermined \(a note only\)$/)
+    assert.match(report({ ...base, containerBeacon: b }, ev, NOW), /\(BNB Smart Chain\): undetermined \(could not be read\)\./)
+  }
+  // A result with an answer missing (hand-made or truncated) is undetermined too, not unchanged / 缺一项回答也是无法判定
+  assert.equal(beaconFindings({ beacon: CONTAINER_BEACON.beacon, implementation: CONTAINER_BEACON.implementation }).status, 'undetermined')
+  // No result at all (a run from before 3.0): nothing said / 完全没有结果（3.0 之前的运行）：不说话
+  assert.deepEqual(beaconFindings(undefined), { status: 'undetermined', reasons: [], warnings: [] })
+  // A flaky first read that then answers is unchanged / 第一次不稳、重试后有回答则为未变
+  let n = 0
+  const flaky = beaconChain({ implementation: () => { if (n++ === 0) throw down(); return addrWord(CONTAINER_BEACON.implementation) } })
+  assert.equal(beaconFindings(await checkContainerBeacon(flaky, { pauseMs: 0 })).status, 'unchanged')
 })

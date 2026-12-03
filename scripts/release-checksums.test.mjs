@@ -80,6 +80,28 @@ test('the command writes SHA256SUMS and prints the bilingual block; a second run
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
+// 3.1a: the workflow-built release also publishes to npm, so its block must not say "not on npm"; the hash list is the same.
+// 3.1a：工作流构建的发布也发到 npm，所以它的段落不能写「不在 npm 上」；哈希列表不变。
+test('{ npm: true }: the block names npm and the attestation, never "not on npm"; the hash list is unchanged', () => {
+  const rows = [{ name: 'tapeapi-sdk-3.1.0.tgz', sha256: ABC }]
+  const hand = notesBlock(rows), ci = notesBlock(rows, { npm: true })
+  assert.equal(notesBlock(rows, {}), hand, 'the default is the hand-packed wording')
+  for (const needle of ['npm', 'gh attestation verify', 'shasum -a 256 -c SHA256SUMS', 'sha256sum -c SHA256SUMS', '构建来源证明', '逐字节相同']) assert.ok(ci.includes(needle), `ci block mentions ${needle}`)
+  for (const absent of ['not on npm', '不在 npm 上']) assert.ok(!ci.includes(absent), `ci block does not say ${absent}`)
+  assert.equal(ci.slice(ci.indexOf('```')), hand.slice(hand.indexOf('```')), 'same fenced hash list')
+  assert.ok(ci.startsWith('### Verify the download / 校验下载\n'))
+})
+
+// 4.0.0: the workflow builds the Release but does not publish to npm, so its block says "not on npm" and names the attestation.
+// 4.0.0：工作流建 Release 但不发 npm，所以段落写「不在 npm 上」，并写出构建来源证明。
+test('{ attest: true }: not on npm, plus the attestation; never "published to npm"; the hash list is unchanged', () => {
+  const rows = [{ name: 'tapeapi-sdk-4.0.0.tgz', sha256: ABC }]
+  const hand = notesBlock(rows), ci = notesBlock(rows, { attest: true })
+  for (const needle of ['not on npm', '不在 npm 上', 'gh attestation verify', '构建来源证明', 'shasum -a 256 -c SHA256SUMS']) assert.ok(ci.includes(needle), `block mentions ${needle}`)
+  for (const absent of ['published to npm', '发到 npm']) assert.ok(!ci.includes(absent), `block does not say ${absent}`)
+  assert.equal(ci.slice(ci.indexOf('```')), hand.slice(hand.indexOf('```')), 'same fenced hash list')
+})
+
 test('--no-write prints the block and writes nothing; bad usage exits 2', () => {
   const dir = tmp()
   try {
@@ -124,3 +146,4 @@ test('the written SHA256SUMS passes the system checker, and a tampered file fail
     assert.match(bad.stdout, /tapeapi-server-1\.6\.0\.tgz: FAILED/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+// test-tier: integration (child process)

@@ -41,3 +41,4 @@ test('fake new-api: /api/pricing and /api/status have the shape the converter re
     assert.equal((await fetch(`${s.url}/api/user/self`)).status, 404)
   } finally { await s.close() }
 })
+// test-tier: integration (child process)

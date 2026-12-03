@@ -382,3 +382,4 @@ test('FIXED (final re-check 1/2): a 1.8.1 reserve waiting for a draft voucher ti
   a.release()
   const b = await payer.reserve(svc, 10n, { waitMs: 40 }); assert.equal(b.next, 1010n); b.release()
 })
+// test-tier: integration (server)

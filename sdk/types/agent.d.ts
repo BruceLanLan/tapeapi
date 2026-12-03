@@ -345,6 +345,9 @@ export interface AgentKitOptions {
   resolve?: (container: Address) => Promise<any>
   /** @experimental (phase 1) escrows, besides AUDITED_ESCROWS (empty), the escrow-channel check accepts */
   allowEscrows?: Address[]
+  /** 3.3: the plans holderPlan, closeOut and closeOutStep build (from @tapeapi/sdk/agent or @tapeapi/pay). Optional, and
+   *  stays optional (4.0 candidate, fused): each one left out is the SDK's own, with no notice. */
+  payment?: { escrowPlan?: typeof escrowPlan; closeOutPlan?: typeof closeOutPlan; closeOutNext?: typeof closeOutNext }
 }
 /** @experimental */
 export interface AgentKit {

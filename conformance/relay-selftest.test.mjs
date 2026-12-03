@@ -229,3 +229,4 @@ test('CLI: exit 0 + JUnit for the reference relay, exit 1 for a broken one', asy
   assert.match(readFileSync(join(dir, 'bad.xml'), 'utf8'), /<failure type="MUST"/)
   assert.equal(spawnSync(process.execPath, [RELAY], { timeout: 300_000, killSignal: 'SIGKILL' }).status, 2) // no --url: usage error / 缺 --url：用法错误
 })
+// test-tier: integration (server, child process)

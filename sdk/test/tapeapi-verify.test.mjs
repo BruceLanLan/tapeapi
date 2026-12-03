@@ -401,3 +401,4 @@ test('arguments: a service or --dev, not both; bad names refused before anything
   assert.match(named.e, /tapeapi-doctor\.js 42\.1013\.tape/)
   assert.match(named.e, /relay-trial\/trial\.mjs/)
 })
+// test-tier: integration (server, child process)

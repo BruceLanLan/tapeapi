@@ -1,0 +1,1390 @@
+{
+  "name": "@tapeapi/vectors",
+  "note": "Every file under files/ is a byte-for-byte copy of the source named here; nothing in it was generated for this package. Sections are as the source text states them; null means it states none. / files/ 下每个文件都是这里所列来源的逐字节副本，没有为本包生成任何内容。章节照抄来源文本，null 表示来源没写。",
+  "taps": {
+    "repo": "TapeOutProtocol/TAPs",
+    "readAt": "2026-11-11",
+    "refs": {
+      "main": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+      "pr52": "b93cfb2d5812ebd483bc212986d6c33984df4218",
+      "pr54": "c7f9d0d69599a106da6623e85dbcc7a78327398f",
+      "pr77": "9df84695885964680ce4df87076e18b4a440ad07",
+      "pr83": "cbf4e03d2990d44bf3c8c6b0f4bc3da6e0a17a3d",
+      "pr84": "0b7317445be976cb750a979bb4ef7385eea245f6"
+    }
+  },
+  "files": "files/",
+  "sums": "SHA256SUMS",
+  "states": {
+    "merged": "merged as Draft (merging is not adoption) / 合并为 Draft（合并不等于被采纳）",
+    "in-review": "submitted (in review) / 已提交（评审中）",
+    "draft-pr": "submitted, now a draft PR / 已提交，目前转为 draft PR"
+  },
+  "entries": [
+    {
+      "path": "files/taps/main/assets/tap-11/canonical-json.json",
+      "bytes": 2568,
+      "sha256": "35870da76e9f743ddac5e29036a609da742bb8b16af043e6709bfcb2d5b9f288",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-11/canonical-json.json"
+      },
+      "follows": {
+        "text": "TAP-11",
+        "pr": 8,
+        "state": "merged",
+        "file": "TAPs/TAP-11.md"
+      },
+      "section": "§6",
+      "sectionFrom": "TAP-11, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-11/content-signature.json",
+      "bytes": 5911,
+      "sha256": "bc9e458314ca684c9569cbb7c4953149b4d24e584b186c922d44096b64c43276",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-11/content-signature.json"
+      },
+      "follows": {
+        "text": "TAP-11",
+        "pr": 8,
+        "state": "merged",
+        "file": "TAPs/TAP-11.md"
+      },
+      "section": "§5",
+      "sectionFrom": "TAP-11, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-11/delegation.json",
+      "bytes": 6347,
+      "sha256": "aef28d0ad5c72cd541e23fba89119ef4d68d7e769e8594570794093d75c1a1cc",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-11/delegation.json"
+      },
+      "follows": {
+        "text": "TAP-11",
+        "pr": 8,
+        "state": "merged",
+        "file": "TAPs/TAP-11.md"
+      },
+      "section": "§4",
+      "sectionFrom": "TAP-11, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-11/mainnet-11-1013.json",
+      "bytes": 18130,
+      "sha256": "33ee403c32f7d180413ce1cb22276a9d42164f51bc7d4f4388e0e7286a6bfe22",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-11/mainnet-11-1013.json"
+      },
+      "follows": {
+        "text": "TAP-11",
+        "pr": 8,
+        "state": "merged",
+        "file": "TAPs/TAP-11.md"
+      },
+      "section": "§2",
+      "sectionFrom": "TAP-11, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-11/mainnet-11-1013-resolved.json",
+      "bytes": 30072,
+      "sha256": "cd5e659d575c76653e177c2b88f5c165d2bd1a29e0ebf4911b753669e666cb66",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-11/mainnet-11-1013-resolved.json"
+      },
+      "follows": {
+        "text": "TAP-11",
+        "pr": 8,
+        "state": "merged",
+        "file": "TAPs/TAP-11.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/main/assets/tap-11/mainnet-12-1013-resolved.json",
+      "bytes": 17275,
+      "sha256": "61e713f48e672f8b725aea48349fed443ddf0e251a16e5cb9a603498f081b678",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-11/mainnet-12-1013-resolved.json"
+      },
+      "follows": {
+        "text": "TAP-11",
+        "pr": 8,
+        "state": "merged",
+        "file": "TAPs/TAP-11.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/main/assets/tap-13/canonical-json-extra.json",
+      "bytes": 2611,
+      "sha256": "fd9fe81b689dfdabea69ec0c4aba389d72c200e46a7002ce3db72b95d783e160",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-13/canonical-json-extra.json"
+      },
+      "follows": {
+        "text": "TAP-13",
+        "pr": 10,
+        "state": "merged",
+        "file": "TAPs/TAP-13.md"
+      },
+      "section": "§2, TAP-11 §6",
+      "sectionFrom": "TAP-13, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-13/envelope.json",
+      "bytes": 14299,
+      "sha256": "ebeaa2327e2928401b9ffd1fa355ba808675b0e59b24e5dfaa7a86bcaa735ee1",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-13/envelope.json"
+      },
+      "follows": {
+        "text": "TAP-13",
+        "pr": 10,
+        "state": "merged",
+        "file": "TAPs/TAP-13.md"
+      },
+      "section": "§4, §5",
+      "sectionFrom": "TAP-13, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-14/channel-keys.json",
+      "bytes": 6764,
+      "sha256": "6f542411e231d6ea6c111528be60ac7483db516330f067b9ac33114692ec0ff5",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-14/channel-keys.json"
+      },
+      "follows": {
+        "text": "TAP-14",
+        "pr": 12,
+        "state": "merged",
+        "file": "TAPs/TAP-14.md"
+      },
+      "section": "§2, §3",
+      "sectionFrom": "TAP-14, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-14/inbox.json",
+      "bytes": 3891,
+      "sha256": "b4949e03df8e92ce0c11b9285b05bf94d858a77c9756aa44c76e6aa4f8e03502",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-14/inbox.json"
+      },
+      "follows": {
+        "text": "TAP-14",
+        "pr": 12,
+        "state": "merged",
+        "file": "TAPs/TAP-14.md"
+      },
+      "section": "§6.1",
+      "sectionFrom": "TAP-14, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-14/handshake.json",
+      "bytes": 3929,
+      "sha256": "d2a5bc8d11a2c0bfaf2b26aff54c73560e755a0cc4d1a9be3383e156ac2d3dc1",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-14/handshake.json"
+      },
+      "follows": {
+        "text": "TAP-14",
+        "pr": 12,
+        "state": "merged",
+        "file": "TAPs/TAP-14.md"
+      },
+      "section": "§5, §7, §8",
+      "sectionFrom": "TAP-14, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-14/session.json",
+      "bytes": 2507,
+      "sha256": "d79b6f4bea3a2333f9325e6366b409765f3f1b10436656eac8065beae1c65b72",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-14/session.json"
+      },
+      "follows": {
+        "text": "TAP-14",
+        "pr": 12,
+        "state": "merged",
+        "file": "TAPs/TAP-14.md"
+      },
+      "section": "§9, §10.1",
+      "sectionFrom": "TAP-14, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-14/wire.json",
+      "bytes": 7713,
+      "sha256": "fde8a8ec79028b43a794e110ae4500b23f6dfa8002ba83f54b03c1f2b4158ed9",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-14/wire.json"
+      },
+      "follows": {
+        "text": "TAP-14",
+        "pr": 12,
+        "state": "merged",
+        "file": "TAPs/TAP-14.md"
+      },
+      "section": "§10.2, §11, §12",
+      "sectionFrom": "TAP-14, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-14/channel-bus.json",
+      "bytes": 2665,
+      "sha256": "9f05cacf84a58a5d7c463ab18576c04ce4103413dcecece1effa62aa97bffbc4",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-14/channel-bus.json"
+      },
+      "follows": {
+        "text": "TAP-14",
+        "pr": 12,
+        "state": "merged",
+        "file": "TAPs/TAP-14.md"
+      },
+      "section": "§12.1",
+      "sectionFrom": "TAP-14, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-14/negative.json",
+      "bytes": 10012,
+      "sha256": "0fb8cc051ee25ff0758ce3773765797a893b00872592c822592fe5201d9dae24",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-14/negative.json"
+      },
+      "follows": {
+        "text": "TAP-14",
+        "pr": 12,
+        "state": "merged",
+        "file": "TAPs/TAP-14.md"
+      },
+      "section": "§4 to §10",
+      "sectionFrom": "TAP-14, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-15/tools-digest.json",
+      "bytes": 9763,
+      "sha256": "274193bf4cc1a7455ada677fd2becd1ac11cfa1e29aeaba8356e42befd05d345",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-15/tools-digest.json"
+      },
+      "sameBytesAs": "BruceLanLan/tapeapi server/test/fixtures/tap-draft-mcp-tools-digest.json",
+      "follows": {
+        "text": "TAP-15",
+        "pr": 16,
+        "state": "merged",
+        "file": "TAPs/TAP-15.md"
+      },
+      "section": "§3",
+      "sectionFrom": "TAP-15, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-15/envelopes.json",
+      "bytes": 8899,
+      "sha256": "8381ae93c37e10a975d9f9400974a8b8e6ea4f5b87826551be5a6f25cf61bce2",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-15/envelopes.json"
+      },
+      "follows": {
+        "text": "TAP-15",
+        "pr": 16,
+        "state": "merged",
+        "file": "TAPs/TAP-15.md"
+      },
+      "section": "§4.2, §5.1",
+      "sectionFrom": "TAP-15, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-15/hidden-text.json",
+      "bytes": 10894,
+      "sha256": "5e3abcd554c0ba75ab6af771dfadc50540562307c896f18419812e6a762725db",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-15/hidden-text.json"
+      },
+      "follows": {
+        "text": "TAP-15",
+        "pr": 16,
+        "state": "merged",
+        "file": "TAPs/TAP-15.md"
+      },
+      "section": "§3.4, §6 step 4",
+      "sectionFrom": "TAP-15, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-16/attested-read.json",
+      "bytes": 37754,
+      "sha256": "025c18a8cf099f46398f0366d28fe3e018d876116fde53dc04780ccc9a5bc61e",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-16/attested-read.json"
+      },
+      "follows": {
+        "text": "TAP-16",
+        "pr": 18,
+        "state": "merged",
+        "file": "TAPs/TAP-16.md"
+      },
+      "section": "§2–§7",
+      "sectionFrom": "TAP-16, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-16/contradiction-record.json",
+      "bytes": 18813,
+      "sha256": "ecc91404564af7bf8feb47001b33d2ee76f2060ff1f440bdbce0adfe4a25759c",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-16/contradiction-record.json"
+      },
+      "follows": {
+        "text": "TAP-16",
+        "pr": 18,
+        "state": "merged",
+        "file": "TAPs/TAP-16.md"
+      },
+      "section": "§8",
+      "sectionFrom": "TAP-16, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-17/receipts.json",
+      "bytes": 43085,
+      "sha256": "7c5dbf52ebe2614c242da456d5808c3f2bf610036007aad69acf096a806e19b3",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-17/receipts.json"
+      },
+      "follows": {
+        "text": "TAP-17",
+        "pr": 26,
+        "state": "merged",
+        "file": "TAPs/TAP-17.md"
+      },
+      "section": "§4–§10",
+      "sectionFrom": "TAP-17, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-17/receipts-extra.json",
+      "bytes": 40670,
+      "sha256": "263039ade03452379043d218a660084fa37af6fc56d0c0fefc7cb2cc22d8d93c",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-17/receipts-extra.json"
+      },
+      "follows": {
+        "text": "TAP-17",
+        "pr": 26,
+        "state": "merged",
+        "file": "TAPs/TAP-17.md"
+      },
+      "section": "§4–§10",
+      "sectionFrom": "TAP-17, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-17/amounts.json",
+      "bytes": 11900,
+      "sha256": "2dcf7d601e1d971bf6fdb7dfd71da6df922ea17741ef4c10d0892ee7ffacabdd",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-17/amounts.json"
+      },
+      "follows": {
+        "text": "TAP-17",
+        "pr": 26,
+        "state": "merged",
+        "file": "TAPs/TAP-17.md"
+      },
+      "section": "§4",
+      "sectionFrom": "TAP-17, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-17/sse-hash.json",
+      "bytes": 5408,
+      "sha256": "415a99ac2d79099440c0aae404fa0f1808cf08ff6513eedb1eea74afb0836b5d",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-17/sse-hash.json"
+      },
+      "follows": {
+        "text": "TAP-17",
+        "pr": 26,
+        "state": "merged",
+        "file": "TAPs/TAP-17.md"
+      },
+      "section": "§5.2",
+      "sectionFrom": "TAP-17, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-17/field-validation.json",
+      "bytes": 51822,
+      "sha256": "0c8ced18647eb0f9f11bf7d3afe64c0ef0c7dae94936c800465bb947521cca64",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-17/field-validation.json"
+      },
+      "follows": {
+        "text": "TAP-17",
+        "pr": 26,
+        "state": "merged",
+        "file": "TAPs/TAP-17.md"
+      },
+      "section": "§3",
+      "sectionFrom": "TAP-17, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-17/stream-shapes.json",
+      "bytes": 33957,
+      "sha256": "13fab3fcb76f70ad88c5c0a7ec793782cd7a652c2908a51cc7cab5b8ed9cbf06",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-17/stream-shapes.json"
+      },
+      "follows": {
+        "text": "TAP-17",
+        "pr": 26,
+        "state": "merged",
+        "file": "TAPs/TAP-17.md"
+      },
+      "section": "§5.2, §6.1, §9.2, §9.3 item 8",
+      "sectionFrom": "TAP-17, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-17/receipts-done.json",
+      "bytes": 45243,
+      "sha256": "1ed7003d66056f63e281012bf824400d235d1e01063bd7b446aa89e5f3fb7ef2",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-17/receipts-done.json"
+      },
+      "follows": {
+        "text": "TAP-17",
+        "pr": 26,
+        "state": "merged",
+        "file": "TAPs/TAP-17.md"
+      },
+      "section": "§6.1, §6.2, §7, §9.2",
+      "sectionFrom": "TAP-17, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-18/vectors.json",
+      "bytes": 10818,
+      "sha256": "0f203cd599014fa5e93b73f29f84cedbe70b09dfe36ddcc22a39737f50b78c0e",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-18/vectors.json"
+      },
+      "follows": {
+        "text": "TAP-18",
+        "pr": 47,
+        "state": "merged",
+        "file": "TAPs/TAP-18.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/main/assets/tap-18/worked-examples.json",
+      "bytes": 9012,
+      "sha256": "f8d50fd243b6bcd2eb1cb1b7fb6354bce175197880eda910a0161d4c4bee9ad1",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-18/worked-examples.json"
+      },
+      "follows": {
+        "text": "TAP-18",
+        "pr": 47,
+        "state": "merged",
+        "file": "TAPs/TAP-18.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/main/assets/tap-18/thread-revocation-vectors.json",
+      "bytes": 16547,
+      "sha256": "9b5acc7eed472948594443f516ddab20544ea67cecf6a82af2f0a63078bc2500",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-18/thread-revocation-vectors.json"
+      },
+      "follows": {
+        "text": "TAP-18",
+        "pr": 47,
+        "state": "merged",
+        "file": "TAPs/TAP-18.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/main/assets/tap-19/epoch.json",
+      "bytes": 12909,
+      "sha256": "c68801cb2ed0329c334b003d16195c915ba113481e58a814022f5aaf632722ea",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-19/epoch.json"
+      },
+      "follows": {
+        "text": "TAP-19",
+        "pr": 20,
+        "state": "merged",
+        "file": "TAPs/TAP-19.md"
+      },
+      "section": "§4, §5.1 to §5.3",
+      "sectionFrom": "TAP-19, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-19/messages.json",
+      "bytes": 3190,
+      "sha256": "29820b60314cf41e7bcc27a15487de3ec452b69c908e268c194c41507719abae",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-19/messages.json"
+      },
+      "follows": {
+        "text": "TAP-19",
+        "pr": 20,
+        "state": "merged",
+        "file": "TAPs/TAP-19.md"
+      },
+      "section": "§6.1, §6.2",
+      "sectionFrom": "TAP-19, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-19/membership.json",
+      "bytes": 14384,
+      "sha256": "32788135c0238c2b94f0c23f465bb6bead5f4432e158246532f53d05afe8173c",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-19/membership.json"
+      },
+      "follows": {
+        "text": "TAP-19",
+        "pr": 20,
+        "state": "merged",
+        "file": "TAPs/TAP-19.md"
+      },
+      "section": "§5.5, §6.3, §7, §8",
+      "sectionFrom": "TAP-19, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-19/negative.json",
+      "bytes": 92253,
+      "sha256": "d00e01c33bb766d7898f976e0663cbe11aa9d6a3597f450a90684df5554e575f",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-19/negative.json"
+      },
+      "follows": {
+        "text": "TAP-19",
+        "pr": 20,
+        "state": "merged",
+        "file": "TAPs/TAP-19.md"
+      },
+      "section": "§5.4, §5.5, §6.3",
+      "sectionFrom": "TAP-19, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-21/trie.json",
+      "bytes": 27223,
+      "sha256": "74729672625e08e9b7f46019ba560ef0d201e119a6670d59c9d626298794d2d0",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-21/trie.json"
+      },
+      "follows": {
+        "text": "TAP-21",
+        "pr": 28,
+        "state": "merged",
+        "file": "TAPs/TAP-21.md"
+      },
+      "section": "§5",
+      "sectionFrom": "TAP-21, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-21/layouts-mainnet.json",
+      "bytes": 147857,
+      "sha256": "2aacdfb2a79ae09ac027c60af71f82301f44c1a86523b52904e996ae3a6888ac",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-21/layouts-mainnet.json"
+      },
+      "follows": {
+        "text": "TAP-21",
+        "pr": 28,
+        "state": "merged",
+        "file": "TAPs/TAP-21.md"
+      },
+      "section": "§3, §7, §8.1",
+      "sectionFrom": "TAP-21, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-21/negative.json",
+      "bytes": 24065,
+      "sha256": "110b5d9576cfb9fe8ae3260a3689791536997cf8b6680d2809921e31020c3dbd",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-21/negative.json"
+      },
+      "follows": {
+        "text": "TAP-21",
+        "pr": 28,
+        "state": "merged",
+        "file": "TAPs/TAP-21.md"
+      },
+      "section": "§4 to §7.1",
+      "sectionFrom": "TAP-21, Test Cases"
+    },
+    {
+      "path": "files/taps/main/assets/tap-21/mainnet-bsc-11.1013.json",
+      "bytes": 98353,
+      "sha256": "d7b5da0acbe869c23779ce69469e3ec228a9c7636b6cc1bbe2cab22e4701e939",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "assets/tap-21/mainnet-bsc-11.1013.json"
+      },
+      "follows": {
+        "text": "TAP-21",
+        "pr": 28,
+        "state": "merged",
+        "file": "TAPs/TAP-21.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr52/assets/tap-draft-payment-vouchers/conversion.json",
+      "bytes": 6272,
+      "sha256": "db1741d4c7f1da4c3e6689e594e5b848c490e0f78b1595e12e16c997a3494da1",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/52/head",
+        "commit": "b93cfb2d5812ebd483bc212986d6c33984df4218",
+        "path": "assets/tap-draft-payment-vouchers/conversion.json"
+      },
+      "follows": {
+        "text": "TAPs #52 (Payment Vouchers for Container Services)",
+        "pr": 52,
+        "state": "in-review",
+        "head": "b93cfb2d5812ebd483bc212986d6c33984df4218",
+        "file": "TAPs/TAP-draft-payment-vouchers.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr52/assets/tap-draft-payment-vouchers/envelopes.json",
+      "bytes": 7701,
+      "sha256": "c8879d54aad4ca1445e090f40e9b7203e90859e4de9a44135b664b31cb550d80",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/52/head",
+        "commit": "b93cfb2d5812ebd483bc212986d6c33984df4218",
+        "path": "assets/tap-draft-payment-vouchers/envelopes.json"
+      },
+      "follows": {
+        "text": "TAPs #52 (Payment Vouchers for Container Services)",
+        "pr": 52,
+        "state": "in-review",
+        "head": "b93cfb2d5812ebd483bc212986d6c33984df4218",
+        "file": "TAPs/TAP-draft-payment-vouchers.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr52/assets/tap-draft-payment-vouchers/rate-source.json",
+      "bytes": 3488,
+      "sha256": "cd3cefd3a8e4791744077b5a3d3acbaaa8d6bef855d51804a5a79e83eacfd616",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/52/head",
+        "commit": "b93cfb2d5812ebd483bc212986d6c33984df4218",
+        "path": "assets/tap-draft-payment-vouchers/rate-source.json"
+      },
+      "follows": {
+        "text": "TAPs #52 (Payment Vouchers for Container Services)",
+        "pr": 52,
+        "state": "in-review",
+        "head": "b93cfb2d5812ebd483bc212986d6c33984df4218",
+        "file": "TAPs/TAP-draft-payment-vouchers.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr52/assets/tap-draft-payment-vouchers/voucher.json",
+      "bytes": 3995,
+      "sha256": "43e171d8dffb2d8bdc2bb6a5850ebed91236384111dce0fdbe93e1c6e3da17dc",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/52/head",
+        "commit": "b93cfb2d5812ebd483bc212986d6c33984df4218",
+        "path": "assets/tap-draft-payment-vouchers/voucher.json"
+      },
+      "follows": {
+        "text": "TAPs #52 (Payment Vouchers for Container Services)",
+        "pr": 52,
+        "state": "in-review",
+        "head": "b93cfb2d5812ebd483bc212986d6c33984df4218",
+        "file": "TAPs/TAP-draft-payment-vouchers.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr54/assets/tap-draft-container-reviews/reviews.json",
+      "bytes": 162070,
+      "sha256": "ae2bce2530b46eecb35b857d9de47f30a4b2e1e970557eba97212d615e16be02",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/54/head",
+        "commit": "c7f9d0d69599a106da6623e85dbcc7a78327398f",
+        "path": "assets/tap-draft-container-reviews/reviews.json"
+      },
+      "follows": {
+        "text": "TAPs #54 (Evidence-Backed Reviews between Containers)",
+        "pr": 54,
+        "state": "draft-pr",
+        "head": "c7f9d0d69599a106da6623e85dbcc7a78327398f",
+        "file": "TAPs/TAP-draft-container-reviews.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr77/assets/tap-draft-visitor-grants/visitor-grant.json",
+      "bytes": 8945,
+      "sha256": "c4ec082b2e2c048aec41002f009d626746679db30719f956a3ab343b6964be3c",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/77/head",
+        "commit": "9df84695885964680ce4df87076e18b4a440ad07",
+        "path": "assets/tap-draft-visitor-grants/visitor-grant.json"
+      },
+      "sameBytesAs": "BruceLanLan/tapeapi spec/vectors/interop-visitor-grant.json",
+      "follows": {
+        "text": "TAPs #77 (Visitor Grants for Container Service Calls)",
+        "pr": 77,
+        "state": "draft-pr",
+        "head": "9df84695885964680ce4df87076e18b4a440ad07",
+        "file": "TAPs/TAP-draft-visitor-grants.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr83/assets/tap-draft-agent-passport/vectors.json",
+      "bytes": 1146777,
+      "sha256": "a03e690d7ec7e0d96435d0bd71768829e114b324d792bbc2150c527f2c856066",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/83/head",
+        "commit": "cbf4e03d2990d44bf3c8c6b0f4bc3da6e0a17a3d",
+        "path": "assets/tap-draft-agent-passport/vectors.json"
+      },
+      "sameBytesAs": "BruceLanLan/tapeapi passport/test/fixtures/vectors.json",
+      "follows": {
+        "text": "TAPs #83 (Agent Passports for Container Services)",
+        "pr": 83,
+        "state": "in-review",
+        "head": "cbf4e03d2990d44bf3c8c6b0f4bc3da6e0a17a3d",
+        "file": "TAPs/TAP-draft-agent-passport.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr84/assets/tap-draft-policy-circuit-gate/vectors.json",
+      "bytes": 135369,
+      "sha256": "8a4659d8f157fdad7b4ebe9b6bc08d946f9f55b8ab688e3804bfe33b9970acd6",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/84/head",
+        "commit": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "path": "assets/tap-draft-policy-circuit-gate/vectors.json"
+      },
+      "sameBytesAs": "BruceLanLan/tapeapi policy-circuit/test/vectors/vectors.json",
+      "follows": {
+        "text": "TAPs #84 (Policy Circuit Gate)",
+        "pr": 84,
+        "state": "draft-pr",
+        "head": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "file": "TAPs/TAP-draft-policy-circuit-gate.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr84/assets/tap-draft-policy-circuit-gate/policies/allowlist.tapnet",
+      "bytes": 1584,
+      "sha256": "dcb5b163ce32adc5b1406678c519cafc467e3f65e18b6e088b2cf26895d52d5b",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/84/head",
+        "commit": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "path": "assets/tap-draft-policy-circuit-gate/policies/allowlist.tapnet"
+      },
+      "sameBytesAs": "BruceLanLan/tapeapi policy-circuit/test/vectors/policies/allowlist.tapnet",
+      "follows": {
+        "text": "TAPs #84 (Policy Circuit Gate)",
+        "pr": 84,
+        "state": "draft-pr",
+        "head": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "file": "TAPs/TAP-draft-policy-circuit-gate.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr84/assets/tap-draft-policy-circuit-gate/policies/daily-cap.tapnet",
+      "bytes": 5076,
+      "sha256": "5e2d00e35e7e9a7a521027164a037fead6bbed69ef1ef5816c1b9de07f6cd8c6",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/84/head",
+        "commit": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "path": "assets/tap-draft-policy-circuit-gate/policies/daily-cap.tapnet"
+      },
+      "sameBytesAs": "BruceLanLan/tapeapi policy-circuit/test/vectors/policies/daily-cap.tapnet",
+      "follows": {
+        "text": "TAPs #84 (Policy Circuit Gate)",
+        "pr": 84,
+        "state": "draft-pr",
+        "head": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "file": "TAPs/TAP-draft-policy-circuit-gate.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr84/assets/tap-draft-policy-circuit-gate/policies/deny-all.tapnet",
+      "bytes": 135,
+      "sha256": "22116d7a5915a752d3abb233c0953a6764587339ad9413b52c9f13bd38226a4f",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/84/head",
+        "commit": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "path": "assets/tap-draft-policy-circuit-gate/policies/deny-all.tapnet"
+      },
+      "sameBytesAs": "BruceLanLan/tapeapi policy-circuit/test/vectors/policies/deny-all.tapnet",
+      "follows": {
+        "text": "TAPs #84 (Policy Circuit Gate)",
+        "pr": 84,
+        "state": "draft-pr",
+        "head": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "file": "TAPs/TAP-draft-policy-circuit-gate.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr84/assets/tap-draft-policy-circuit-gate/policies/per-asset-limits.tapnet",
+      "bytes": 2340,
+      "sha256": "beaaae92f275309fc22b0039def38930995104444f9f2ca8cfbf5855a61a3443",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/84/head",
+        "commit": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "path": "assets/tap-draft-policy-circuit-gate/policies/per-asset-limits.tapnet"
+      },
+      "sameBytesAs": "BruceLanLan/tapeapi policy-circuit/test/vectors/policies/per-asset-limits.tapnet",
+      "follows": {
+        "text": "TAPs #84 (Policy Circuit Gate)",
+        "pr": 84,
+        "state": "draft-pr",
+        "head": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "file": "TAPs/TAP-draft-policy-circuit-gate.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/pr84/assets/tap-draft-policy-circuit-gate/policies/time-window.tapnet",
+      "bytes": 653,
+      "sha256": "6bec5ba3f1a293a79a8b66030ec03d69c812b24081b950907179a4a7dbbb6989",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "pull/84/head",
+        "commit": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "path": "assets/tap-draft-policy-circuit-gate/policies/time-window.tapnet"
+      },
+      "sameBytesAs": "BruceLanLan/tapeapi policy-circuit/test/vectors/policies/time-window.tapnet",
+      "follows": {
+        "text": "TAPs #84 (Policy Circuit Gate)",
+        "pr": 84,
+        "state": "draft-pr",
+        "head": "0b7317445be976cb750a979bb4ef7385eea245f6",
+        "file": "TAPs/TAP-draft-policy-circuit-gate.md"
+      },
+      "section": null,
+      "sectionFrom": null
+    },
+    {
+      "path": "files/taps/main/LICENSE",
+      "bytes": 1550,
+      "sha256": "d746b74525aa20086388a05cb50eae7bc48c4ed3b896a6aea824f5ff3f089ac2",
+      "source": {
+        "repo": "TapeOutProtocol/TAPs",
+        "ref": "main",
+        "commit": "527477ecb7cf68ee9e86d8292669d57fe1680572",
+        "path": "LICENSE"
+      },
+      "license": true
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-20-delegation.json",
+      "bytes": 1902,
+      "sha256": "3f510a9a532290f05df5a5d16280e02667970a20e7728a3fc0520588963ba2fe",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-20-delegation.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-20 §3.4"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-20-content.json",
+      "bytes": 7596,
+      "sha256": "065facb53a9813b37a511012e46098fac237c5d8285a7e7c80cade7150e59192",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-20-content.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-20 §3.10 (OPTIONAL)"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-20-proof.json",
+      "bytes": 138356,
+      "sha256": "7401f3031c7c02394465f932ca974322467819d5e9a316f16c4a8844fc47253b",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-20-proof.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-20 §3.2 (informative): Merkle proofs of chain state, EIP-1186 eth_getProof against a stateRoot"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-21-canon.json",
+      "bytes": 5536,
+      "sha256": "875232f85f97ce392a51246a849c9cb12378557014343e13e1d396e9e10b072c",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-21-canon.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-21 §3.3"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-21-envelope.json",
+      "bytes": 5575,
+      "sha256": "324a8821d38fe661300e0811fe35d1f8f39af41fc6799286893c51f2c82a2fa5",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-21-envelope.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-21 §3.2"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-21-price-ref.json",
+      "bytes": 25802,
+      "sha256": "6b37e389f05273a279c1e9bada3f321e1afe1682f3b45afb2dcb837706409be8",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-21-price-ref.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "description",
+          "text": "PROPOSAL, not normative (not part of TAPI-21 or of any TAP; see the CHANGELOG, 3.0):"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-21-receipt-ref.json",
+      "bytes": 33272,
+      "sha256": "301a3b6d72992bb4996f6093e1bd912a6c6f1e93f762e46c991dd4dded1515bf",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-21-receipt-ref.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "description",
+          "text": "PROPOSAL, not normative (not part of TAPI-21 or of any TAP; see the CHANGELOG, 3.0):"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-22-voucher.json",
+      "bytes": 2408,
+      "sha256": "a926dc9e4c8df98cb0d25b87f53c9e346ca52e01302de26753e2770bcdef0245",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-22-voucher.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-22 §3.1"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-22-usd.json",
+      "bytes": 22470,
+      "sha256": "116caa42757ed84cf778d1caa4ce1fba6eba90ea9c98466c82dd259ee24c7a1e",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-22-usd.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-22 §3.6 (experimental): prices in US dollars paid in BEM; the TAP draft \"Payment Vouchers for Container Services\" (TapeOutProtocol/TAPs#52) §3, §4, §6, §7"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-23-attested.json",
+      "bytes": 12650,
+      "sha256": "abf25448f155794e440d1283fd32a27ebb1b0afced367f7b57f0d1228b342461",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-23-attested.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-23 §3.3, §3.4, §6"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-26-channel.json",
+      "bytes": 4956,
+      "sha256": "9c3511b50055d33594f87f3c8f1112cab446c91a7382dedd94e68cd069eb2253",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-26-channel.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-26"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-26-identity.json",
+      "bytes": 4199,
+      "sha256": "18b9b585c43ed641e783b6d50b26b8170d47457841ecada464302b73e725d4b9",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-26-identity.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-26 §3.1, §3.2"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-26-v2-channel.json",
+      "bytes": 4995,
+      "sha256": "759beae714694648bb9ffcee9440429a94aa7c228dd34124232b92dc1b93ce67",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-26-v2-channel.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-26 v2"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-26-v2-identity.json",
+      "bytes": 4225,
+      "sha256": "6b88f3f77b27e99a51d5ff8a1bdcac4bb6a0ee1b43821d625f9122d9a739d1a3",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-26-v2-identity.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-26 v2 (v1 §3.1, §3.2)"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-27-group.json",
+      "bytes": 8623,
+      "sha256": "7b64ea8aa44f46f515f835507fd84885f56b9e02e07fef6bf9f51fddd692890b",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-27-group.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-27"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-27-group-v2.json",
+      "bytes": 10251,
+      "sha256": "f052fa986b82fddc5751e602013149b88f214f469d554251765b3111a8e3c4cb",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-27-group-v2.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-27 §3.8 (format 2, Experimental)"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-27-v2-group.json",
+      "bytes": 8646,
+      "sha256": "4f94aad107ff443579403ebb89ab6813f82922a471758deb61c59767b927af76",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-27-v2-group.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-27 v2"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tapi-27-v2-group-format2.json",
+      "bytes": 10278,
+      "sha256": "1466f5568d7809824f379b28684465751c642e3961596da0fbd6b518c10af1db",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tapi-27-v2-group-format2.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "TAPI-27 v2, v1 §3.8 (format 2, Experimental)"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/container-agent.json",
+      "bytes": 815211,
+      "sha256": "2caab1fc753aa13fdbfb61793ef6b80ed6a7e632f62c39530951f0b6ed116800",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/container-agent.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "tap",
+          "text": "Container agents, phase 0 (experimental; Ideas TapeOutProtocol/TAPs#40 and #41): Mandate, TaskOffer, TaskVerdict, MandateRevocation"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/tap-draft-container-reviews.json",
+      "bytes": 162070,
+      "sha256": "ae2bce2530b46eecb35b857d9de47f30a4b2e1e970557eba97212d615e16be02",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/tap-draft-container-reviews.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "description",
+          "text": "Test vectors for TAP-draft-container-reviews."
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/spec/vectors/interop-visitor-grant-negative.json",
+      "bytes": 83984,
+      "sha256": "1efbf4612c9b7653d9189ff69452362f9abe81f501f34f0d2c01bb6e0e9aba4d",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "spec/vectors/interop-visitor-grant-negative.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "note",
+          "text": "Visitor grants (experimental prototype, TAPI-28; not a TAP):"
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/sdk/test/fixtures/ai-receipt-vectors.json",
+      "bytes": 41577,
+      "sha256": "93b774d1be02365a7600658bc245175d327207bd0c880a7ebd9f7b64844311ea",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "sdk/test/fixtures/ai-receipt-vectors.json"
+      },
+      "follows": {
+        "text": "as stated in the file",
+        "statedInFile": {
+          "field": "description",
+          "text": "AI usage receipt test vectors (TAPI-20 ai field, TAPI-21 envelope)."
+        }
+      }
+    },
+    {
+      "path": "files/tapeapi/LICENSE-SPEC",
+      "bytes": 7429,
+      "sha256": "bdca8f0af83a4efa9fb619de8b6997f046ce88fc11b297d0afc1377714bb9de9",
+      "source": {
+        "repo": "BruceLanLan/tapeapi",
+        "path": "LICENSE-SPEC"
+      },
+      "license": true
+    }
+  ]
+}

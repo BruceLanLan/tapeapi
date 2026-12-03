@@ -532,3 +532,4 @@ test('wording: no output and no source line says fraud or cheating (只写“与
   for (const text of seen) assert.doesNotMatch(text, FORBIDDEN)
   for (const p of ['../src/receipts-cli.js', '../src/reconcile-cli.js']) assert.doesNotMatch(readFileSync(new URL(p, import.meta.url), 'utf8'), FORBIDDEN, p)
 })
+// test-tier: integration (server, child process)

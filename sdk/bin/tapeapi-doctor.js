@@ -6,13 +6,19 @@
 // --key-env names the operator's own. Its own command, not a mode of tapeapi-verify, whose exit 0 means "stopped".
 // tapeapi-doctor（实验性）：服务方对自己 AI 服务的逐项检查，失败时用中英双语给出缺什么、去哪改、下一条命令；退出码供 CI 使用。只读。
 //
-//   npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi-doctor 42.1013.tape
+//   npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi-doctor 42.1013.tape
 //   node sdk/bin/tapeapi-doctor.js --offline http://127.0.0.1:8080      (from a checkout / 从检出运行)
-import { readFileSync, realpathSync, existsSync } from 'node:fs'
-import { dirname, join, relative, isAbsolute } from 'node:path'
+import { readFileSync, realpathSync, existsSync, readdirSync, lstatSync } from 'node:fs'
+import { dirname, join, relative, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createTapeAPI, rpcUrlsFor, operatorOf, CHAINS, chainByKey } from '../src/index.js'
+import { createTapeAPI, rpcUrlsFor, operatorOf, CHAINS, chainByKey, usdPricing } from '../src/index.js'
+// 3.3: the commands pass the SDK's own usdPricing explicitly (then to keep a usd-pricing notice off their users'
+// terminals; since the 3.3 core quote checks (usd-quote.js) createTapeAPI writes no such notice either way, and passing it gives the same results)
+// 3.3：命令显式传入 SDK 的 usdPricing（当时为了不让命令使用者看到 usd-pricing 提示；3.3 的核心报价核验（usd-quote.js）起，createTapeAPI 两种写法都不发这条
+// 提示，传入与否结果相同）
+const PAYMENT = { usdPricing }
 import { diagnose, formatReport, redactSecret, doctorCommands } from '../src/doctor.js'
+import { scanUpgrade4, formatUpgrade4 } from '../src/upgrade-4-check.js'
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const DEFAULT_RPC = rpcUrlsFor(56)
@@ -83,6 +89,14 @@ say (the default of createTapeAPI()), so an unpaid name FAILS: a 2.0 client answ
                        is a skip, not a failure)
                        实验性：在清单格式之后多查一项 Agent 护照（按未合并的 TAPs #83 草案；需要 @tapeapi/passport；
                        不属于 14 项；没有发布护照记为跳过，不算失败）
+  --upgrade-4.0 [dir]  3.3: instead of the checks above, a read-only scan of the source of a project (default: the
+                       current directory) for what 4.0 changes: engines.node, below 4.0's Node floor (24, decided
+                       2026-11-17). 4.0 removes no export: payment names, the tapeapi-* commands, conform: false and
+                       labels: 'v1' stay and are not findings. Each finding names its section of the 4.0 upgrade
+                       guide. No network; no file is changed. Exit 0 nothing found, 1 findings
+                       3.3：不做上面的检查，改为只读扫描项目源码（默认当前目录），找 4.0 会变的东西：查低于 4.0 Node 下限（24，
+                       11-17 已定）的 engines.node。4.0 不删任何导出：付款名字、tapeapi-* 命令、conform: false、labels: 'v1'
+                       都留着，不算发现。每条指向 4.0 升级指南的对应小节。不联网，不改任何文件。退出码 0 没有发现，1 有发现
   --version, --help
 
 No service yet? Run the local trial first (no key, no circuit, no cost):
@@ -115,6 +129,8 @@ function parseArgs(argv) {
       case '--json': o.json = true; break
       case '--passport': o.passport = true; break
       case '--strict': o.strict = true; break
+      // 3.3: the 4.0 check of a project's source (upgrade-4-check.js) / 3.3：项目源码的 4.0 体检
+      case '--upgrade-4.0': o.upgrade4 = true; break
       // 2.0: the 1.x resolution (conform: false, deprecated) / 2.0：1.x 的解析（conform: false，已弃用）
       case '--no-conform': o.noConform = true; break
       case '--key-env': o.keyEnv = value(); if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(o.keyEnv)) throw usage('--key-env takes the NAME of an environment variable, not the key itself', '--key-env 接收环境变量的名字，而不是密钥本身'); break
@@ -130,6 +146,12 @@ function parseArgs(argv) {
         if (o.target) throw usage('give one target only', '只能给一个检查对象')
         o.target = a
     }
+  }
+  if (o.upgrade4) {
+    // only the report options go with it: the scan reads files, never the chain or the network / 只能配报告选项：扫描只读文件
+    const net = ['offline', 'allowHttp', 'keyEnv', 'model', 'origin', 'rpc', 'escrows', 'passport', 'noConform'].filter((k) => o[k] && (!Array.isArray(o[k]) || o[k].length))
+    if (net.length || Object.keys(o.chainRpc).length || o.timeout !== 15) throw usage('--upgrade-4.0 reads files only: it takes a directory, --json, --lang and --strict', '--upgrade-4.0 只读文件：只接受一个目录、--json、--lang 与 --strict')
+    return o
   }
   if (o.target && /^http:\/\//i.test(o.target)) {
     let h = ''
@@ -147,6 +169,7 @@ async function main() {
   try { opts = parseArgs(process.argv.slice(2)) } catch (e) { process.stderr.write(`tapeapi-doctor: ${e.message}\ntapeapi-doctor: ${e.zh ?? e.message}\n\n${USAGE}`); process.exit(2) }
   if (opts.help) { process.stdout.write(USAGE); return }
   if (opts.version) { process.stdout.write(`${VERSION}\n`); return }
+  if (opts.upgrade4) return upgrade4(opts)
   if (!opts.target) { process.stderr.write(`tapeapi-doctor: no target: give your TapeOut name, your container address or your sidecar's URL\ntapeapi-doctor: 没有检查对象：请给出你的 TapeOut 名字、容器地址或旁路地址\n\n${USAGE}`); process.exit(2) }
   let key = null
   if (opts.keyEnv) {
@@ -164,7 +187,7 @@ async function main() {
   // 地址模式读取旁路自己的清单（dev 来源的解析，仍在链上核对持有人）。
   // 2.0: a name or a container is checked with the default resolution (TAP-10 / TAP-11), or the 1.x one with --no-conform
   // (URL mode reads with dev: true, the 1.x resolution, either way) / 2.0：名字或容器按默认解析检查，--no-conform 时按 1.x
-  const api = urlMode && opts.offline ? null : createTapeAPI({ rpcUrls, quorum: 2, chains, ...(urlMode ? { dev: true } : {}), ...(opts.noConform && !urlMode ? { conform: false } : {}) })
+  const api = urlMode && opts.offline ? null : createTapeAPI({ rpcUrls, quorum: 2, chains, payment: PAYMENT, ...(urlMode ? { dev: true } : {}), ...(opts.noConform && !urlMode ? { conform: false } : {}) })
   let report
   try {
     report = await diagnose(opts.target, { api, offline: opts.offline, key, ...(opts.allowHttp ? { allowHttp: true } : {}), model: opts.model ?? undefined, origin: opts.origin ?? undefined, timeoutMs: opts.timeout * 1000, commands: CMDS, ...(opts.escrows ? { escrows: opts.escrows } : {}), ...(opts.passport ? { passport: await passportOption(api) } : {}) })
@@ -180,6 +203,51 @@ async function main() {
   } else {
     process.stdout.write(redactSecret(formatReport(report, { lang: opts.lang, version: VERSION }), key) + '\n')
     if (opts.strict && report.exitCode === 0 && exit === 1) process.stdout.write(`${opts.lang === 'zh' ? '--strict：警告按失败计' : opts.lang === 'en' ? '--strict: warnings count as failures' : '--strict: warnings count as failures / 警告按失败计'}\n`)
+  }
+  process.exit(exit)
+}
+
+// 3.3: the 4.0 check (`--upgrade-4.0 [dir]`). Reads the project's files, never writes one, sends nothing. Skips
+// node_modules and the dot-directories but .github; does not follow symbolic links; reads at most MAX_FILES files of at
+// most MAX_BYTES each and says how many it skipped. --strict changes nothing here (a finding already exits 1).
+// 3.3：4.0 体检。只读项目文件，不写、不外发。跳过 node_modules 和除 .github 外的点目录；不跟随符号链接；最多读 MAX_FILES 个、
+// 每个最多 MAX_BYTES 字节，并说明跳过了多少。
+const MAX_FILES = 20000, MAX_BYTES = 1 << 20
+const SCANNED = /\.(?:[cm]?[jt]s|[jt]sx|sh|bash|ya?ml|toml|mk)$|(?:^|\/)(?:package\.json|Makefile|Dockerfile|Procfile|justfile)$/i
+export function readProject(root) {
+  const files = [], skipped = { large: 0, over: 0 }
+  const walk = (dir) => {
+    let names
+    try { names = readdirSync(dir).sort() } catch { return }
+    for (const n of names) {
+      const p = join(dir, n)
+      let st
+      try { st = lstatSync(p) } catch { continue }
+      if (st.isSymbolicLink()) continue
+      if (st.isDirectory()) { if (n !== 'node_modules' && (!n.startsWith('.') || n === '.github')) walk(p); continue }
+      const rel = relative(root, p).split('\\').join('/')
+      if (!st.isFile() || !SCANNED.test(rel)) continue
+      if (st.size > MAX_BYTES) { skipped.large++; continue }
+      if (files.length >= MAX_FILES) { skipped.over++; continue }
+      try { files.push({ path: rel, text: readFileSync(p, 'utf8') }) } catch { /* unreadable: left out / 读不了就跳过 */ }
+    }
+  }
+  walk(root)
+  return { files, skipped }
+}
+function upgrade4(opts) {
+  const root = resolve(opts.target ?? '.')
+  let st = null
+  try { st = lstatSync(root) } catch { /* below / 见下 */ }
+  if (!st?.isDirectory()) { process.stderr.write(`tapeapi-doctor: ${opts.target ?? '.'} is not a directory\ntapeapi-doctor: ${opts.target ?? '.'} 不是目录\n`); process.exit(2) }
+  const { files, skipped } = readProject(root)
+  const findings = scanUpgrade4(files)
+  const exit = findings.length ? 1 : 0
+  if (opts.json) {
+    process.stdout.write(JSON.stringify({ tool: 'tapeapi-doctor', check: 'upgrade-4.0', version: VERSION, root: opts.target ?? '.', files: files.length, skipped, ok: exit === 0, exitCode: exit, findings }, null, 2) + '\n')
+  } else {
+    process.stdout.write(formatUpgrade4(findings, { lang: opts.lang, root: opts.target ?? '.' }) + '\n')
+    if (skipped.large || skipped.over) process.stdout.write(`skipped ${skipped.large} file(s) over 1 MiB and ${skipped.over} over ${MAX_FILES} files / 跳过 ${skipped.large} 个超过 1 MiB 的文件、${skipped.over} 个超出 ${MAX_FILES} 个上限的文件\n`)
   }
   process.exit(exit)
 }

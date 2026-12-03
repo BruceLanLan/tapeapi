@@ -23,8 +23,9 @@ if (printOnly) {
   process.exit(0)
 }
 
-// 1.x behaviour; 2.0 default is conform: 'tap10'
-const api = createTapeAPI({ dev: true, conform: false })
+// dev: true is the 1.x resolution already (D-1, not deprecated); 3.3 drops the deprecated conform: false that said it again
+// dev: true 本身就是 1.x 的解析（D-1，未弃用）；3.3 去掉重复表达它的已弃用 conform: false
+const api = createTapeAPI({ dev: true })
 const svc = await api.resolve({ dev: base })
 console.log(`provider ${svc.manifest.name}   container ${svc.container}   signer ${svc.manifest.signer}`)
 console.log(`player   ${player}${process.env.PLAYER_KEY ? '' : '   (ephemeral key; set PLAYER_KEY to reuse an identity)'}`)

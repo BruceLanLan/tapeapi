@@ -41,13 +41,30 @@ export const sumsFile = (rows) => rows.map((r) => `${r.sha256}  ${r.name}\n`).jo
 
 // The block to paste under the release notes, English first (the README is English-first; the Chinese is its twin).
 // 粘贴到发布说明里的段落：英文在前（README 英文为先），中文与之对应。
-export function notesBlock(rows) {
-  return [
-    '### Verify the download / 校验下载',
+// `{ attest: true }` is the wording for a release built by .github/workflows/release.yml without npm (4.0.0 on, Bruce
+// 2026-12-03): the files are installed from the Release (not on npm) and each one has a build provenance attestation.
+// `{ npm: true }` is the wording for a workflow release whose same files also go to npm (kept for a later npm release).
+// With neither, the wording for a release packed by hand (not on npm, no attestation).
+// `{ attest: true }` 用于 release.yml 构建、不发 npm 的发布（4.0.0 起，Bruce 2026-12-03 定）：从 Release 安装（不在 npm 上），每个文件都有
+// 构建来源证明。`{ npm: true }` 用于同样的文件也发到 npm 的工作流发布（留给以后发 npm 时用）。两者都不带时是手工打包发布的说法。
+export function notesBlock(rows, { npm = false, attest = false } = {}) {
+  const lead = attest && !npm ? [
+    'The packages are installed from these release files (they are not on npm), so check them first: put `SHA256SUMS` and the `.tgz` files in one folder and run `shasum -a 256 -c SHA256SUMS` (on Linux, `sha256sum -c SHA256SUMS`). Every line must end in `OK`. Each `.tgz` also has a build provenance attestation: `gh attestation verify <file>.tgz --repo BruceLanLan/tapeapi`.',
     '',
+    '安装用的是这个 Release 里的文件（不在 npm 上），请先校验：把 `SHA256SUMS` 与 `.tgz` 文件放进同一个文件夹，运行 `shasum -a 256 -c SHA256SUMS`（Linux 用 `sha256sum -c SHA256SUMS`），每一行都必须以 `OK` 结尾。每个 `.tgz` 还有构建来源证明：`gh attestation verify <文件>.tgz --repo BruceLanLan/tapeapi`。',
+  ] : npm ? [
+    'These are the same files, byte for byte, that this release\'s workflow run published to npm. To check a download, put `SHA256SUMS` and the `.tgz` files in one folder and run `shasum -a 256 -c SHA256SUMS` (on Linux, `sha256sum -c SHA256SUMS`). Every line must end in `OK`. Each `.tgz` also has a build provenance attestation: `gh attestation verify <file>.tgz --repo BruceLanLan/tapeapi`.',
+    '',
+    '这里的文件与本次发布的工作流发到 npm 的文件逐字节相同。校验下载：把 `SHA256SUMS` 与 `.tgz` 文件放进同一个文件夹，运行 `shasum -a 256 -c SHA256SUMS`（Linux 用 `sha256sum -c SHA256SUMS`），每一行都必须以 `OK` 结尾。每个 `.tgz` 还有构建来源证明：`gh attestation verify <文件>.tgz --repo BruceLanLan/tapeapi`。',
+  ] : [
     'The packages are installed from these release files (they are not on npm), so check them first: put `SHA256SUMS` and the `.tgz` files in one folder and run `shasum -a 256 -c SHA256SUMS` (on Linux, `sha256sum -c SHA256SUMS`). Every line must end in `OK`.',
     '',
     '安装用的是这个 Release 里的文件（不在 npm 上），请先校验：把 `SHA256SUMS` 与 `.tgz` 文件放进同一个文件夹，运行 `shasum -a 256 -c SHA256SUMS`（Linux 用 `sha256sum -c SHA256SUMS`），每一行都必须以 `OK` 结尾。',
+  ]
+  return [
+    '### Verify the download / 校验下载',
+    '',
+    ...lead,
     '',
     '```',
     sumsFile(rows).trimEnd(),

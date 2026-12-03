@@ -6,24 +6,21 @@
 // 实验原型：x402 批量结算通道；合约非我们编写、未经我们审查。只收 EOA 付款方；不替任何人付 gas。
 import { keccak_256 } from '@noble/hashes/sha3'
 import { TapeAPIError } from './errors.js'
-import { encodeParams, decodeParams, hexToBytes, toHex, bytesToHex, concatBytes, utf8ToBytes, isAddress, eqAddr, checksumAddress, ZERO_ADDRESS, selector } from './abi.js'
-import { typedDigest, signDigest, recoverAddress, privateKeyToAddress } from './sig.js'
+import { encodeParams, hexToBytes, bytesToHex, concatBytes, utf8ToBytes, isAddress, eqAddr, checksumAddress, ZERO_ADDRESS, selector } from './abi.js'
+import { typedDigest, signDigest, privateKeyToAddress } from './sig.js'
+// 3.3: the names the SDK core reads live in pay-facts-x402.js (moved there verbatim); imported and re-exported here, the
+// same objects / 3.3：SDK 核心读取的名字在 pay-facts-x402.js（原样移去）；这里导入并转发，对象相同
+import { ENFORCEMENT_X402_BATCH, X402_SETTLEMENT, X402_MIN_WITHDRAW_DELAY_S, X402_MAX_WITHDRAW_DELAY_S, X402_DEFAULT_MAX_WITHDRAW_DELAY_S, X402_EOA_ONLY, x402ChannelConfig, x402ChannelId, x402VoucherDigest, x402ChannelState, x402Terms, x402VoucherSigner } from './pay-facts-x402.js'
+export { ENFORCEMENT_X402_BATCH, X402_SETTLEMENT, X402_MIN_WITHDRAW_DELAY_S, X402_MAX_WITHDRAW_DELAY_S, X402_DEFAULT_MAX_WITHDRAW_DELAY_S, X402_EOA_ONLY, x402ChannelConfig, x402ChannelId, x402VoucherDigest, x402ChannelState, x402Terms, x402VoucherSigner }
 
-export const ENFORCEMENT_X402_BATCH = 'x402-batch'
 // the canonical deployments of the scheme's EVM binding (the same addresses on every chain it lists) / 规范地址
-export const X402_SETTLEMENT = '0x4020074e9dF2ce1deE5A9C1b5c3f541D02a10003'
 export const X402_PERMIT2_COLLECTOR = '0x4020425FAf3B746C082C2f942b4E5159887B0005'
 export const PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3'
 export const X402_SPEC_COMMIT = 'c2a8924eb5dfe53806352d73c46a87d2a9e34038'
-export const X402_MIN_WITHDRAW_DELAY_S = 900          // the contract's MIN_WITHDRAW_DELAY
-export const X402_MAX_WITHDRAW_DELAY_S = 30 * 86400   // the contract's MAX_WITHDRAW_DELAY
-export const X402_DEFAULT_MAX_WITHDRAW_DELAY_S = 48 * 3600   // the client's cap by default (TAPI-22's cooldown)
 export const X402_DEFAULT_SESSION_S = 3600            // how long a payer signs by default
-export const X402_EOA_ONLY = 'x402-batch takes plain EOA payers only: a TapeOut container answers isValidSignature with 0x00000000 (BSC fork, block 129,111,153), so Permit2 refuses its deposit whatever payerAuthorizer is; an EOA with EIP-7702 code is refused too. Move the funds to a plain EOA first'
 
 // small checks shared below: every amount the contract stores is a uint128, every address must be non-zero
 // 下面共用的小检查：合约里的金额都是 uint128，地址不得为零
-const ZERO32 = '0x' + '00'.repeat(32)
 const HEX32 = /^0x[0-9a-fA-F]{64}$/
 const UINT_RE = /^(0|[1-9][0-9]{0,38})$/
 const U128 = (1n << 128n) - 1n
@@ -35,8 +32,6 @@ const addr = (v, name) => { if (!isAddress(v) || eqAddr(v, ZERO_ADDRESS)) bad(`$
 // ---- EIP-712, as x402BatchSettlement and Permit2 hash it ----
 // The type strings are copied from the contracts (spec commit c2a8924e); the tests pin every digest against `cast`
 // and against values read from the deployed contracts. / 类型串照抄合约；测试把每个摘要与 cast 及链上读数逐字节对照
-const CHANNEL_CONFIG_TYPEHASH = kh('ChannelConfig(address payer,address payerAuthorizer,address receiver,address receiverAuthorizer,address token,uint40 withdrawDelay,bytes32 salt)')
-const VOUCHER_TYPEHASH = kh('Voucher(bytes32 channelId,uint128 maxClaimableAmount)')
 const CLAIM_ENTRY_TYPEHASH = kh('ClaimEntry(bytes32 channelId,uint128 maxClaimableAmount,uint128 totalClaimed)')
 const CLAIM_BATCH_TYPEHASH = kh('ClaimBatch(ClaimEntry[] claims)ClaimEntry(bytes32 channelId,uint128 maxClaimableAmount,uint128 totalClaimed)')
 const P2_DOMAIN_TYPEHASH = kh('EIP712Domain(string name,uint256 chainId,address verifyingContract)')
@@ -47,25 +42,6 @@ const domainOf = (chainId, settlement) => ({ name: 'x402 Batch Settlement', vers
 const CFG_TYPES = ['address', 'address', 'address', 'address', 'address', 'uint40', 'bytes32']
 const cfgValues = (c) => [c.payer, c.payerAuthorizer, c.receiver, c.receiverAuthorizer, c.token, c.withdrawDelay, c.salt]
 
-// a channel's configuration, checked; payerAuthorizer is always a session key (0 would ask the payer's EIP-1271)
-export function x402ChannelConfig(c = {}) {
-  const d = c.withdrawDelay
-  if (!Number.isSafeInteger(d) || d < X402_MIN_WITHDRAW_DELAY_S || d > X402_MAX_WITHDRAW_DELAY_S) bad(`withdrawDelay must be whole seconds from ${X402_MIN_WITHDRAW_DELAY_S} to ${X402_MAX_WITHDRAW_DELAY_S}`, 'x402-withdraw-delay-out-of-range')
-  const salt = c.salt ?? ZERO32
-  if (typeof salt !== 'string' || !HEX32.test(salt)) bad('salt must be a bytes32')
-  return { payer: addr(c.payer, 'payer'), payerAuthorizer: addr(c.payerAuthorizer, 'payerAuthorizer (the session key)'), receiver: addr(c.receiver, 'receiver'), receiverAuthorizer: addr(c.receiverAuthorizer, 'receiverAuthorizer'), token: addr(c.token, 'token'), withdrawDelay: d, salt: salt.toLowerCase() }
-}
-// the channel id is the EIP-712 hash of its whole configuration: change any member (even the salt) and it is another
-// channel / 通道 id 是整个配置的 EIP-712 哈希：任何一项不同就是另一条通道
-export function x402ChannelId(chainId, settlement, config) {
-  const c = x402ChannelConfig(config)
-  return toHex(typedDigest(domainOf(chainId, settlement), keccak_256(encodeParams(['bytes32', ...CFG_TYPES], [CHANNEL_CONFIG_TYPEHASH, ...cfgValues(c)]))))
-}
-// what the session key (payerAuthorizer) signs: a cumulative ceiling for one channel, never a per-call amount
-// 会话钥匙签的是一条通道的累计上限，不是单次金额
-export function x402VoucherDigest(chainId, settlement, channelId, maxClaimableAmount) {
-  return typedDigest(domainOf(chainId, settlement), keccak_256(encodeParams(['bytes32', 'bytes32', 'uint128'], [VOUCHER_TYPEHASH, channelId, u128(maxClaimableAmount, 'maxClaimableAmount')])))
-}
 // what the receiverAuthorizer signs when someone else submits the provider's claim (claimWithSignature)
 // 由他人代交服务方的 claim 时，receiverAuthorizer 签的摘要
 export function x402ClaimBatchDigest(chainId, settlement, rows) {
@@ -113,15 +89,6 @@ export const x402Tx = Object.freeze({
   refund: (settlement, config, amount) => call(settlement, `refund(${CFG_SIG},uint128)`, encodeParams([CFG_T, 'uint128'], [cfgValues(x402ChannelConfig(config)), u128(amount, 'amount')])),
 })
 
-// `read(to, data)`: an eth_call returning hex. available = balance − totalClaimed − a pending withdrawal (never below 0)
-export async function x402ChannelState(read, settlement, channelId) {
-  const [c, p] = await Promise.all([read(settlement, selector('channels(bytes32)') + channelId.slice(2)), read(settlement, selector('pendingWithdrawals(bytes32)') + channelId.slice(2))])
-  const [balance, totalClaimed] = decodeParams(['uint128', 'uint128'], c)
-  const [amount, initiatedAt] = decodeParams(['uint128', 'uint40'], p)
-  const unclaimed = balance - totalClaimed
-  const pend = initiatedAt !== 0n ? amount : 0n
-  return { channelId, balance, totalClaimed, unclaimed, pending: { amount, initiatedAt: Number(initiatedAt) }, available: unclaimed > pend ? unclaimed - pend : 0n }
-}
 // before any transaction: the payer must be an account without code (see X402_EOA_ONLY for why)
 // 任何交易之前：付款方必须是无代码的账户（原因见 X402_EOA_ONLY）
 export function x402CheckPayer(payer, code) {
@@ -129,29 +96,9 @@ export function x402CheckPayer(payer, code) {
   return true
 }
 
-// a service's terms by the CLIENT's rules: its withdrawDelay above maxWithdrawDelayS (default 48 h) is refused
-export function x402Terms(t = {}, { container, maxWithdrawDelayS = X402_DEFAULT_MAX_WITHDRAW_DELAY_S } = {}) {
-  if (!Number.isSafeInteger(maxWithdrawDelayS) || maxWithdrawDelayS < X402_MIN_WITHDRAW_DELAY_S) bad(`maxWithdrawDelayS must be whole seconds, at least ${X402_MIN_WITHDRAW_DELAY_S}`)
-  const out = { settlement: addr(t.settlement ?? X402_SETTLEMENT, 'settlement'), receiver: addr(t.receiver, 'receiver'), receiverAuthorizer: addr(t.receiverAuthorizer, 'receiverAuthorizer'), token: addr(t.token, 'token'), withdrawDelay: t.withdrawDelay, salt: t.salt ?? ZERO32 }
-  if (container !== undefined && !eqAddr(out.receiver, container)) bad(`the terms pay ${out.receiver}, not the service's container ${container}`, 'x402-receiver-mismatch')
-  if (Number.isSafeInteger(out.withdrawDelay) && out.withdrawDelay > maxWithdrawDelayS) bad(`the service's withdrawDelay ${out.withdrawDelay} s is above this client's cap ${maxWithdrawDelayS} s (a withdrawal could take that long)`, 'x402-withdraw-delay-too-long')
-  x402ChannelConfig({ payer: out.receiver, payerAuthorizer: out.receiver, ...out })   // the delay's range and the salt
-  return out
-}
 // the terms configured for one provider, matched case-insensitively / 按地址（不分大小写）找某服务的条款
 const termsFor = (terms, provider) => (terms && typeof terms === 'object' ? Object.entries(terms).find(([p]) => eqAddr(p, provider))?.[1] : undefined)
 
-// the signer of a wire voucher { type: 'voucher', channelConfig, voucher: { channelId, maxClaimableAmount, signature } } if it
-// is the config's payerAuthorizer (low s, v 27/28) and the id the config's; else null
-export function x402VoucherSigner(chainId, settlement, w) {
-  try {
-    const cfg = x402ChannelConfig(w.channelConfig)
-    const id = x402ChannelId(chainId, settlement, cfg)
-    if (typeof w.voucher?.channelId !== 'string' || w.voucher.channelId.toLowerCase() !== id.toLowerCase()) return null
-    const who = recoverAddress(x402VoucherDigest(chainId, settlement, id, w.voucher.maxClaimableAmount), w.voucher.signature, { strictV: true })
-    return eqAddr(who, cfg.payerAuthorizer) ? who : null
-  } catch { return null }
-}
 
 // the client's payer, of api.payer's shape (the limiter wraps it); it signs nothing after sessionExpiry (default now +
 // 1 h): the contract has no expiry, this is the only one / 客户端付款器；会话到期后不再签名（合约没有到期）

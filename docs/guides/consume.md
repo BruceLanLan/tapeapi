@@ -1,13 +1,13 @@
 # Call a service
 
 This guide shows how an application finds a TapeAPI service, calls it and knows the answer is genuine. It uses
-`@tapeapi/sdk`, which works in Node 22+, browsers, DeWEB sites and Cloudflare Workers.
+`@tapeapi/sdk`, which works in Node 24+, browsers, DeWEB sites and Cloudflare Workers.
 
 ## 1. Try it
 
 ### Set up once
 
-The packages are not on npm yet, so you work inside a clone of the repository (Node.js 22 or later):
+The packages are not on npm yet, so you work inside a clone of the repository (Node.js 24 or later):
 
 ```bash
 git clone https://github.com/BruceLanLan/tapeapi.git && cd tapeapi && npm install
@@ -16,7 +16,7 @@ git clone https://github.com/BruceLanLan/tapeapi.git && cd tapeapi && npm instal
 Or install just the SDK into your own project from the GitHub release (not the npm registry):
 
 ```bash
-npm install https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz
+npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz
 ```
 
 Save the scripts below as `.mjs` files where `@tapeapi/sdk` resolves, and run them with `node <file>.mjs`: in a clone,
@@ -185,8 +185,8 @@ A provider that has not confirmed its own escrow's token refuses paid calls with
 not retry), while `escrow-no-token` and `escrow-token-unreadable` are read again at the next paid call
 ([TAPI-22](../../spec/TAPI-22.md) §3.2, informative note).
 
-You pay the provider's listed price and nothing more: TapeAPI adds no fee on the consumer side. The maintenance
-contribution, if the provider keeps it, comes out of the provider's share ([`docs/FEES.md`](../FEES.md)). A paid
+You pay the provider's listed price and nothing more, and the provider receives all of it: TapeAPI takes no contribution
+or fee of any kind ([`docs/FEES.md`](../FEES.md)). A paid
 call settles in the token of the escrow instance it uses: the next escrow version plans BEM on BNB Smart Chain first, with the USDT-pegged token (Binance-Peg) and WBNB (wrapped BNB) on demand, from the same bytecode ([`docs/FEES.md`](../FEES.md)). Prices in a manifest are still written in BEM (`priceBEM`) until a form for other tokens is specified, so this SDK builds paid calls only for an escrow that holds BEM.
 
 > The escrow contract is not deployed yet, so paid services are not live on mainnet. Everything above works against

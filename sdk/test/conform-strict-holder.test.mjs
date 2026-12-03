@@ -214,3 +214,4 @@ test('forChain passes it on: on Base and X Layer the holder and a contract holde
   }
   assert.equal(worlds[56].chain.conform.log.length, 0, 'nothing was read on BNB Smart Chain')
 })
+// test-tier: integration (slow)

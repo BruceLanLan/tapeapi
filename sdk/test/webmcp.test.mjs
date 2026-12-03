@@ -442,3 +442,4 @@ test('FIXED RC-15: refresh with nothing exposed is INVALID_ARGUMENT, not BAD_REQ
   assert.equal(h.supported, false)
   await assert.rejects(h.refresh(), (e) => e.code === 'INVALID_ARGUMENT')
 })
+// test-tier: integration (server)

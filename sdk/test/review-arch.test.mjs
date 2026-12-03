@@ -2545,3 +2545,4 @@ test('FIXED R11-C2: a room catching up that passes lower blocks without a node g
   assert.equal(ab.length, 2, `said for the main read, and again for room B's catch-up (${ab.map((w) => `p${w.poll} from ${w.d.from - start}`)})`)
   assert.ok(ab[1].d.from <= start + 10, 'the second names the lower blocks room B passes')
 })
+// test-tier: integration (server)

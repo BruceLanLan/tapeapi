@@ -115,3 +115,4 @@ test('TAPI-26 channel vectors: the real handshake, driven with the fixed secrets
     assert.equal(to.open(hx(f.frame), { text: true }).data, f.plaintext)
   }
 })
+// test-tier: integration (child process)

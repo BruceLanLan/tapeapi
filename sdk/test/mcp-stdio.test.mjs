@@ -249,7 +249,8 @@ test('initialize, tools/list and a verified tools/call over stdio; pin file crea
 
   const list = await s.request('tools/list')
   const names = list.result.tools.map((t) => t.name).sort()
-  assert.deepEqual(names, ['bnbUsd', 'echo'], 'one service: bare method names; the priced method is not exposed')
+  assert.deepEqual(names, ['bnbUsd', 'echo', 'inspect', 'passport'], 'one service: bare method names; the priced method is not exposed; the two read-only checks (3.0.2) come last')
+  assert.deepEqual(list.result.tools.slice(-2).map((t) => t.name), ['passport', 'inspect'], 'the checks are listed after the service tools')
   const bnb = list.result.tools.find((t) => t.name === 'bnbUsd')
   assert.match(bnb.description, /DEV MODE/)
   assert.equal(bnb.annotations.readOnlyHint, true)
@@ -321,7 +322,7 @@ test('a manifest changed after pinning (method added) is refused on the next run
   try {
     s = await session(['--dev', A.url, '--pin', pins])
     const list = await s.request('tools/list')
-    assert.deepEqual(list.result.tools.map((t) => t.name).sort(), ['bnbUsd', 'echo'], 'tools/list shows the pinned view, not the new method')
+    assert.deepEqual(list.result.tools.map((t) => t.name).sort(), ['bnbUsd', 'echo', 'inspect', 'passport'], 'tools/list shows the pinned view, not the new method')
     const r = await s.request('tools/call', { name: 'bnbUsd', arguments: {} })
     assert.equal(r.result.isError, true)
     assert.match(textOf(r), /REFUSED, nothing was sent/)
@@ -333,7 +334,7 @@ test('a manifest changed after pinning (method added) is refused on the next run
     assert.deepEqual(JSON.parse(readFileSync(pins, 'utf8')), before, 'a refused change does not touch the pin file')
 
     s = await session(['--dev', A.url, '--pin', pins, '--allow-changed'])
-    assert.deepEqual((await s.request('tools/list')).result.tools.map((t) => t.name).sort(), ['bnbUsd', 'echo', 'extra'])
+    assert.deepEqual((await s.request('tools/list')).result.tools.map((t) => t.name).sort(), ['bnbUsd', 'echo', 'extra', 'inspect', 'passport'])
     // (The running provider snapshots its methods at boot, so the call goes to a method it already serves.)
     // （运行中的 provider 在启动时固定方法表，所以调用它本来就提供的方法。）
     const ok = await s.request('tools/call', { name: 'bnbUsd', arguments: {} })
@@ -364,7 +365,7 @@ test('a new signing key for the same container is refused as a change', async ()
 
 test('a change the SDK picks up during the session (re-read after a bad signature) refuses further calls', async () => {
   const s = await session(['--dev', T.url, '--pin', pinFile('insession')])
-  assert.deepEqual((await s.request('tools/list')).result.tools.map((t) => t.name).sort(), ['bnbUsd', 'echo'])
+  assert.deepEqual((await s.request('tools/list')).result.tools.map((t) => t.name).sort(), ['bnbUsd', 'echo', 'inspect', 'passport'])
   manifestT.methods.push({ name: 'extra', priceBEM: '0', params: {}, returns: {} })
   try {
     const first = await s.request('tools/call', { name: 'bnbUsd', arguments: {} })
@@ -382,7 +383,7 @@ test('several services: prefixed tool names; --no-pin writes nothing', async () 
   const pins = pinFile('multi')
   const s = await session(['--dev', A.url, '--dev', T.url, '--pin', pins, '--no-pin'])
   const names = (await s.request('tools/list')).result.tools.map((t) => t.name).sort()
-  assert.deepEqual(names, ['dev1_bnbUsd', 'dev1_echo', 'dev2_bnbUsd', 'dev2_echo'])
+  assert.deepEqual(names, ['dev1_bnbUsd', 'dev1_echo', 'dev2_bnbUsd', 'dev2_echo', 'inspect', 'passport'])
   const r = await s.request('tools/call', { name: 'dev1_bnbUsd', arguments: {} })
   assert.equal(r.result.isError, false)
   assert.match(textOf(await s.request('tools/call', { name: 'dev2_bnbUsd', arguments: {} })), /DISCARDED/)
@@ -450,7 +451,7 @@ test('a taped-out MCP server: its upstream tools are shown as published, and a v
   const pins = pinFile('mcp-happy')
   const s = await session(['--dev', M.url, '--pin', pins])
   const list = await s.request('tools/list')
-  assert.deepEqual(list.result.tools.map((t) => t.name).sort(), ['fail', 'weather'], 'the upstream tools that are methods; not-a-method is not proxied')
+  assert.deepEqual(list.result.tools.map((t) => t.name).sort(), ['fail', 'inspect', 'passport', 'weather'], 'the upstream tools that are methods; not-a-method is not proxied')
   const [upW, upF] = UPSTREAM()
   const w = list.result.tools.find((t) => t.name === 'weather')
   assert.equal(w.title, upW.title)
@@ -511,7 +512,7 @@ test('a taped-out MCP server whose endpoint serves other tools than the manifest
   const posts = M.state.posts
   try {
     const s = await session(['--dev', M.url, '--no-pin'])
-    assert.deepEqual((await s.request('tools/list')).result.tools.map((t) => t.name).sort(), ['fail', 'weather'])
+    assert.deepEqual((await s.request('tools/list')).result.tools.map((t) => t.name).sort(), ['fail', 'inspect', 'passport', 'weather'])
     for (const name of ['weather', 'fail']) {
       const r = await s.request('tools/call', { name, arguments: { city: 'Paris' } })
       assert.equal(r.result.isError, true)
@@ -714,7 +715,7 @@ test('--upstream-negotiation auto: the tools of a taped-out MCP server whose end
     const pins = pinFile('mcp-modern-only')
     const s = await session(['--dev', M.url, '--pin', pins, '--upstream-negotiation', 'auto'])
     const list = await s.request('tools/list')
-    assert.deepEqual(list.result.tools.map((t) => t.name).sort(), ['fail', 'weather'])
+    assert.deepEqual(list.result.tools.map((t) => t.name).sort(), ['fail', 'inspect', 'passport', 'weather'])
     const r = await s.request('tools/call', { name: 'weather', arguments: { city: 'Paris' } })
     assert.equal(r.result.isError, false, textOf(r))
     assert.deepEqual(r.result.structuredContent, { tempC: 21.5, sky: 'sunny' }, 'calls still go through the signed TapeAPI path')
@@ -768,3 +769,4 @@ test('--upstream-negotiation: legacy (the 2.x default) still opens with initiali
   assert.equal(await bad.exited, 2)
   assert.match(bad.stderr(), /--upstream-negotiation must be 'legacy' or 'auto'/)
 })
+// test-tier: integration (server, child process)

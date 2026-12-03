@@ -356,3 +356,4 @@ test('FIXED E14-9: the one-command package documents FORMATS: env.example leaves
   assert.match(toml, /^# FORMATS = "openai-chat"$/m)
   assert.match(read('../ai-proxy/README.md'), /FORMATS/)
 })
+// test-tier: integration (child process)

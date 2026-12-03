@@ -23,3 +23,4 @@ test('sign-delegation: 30 days from now by default; an explicit --expires (90 da
   const ninety = before + 90 * 86400
   assert.equal(Number(run(['--expires', String(ninety)])), ninety)
 })
+// test-tier: integration (child process)

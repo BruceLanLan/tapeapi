@@ -144,3 +144,4 @@ test('tapeapi-verify --policy: an HTTP 5xx with no receipt is released, a broken
   assert.doesNotMatch(help.stdout.slice(help.stdout.indexOf('--policy'), help.stdout.indexOf('--strip-session-headers')), /认证|合作伙伴|推荐|通过|采用|成为标准|已审计|主网可用|批准|partner|recommend/)
   void existsSync
 })
+// test-tier: integration (server, child process)

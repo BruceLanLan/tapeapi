@@ -74,13 +74,13 @@ test('FORWARD_SESSION_HEADERS=0 in the Worker and in the new-api sidecar; unset 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 // Private files only: the public copy has none of them, so the check is skipped there.
 // 仅限私有文件：公开副本里没有，这里跳过。
-test('shelved private code is marked at its top (2026-09-28)', { skip: !existsSync(join(ROOT, 'hosting')) }, () => {
-  const files = ['hosting', 'hosting/app'].flatMap((d) => readdirSync(join(ROOT, d)).filter((n) => /\.(mjs|js|sql|toml|md|html)$/.test(n) && !n.endsWith('.test.mjs')).map((n) => `${d}/${n}`))
+test('shelved private code is marked at its top (2026-09-28)', { skip: !existsSync(join(ROOT, 'docs/archive/hosting')) }, () => {
+  const files = ['docs/archive/hosting', 'docs/archive/hosting/app'].flatMap((d) => readdirSync(join(ROOT, d)).filter((n) => /\.(mjs|js|sql|toml|md|html)$/.test(n) && !n.endsWith('.test.mjs')).map((n) => `${d}/${n}`))
   assert.ok(files.length >= 18, files.join(', '))
   for (const f of [...files, 'docs/DESIGN-hosted.md']) {
     const head = readFileSync(join(ROOT, f), 'utf8').split('\n').slice(0, 5).join('\n')
     assert.match(head, /搁置（2026-09-28）/, f)
     assert.match(head, /SHELVED \(2026-09-28\)/, f)
   }
-  assert.ok(readFileSync(join(ROOT, 'hosting/app/index.html'), 'utf8').startsWith('<!doctype html>\n'), 'the doctype stays first')
+  assert.ok(readFileSync(join(ROOT, 'docs/archive/hosting/app/index.html'), 'utf8').startsWith('<!doctype html>\n'), 'the doctype stays first')
 })

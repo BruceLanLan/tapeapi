@@ -341,3 +341,4 @@ print(json.dumps(out))
   assert.deepEqual(out[1].permissions, { contents: 'read' })
 })
 
+// test-tier: integration (child process)

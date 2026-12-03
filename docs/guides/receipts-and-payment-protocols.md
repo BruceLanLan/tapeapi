@@ -70,7 +70,7 @@ response hash. (The two are separate parts of x402: batch settlement is a scheme
 TapeAPI receipt says "this service's key answered these request bytes with this answer, and claims this usage
 and price". The two answer different questions and could sit side by side; neither is a replacement for the other.
 TapeAPI does not speak x402 and this page proposes no bridge. (The one x402 part TapeAPI touches is elsewhere and is not
-about receipts: an experimental backend, in no release, that can hold a bounded agent's funds in x402 batch-settlement
+about receipts: an experimental backend, off by default, that can hold a bounded agent's funds in x402 batch-settlement
 channels on deployed contracts we did not write, for plain-EOA payers only; it implements neither the HTTP 402 exchange
 nor the receipt extension, and it changes nothing a TapeAPI receipt signs: see
 [x402 batch-settlement channels](container-agents.md#experimental-x402-batch-settlement-channels-as-the-enforcement-experimental).)

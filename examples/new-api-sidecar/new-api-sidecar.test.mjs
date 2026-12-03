@@ -183,3 +183,4 @@ test('the startup log says RENEW with fewer than 7 days left, not for a fresh 30
   for (const d of [30, 8]) assert.doesNotMatch(await at(d), /RENEW/, `${d} days`)
   assert.match(await at(5), /RENEW {4}the delegation expires in 4 days: renew it in step 4 of /)
 })
+// test-tier: integration (child process)

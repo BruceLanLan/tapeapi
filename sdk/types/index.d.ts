@@ -233,6 +233,9 @@ export interface CreateTapeAPIOptions {
   delegationFloor?: boolean | { get(key: string): unknown; set(key: string, value: unknown): unknown; delete?(key: string): unknown }
   /** @experimental (security 1.1) Receives each warning of a resolution (default: console.warn once per warning). */
   onWarning?: (warning: ResolveWarning) => void
+  /** 3.3, optional: the usdPricing namespace (of @tapeapi/sdk or @tapeapi/pay) call() prices US dollar methods with.
+   *  Left out, the SDK core's own quote checks (the same objects), with no notice. */
+  payment?: { usdPricing?: typeof import('./usd-pricing.js') }
   /** @experimental (security 1.2) Merkle proof mode, only with `pin` (without it: INVALID_ARGUMENT). cpuAt, isCPU, ownerOf
    *  and fileInfo are also proven by eth_getProof (from any node) against the stateRoot of the pinned block, which nodes
    *  of `quorum` operators confirmed, and compared with the quorum's eth_call answers; the manifest bytes then hash to the

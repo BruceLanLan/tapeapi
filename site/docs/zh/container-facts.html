@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN" data-lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TapeOut 容器今天能做什么、不能做什么 · TapeAPI 手册</title>
+<meta name="description" content="每个 TapeOut 电路都有一个容器：一个 ERC-6551 账户，TapeAPI 把它当作电路的地址、收件箱和站点。TapeAPI 的好几项功能取决于这个容器做什么，而它做什么由已部署的代码决定，不由任何规范决定。本页列出这些代码在 2026-11-09 的回答、任何人怎样再问一遍，以及 TapeAPI 由此得出的">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../docs.css?v=62ad162ee6">
+<link rel="alternate" hreflang="en" href="../en/container-facts">
+<script src="../docs.js?v=dee763d4ca"></script>
+</head>
+<body data-page="container-facts" data-other="../en/container-facts" data-l-copy="复制" data-l-copied="已复制" data-l-none="没有结果" data-l-light="浅色" data-l-dark="深色" data-l-theme="主题">
+<header class="hd-bar top"><div class="hd">
+  <button class="hd-btn menu" id="menu-btn" type="button" aria-controls="side" aria-expanded="false">目录</button>
+  <a class="hd-brand" href="/" aria-label="TapeAPI"><svg class="hd-mark" width="24" height="24" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M9 6h4v4h-3v12h3v4H6V9zM19 6h7v20h-7v-4h3V10h-3zM2 12h4v2H2zM2 18h4v2H2zM26 12h4v2h-4zM26 18h4v2h-4zM13 13h6v6h-6z"/></svg><svg class="hd-word" width="99" height="11" viewBox="0 0 896 100" aria-hidden="true" focusable="false"><path d="M44.1 100V21.1H0.05V-0.18H113.32V21.1H69.27V100ZM136.08 100 185.88 -0.18H214.12L263.92 100H236.47L227.75 81.94H170.64L161.96 100ZM179.86 62.49H218.53L207.88 39.65Q207.22 38.14 205.98 35.26Q204.73 32.38 203.46 29.28Q202.19 26.17 201.16 23.75Q200.13 21.33 199.85 20.77H198.72Q197.5 23.59 195.94 27.25Q194.37 30.92 192.94 34.32Q191.5 37.72 190.51 39.76ZM296.36 100V-0.18H371.38Q381.18 -0.18 388.47 4.1Q395.77 8.37 399.82 15.86Q403.88 23.35 403.88 33.13Q403.88 42.86 399.75 50.48Q395.62 58.09 388.21 62.35Q380.8 66.61 370.92 66.61H321.52V100ZM321.52 46.7H363.94Q371.24 46.7 375.17 43.16Q379.1 39.61 379.1 33.26Q379.1 28.98 377.34 25.97Q375.58 22.96 372.21 21.34Q368.84 19.73 363.94 19.73H321.52ZM437.46 100V-0.18H540.04V19.73H462.66V39.32H531.07V58.94H462.66V80.09H541.21V100ZM569.17 100 618.97 -0.18H647.21L697.01 100H669.56L660.84 81.94H603.73L595.05 100ZM612.95 62.49H651.62L640.97 39.65Q640.31 38.14 639.07 35.26Q637.82 32.38 636.55 29.28Q635.28 26.17 634.25 23.75Q633.22 21.33 632.94 20.77H631.81Q630.59 23.59 629.03 27.25Q627.46 30.92 626.03 34.32Q624.59 37.72 623.6 39.76ZM729.45 100V-0.18H804.47Q814.27 -0.18 821.56 4.1Q828.86 8.37 832.91 15.86Q836.97 23.35 836.97 33.13Q836.97 42.86 832.84 50.48Q828.71 58.09 821.3 62.35Q813.89 66.61 804.01 66.61H754.61V100ZM754.61 46.7H797.03Q804.33 46.7 808.26 43.16Q812.19 39.61 812.19 33.26Q812.19 28.98 810.43 25.97Q808.67 22.96 805.3 21.34Q801.93 19.73 797.03 19.73H754.61ZM870.55 100V-0.18H895.72V100Z"/></svg></a><a class="hd-sec" href="./">手册</a>
+  <div class="search"><input id="q" type="search" placeholder="搜索手册" aria-label="搜索手册" autocomplete="off"><div class="results" id="results" hidden></div></div>
+  <nav class="hd-nav" aria-label="TapeAPI"><a href="./" aria-current="true">手册</a><a href="https://tapeapi.fun/playground/">调试台</a><a href="https://tapeapi.fun/dashboard/">我的服务</a><a href="https://tapeapi.fun/status/">状态</a><a href="https://tapeapi.fun/passport/">查护照</a><a href="https://github.com/BruceLanLan/tapeapi" rel="noopener">GitHub</a></nav>
+  <div class="hd-tools"><button class="hd-btn" id="lang-btn" type="button" lang="en">English</button><button class="hd-btn" id="theme-btn" type="button">主题</button></div>
+</div></header>
+<div class="layout">
+<nav class="side" id="side" aria-label="手册"><div class="group"><p class="gtitle">开始</p><ul><li><a href="./">简介</a></li><li><a href="public-api">公共 API</a></li><li><a href="mcp">在 Claude、Cursor 等 MCP 客户端中使用 TapeAPI</a></li><li><a href="consume">调用服务</a></li><li><a href="provide">运行服务</a></li><li><a href="ai-providers">接入 AI 服务</a></li><li><a href="billing-layer">旁路前面的计费层</a></li></ul></div><div class="group"><p class="gtitle">功能</p><ul><li><a href="channels">私密通道</a></li><li><a href="groups">群聊</a></li><li><a href="agents">AI 智能体</a></li><li><a href="container-agents">容器代理（实验性）</a></li><li><a href="container-facts" aria-current="page">TapeOut 容器今天能做什么、不能做什么</a></li><li><a href="reconcile">回执对账（实验性）</a></li><li><a href="verify">用 @tapeapi/verify 离线核验（实验性）</a></li><li><a href="receipts-and-payment-protocols">回执与支付协议（实验性）</a></li><li><a href="interop">应用与容器之间的互通（实验性）</a></li><li><a href="passport">Agent 护照（实验性）</a></li><li><a href="policy-circuit">策略电路（实验性）</a></li><li><a href="circuit-jobs">Circuit Jobs（草案；TapeAPI 不提供代码）</a></li></ul></div><div class="group"><p class="gtitle">帮助</p><ul><li><a href="faq">常见问题与排障</a></li><li><a href="reference">参考</a></li><li><a href="upgrade-1.0">从 0.x 升级到 1.0</a></li><li><a href="upgrade-2.0">从 1.x 升级到 2.0</a></li><li><a href="upgrade-3.0">从 2.x 升级到 3.0</a></li><li><a href="upgrade-4.0">从 3.x 升级到 4.0</a></li><li><a href="changelog">更新日志</a></li></ul></div><div class="group site"><p class="gtitle">TapeAPI</p><ul><li><a href="/">首页</a></li><li><a href="https://tapeapi.fun/playground/">调试台</a></li><li><a href="https://tapeapi.fun/dashboard/">我的服务</a></li><li><a href="https://tapeapi.fun/status/">状态</a></li><li><a href="https://tapeapi.fun/passport/">查护照</a></li><li><a href="https://github.com/BruceLanLan/tapeapi" rel="noopener">GitHub</a></li></ul></div></nav>
+<main class="doc">
+<article>
+<h1 id="tapeout-容器今天能做什么不能做什么">TapeOut 容器今天能做什么、不能做什么</h1>
+<p>每个 TapeOut 电路都有一个容器：一个 ERC-6551 账户，TapeAPI 把它当作电路的地址、收件箱和站点。TapeAPI 的好几项功能取决于这个容器做什么，而它做什么由已部署的代码决定，不由任何规范决定。本页列出这些代码在 2026-11-09 的回答、任何人怎样再问一遍，以及 TapeAPI 由此得出的结论。本页只报告读数：不说这些合约为什么这样写，也不说 TapeOut 打算怎样处理它们。</p>
+<p>下面每个值都只用免费的只读调用（<code>eth_getCode</code>、<code>eth_getStorageAt</code>、<code>eth_call</code>、<code>eth_getLogs</code>）在公共节点上读出，不用密钥、不发交易。每条链在一个块上读，读遍 SDK 在该链的每家默认运营方，各家对每个值的回答都一致：</p>
+<div class="table"><table><thead><tr><th>链</th><th>块</th><th>出块时间（UTC）</th><th>回答的运营方</th></tr></thead><tbody><tr><td>BNB 智能链（56）</td><td>132,553,371</td><td>2026-11-09 08:34:28</td><td>NodeReal（<code>bsc-dataseed.bnbchain.org</code>）、Alchemy（<code>bsc-mainnet.public.blastapi.io</code>）、48 Club（<code>rpc-bsc.48.club</code>）</td></tr><tr><td>X Layer（196）</td><td>75,444,244</td><td>2026-11-09 08:34:40</td><td>OKX（<code>rpc.xlayer.tech</code>）、dRPC（<code>xlayer.drpc.org</code>）</td></tr><tr><td>Base（8453）</td><td>55,114,594</td><td>2026-11-09 08:34:54</td><td>Coinbase（<code>mainnet.base.org</code>）、Allnodes（<code>base-rpc.publicnode.com</code>）、Tenderly（<code>base.gateway.tenderly.co</code>）；dRPC（<code>base.drpc.org</code>）回答了的值全部一致，其余被限流</td></tr></tbody></table></div>
+<p>样本容器是：BNB 智能链处理器 0 上 #4246 的容器（<code>4246.0.tape</code>，<code>0x86DDaEF00401E3F10418398D67D7189fc458eA95</code>）、X Layer 处理器 <code>0x839bdD6fa7A66416A609A735e11DE5411B98574e</code> 上 #196 的容器（<code>0xE2E5FfD861C8a0b50Ce21A7bcbDD6Bb5aaC250aB</code>）、Base 处理器 <code>0x0565EA48CA41Ae559d8d491dbb0a9ec945DB551b</code> 上 #1 的容器（<code>0x4591b393399452eA24ECB10424CdBA194F1c4E64</code>）。在这些块上，三个电路的持有人都是 <code>0x571d447f4f24688eC35Ccf07f1D6993655F6aF15</code>。一条链上所有容器共用同一份逻辑，所以任何一个已开通的容器回答都一样。</p>
+<p><strong>这里的一切都可能变。</strong> 容器逻辑可以升级（事实 2）。依赖它之前请再读一遍。</p>
+<h2 id="事实"><a class="anchor" href="#事实" aria-hidden="true">#</a>事实</h2>
+<h3 id="1-容器的逻辑在一个信标后面"><a class="anchor" href="#1-容器的逻辑在一个信标后面" aria-hidden="true">#</a>1. 容器的逻辑在一个信标后面</h3>
+<p>容器是一个 ERC-6551 最小代理，指向 TAP-10 在 Deployments 里列出的容器实现（BNB 智能链 <code>0xAf4E78a2257C9c5480c2F8310E3b00437260751d</code>， X Layer 与 Base <code>0xAC4F791353eE9F06e2C50Ae4C34680D28Ea52a57</code>）。这个实现本身又是一个信标代理：信标地址写在它的字节码里，每次调用它都先向信标要 <code>implementation()</code>，再运行那份代码。</p>
+<div class="table"><table><thead><tr><th></th><th>BNB 智能链</th><th>X Layer</th><th>Base</th></tr></thead><tbody><tr><td>容器信标</td><td><code>0xE88f14464eFe088267bBb8C5A7e6012F9CB75013</code></td><td><code>0x9b135f586F7850A3Fa92210c298F732b20bC8f44</code></td><td><code>0x9b135f586F7850A3Fa92210c298F732b20bC8f44</code></td></tr><tr><td><code>beacon.implementation()</code></td><td><code>0xD4D2262d70015246Bb08812e748F3260A2650308</code></td><td><code>0x6B6fDa1483367e939314070a4f233c1DFD35996B</code></td><td><code>0x6B6fDa1483367e939314070a4f233c1DFD35996B</code></td></tr><tr><td>那份代码的大小与 keccak256</td><td>4,720 字节，<code>8d2394b2…29e8fdf9</code></td><td>4,723 字节，<code>35c87844…2d38aa04</code></td><td>4,717 字节，<code>37619833…93a2e7e3</code></td></tr></tbody></table></div>
+<p>X Layer 与 Base 的逻辑地址相同、字节不同。TAP-10 的 Deployments 表列出了容器实现，没有列出它背后的信标。</p>
+<p>对 TapeAPI 的含义：SDK 钉住了容器实现（它是 SDK 推导出的每个容器地址的一部分），但这个钉子管不到容器实际运行的代码。下面的事实只对这里列出的实现成立。</p>
+<h3 id="2-容器信标有所有者所有者是一个-safe"><a class="anchor" href="#2-容器信标有所有者所有者是一个-safe" aria-hidden="true">#</a>2. 容器信标有所有者，所有者是一个 Safe</h3>
+<p>三条链上 <code>beacon.owner()</code> 都是 <code>0xB3D85b42A045c1A88D800CAD0F55d2566a4D3138</code>，<code>pendingOwner()</code> 都是 0。信标代码里有 <code>upgradeTo(address)</code>、<code>transferOwnership(address)</code>、<code>renounceOwnership()</code> 与 <code>acceptOwnership()</code>（两步转移所有权）的选择器，所以它的所有者可以让一条链上的所有容器改用另一份逻辑。</p>
+<p>这个所有者有代码，是一个 Safe 代理：<code>masterCopy()</code> 为 <code>0x29fcB43b46531BcA003ddC8FCB67FFE91900C762</code>，<code>VERSION()</code> 为 <code>&quot;1.4.1&quot;</code>， <code>getThreshold()</code> 为 3，<code>getOwners()</code> 列出五个地址：<code>0x571d447f4f24688eC35Ccf07f1D6993655F6aF15</code>、<code>0x1183a1a0f98Dd2eF8f66895C6811bbf43032843e</code>、 <code>0x10234c956Afb92e72981395Bd2D7bFB93BE83eFa</code>、<code>0x9e511687c9cb754C9879E94409C8C68e33968789</code>、<code>0x847FD73F075130B5913B72d846fDB8B947091bc5</code>。它没有模块（<code>getModulesPaginated</code> 返回空列表），没有守卫（守卫槽为 0）；回退处理器是 <code>0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99</code>。三条链上同一地址是同一个 Safe，所有者与门槛都相同；<code>nonce()</code> 在 BNB 智能链为 4、X Layer 为 5、Base 为 2。第一个所有者同时是三条链上 DeWebHub 的 <code>owner()</code>（同日读出），也是三个样本电路的持有人。五把钥匙由谁持有、怎样做决定，链上读不出来。</p>
+<p>在 Base 上读了信标的全部日志（块 51,400,000 至 55,117,001）：它在块 51,487,991（2026-09-18）创建，所有者为 <code>0x571d…aF15</code>，指向 <code>0x6B6f…996B</code>；向这个 Safe 转移所有权在块 51,771,492（2026-09-25）发起、在块 51,860,168（2026-09-27）接受；此外没有别的 <code>Upgraded</code> 事件。本页没有读 BNB 智能链与 X Layer 上的历史。</p>
+<p>处理器不一样：三条链上电路信标的 <code>owner()</code> 都是 0（BNB 智能链 <code>0xf8D6d8EB894d6971c8976Ad8b4971cbEFE028156</code>，X Layer 与 Base <code>0xf70d1ed4f62CF3780157B0b421b7E2F45bD0991C</code>），<code>implementation()</code> 等于 TAP-10 列出的 <code>circuitImplementation</code>。TAP-10 v1.2 草案（TAPs #88，未合并）把这称为&quot;处理器已冻结&quot;，日期为 2026-10-22。容器信标没有类似的情况。</p>
+<p>对 TapeAPI 的含义：我们对容器行为说的任何话都只是&quot;在所列的块上读到的&quot;。只读监控（<code>scripts/monitor.mjs</code>）每次运行都读 BNB 智能链信标的 <code>implementation()</code> 与 <code>owner()</code>，任一项与脚本里钉住的值不同时给一条带名字的提示（<code>container-beacon-implementation-changed</code>、 <code>container-beacon-owner-changed</code>），读不到时给 <code>container-beacon-unreadable</code>，意思是&quot;无法判定&quot;。提示是请人去读新代码；它不让任何服务停下， SDK 也不因此拒绝任何东西。</p>
+<h3 id="3-容器不能签名签名的是持有人容器只是被指向的对象"><a class="anchor" href="#3-容器不能签名签名的是持有人容器只是被指向的对象" aria-hidden="true">#</a>3. 容器不能签名：签名的是持有人，容器只是被指向的对象</h3>
+<p>三条链上 <code>container.isValidSignature(hash, signature)</code>（EIP-1271）对 65 字节的签名和空签名都回答一个 32 字节的零字。接受签名的合约回答 <code>0x1626ba7e</code>；零的意思是&quot;无效&quot;，所以今天任何钥匙的任何签名对 TapeOut 容器都无效。此前在 BNB 智能链分叉（块 129,111,153，见 <a href="container-agents">容器代理</a>）上读到的结果相同。</p>
+<p>容器知道自己的持有人：<code>isValidSigner(holder, &quot;&quot;)</code>（ERC-6551）对每个样本电路的持有人回答 <code>0x523e3260</code>，对其它任何地址回答 0。</p>
+<p>对 TapeAPI 的含义：<strong>我们从不说容器签了什么。</strong> TapeAPI 为电路核对签名时（委托、授权书、护照登记），核对的是电路<strong>持有人</strong>的签名，持有人在核对所在的块上从处理器读出：一把 ECDSA 钥匙，或者本身是合约（比如 Safe）、用 EIP-1271 回答的持有人。容器可以被点名、被付款、被写入；凡是要求付款账户本身签名的（Permit2、x402 存款），容器都不能当付款方，也不能签出委托。</p>
+<h3 id="4-execute-要收费"><a class="anchor" href="#4-execute-要收费" aria-hidden="true">#</a>4. <code>execute</code> 要收费</h3>
+<p>持有人调用容器的 <code>execute(to, value, data, operation)</code> 而不附带原生币时，交易 revert 为 <code>0xafd49700(paid, required)</code>。用 <code>eth_call</code> 模拟（什么都不发出），<code>from</code> 为持有人、调用目标为持有人自己：</p>
+<div class="table"><table><thead><tr><th>链</th><th><code>required</code>（wei）</th><th>折合原生币</th></tr></thead><tbody><tr><td>BNB 智能链</td><td>200000000000000</td><td>0.0002 BNB</td></tr><tr><td>X Layer</td><td>1300000000000000</td><td>0.0013 OKB</td></tr><tr><td>Base</td><td>60000000000000</td><td>0.00006 ETH</td></tr></tbody></table></div>
+<p><code>value</code> 等于 BNB 智能链这个数额时，同一个模拟没有报错。我们不知道有哪个公开函数能读出这个数额；revert 数据是我们读到它的唯一地方。</p>
+<p>对 TapeAPI 的含义：容器经 <code>execute</code> 做的任何事（一笔 ERC-20 转账、一次授权）都要在 gas 之外再付这笔费。SDK 既不读取也不写死它（<a href="container-agents">容器代理</a> 的 <code>viaContainer</code>）：先模拟交易，再把数额作为 <code>value</code> 传入。</p>
+<h3 id="5-写入中枢必须来自持有人的地址"><a class="anchor" href="#5-写入中枢必须来自持有人的地址" aria-hidden="true">#</a>5. 写入中枢必须来自持有人的地址</h3>
+<p>TAP-10 §13.4 列出 DeWebHub 对每次写入做的检查；第 4 步是处理器的 <code>ownerOf(#ID)</code> 返回 <code>msg.sender</code>，否则 <code>NotHolder</code>。所以为一个容器写 TapeSend 消息或密钥记录的，是电路持有人的地址本身：不是持有人委托的钥匙，也不是容器经 <code>execute</code>（容器的地址不是持有人）。</p>
+<p>对 TapeAPI 的含义：Agent 自己的钥匙不能为 Agent 的容器写 TapeSend 消息，只有持有人的地址可以。（TAP-18 §9 改用 TAP-13 调用承载任务消息，这需要一个在线端点。）</p>
+<h2 id="按链"><a class="anchor" href="#按链" aria-hidden="true">#</a>按链</h2>
+<div class="table"><table><thead><tr><th></th><th>BNB 智能链（56）</th><th>X Layer（196）</th><th>Base（8453）</th></tr></thead><tbody><tr><td>TapeOut 名字</td><td><code>&lt;#ID&gt;.&lt;处理器&gt;.tape</code>，不带区号</td><td><code>&lt;#ID&gt;.2.&lt;处理器&gt;.tape</code>（区号 2）</td><td><code>&lt;#ID&gt;.3.&lt;处理器&gt;.tape</code>（区号 3）</td></tr><tr><td>TapeOut 合约（工厂、开通合约、站点存储、付费合约、ERC-6551 注册表）</td><td>有代码</td><td>有代码</td><td>有代码</td></tr><tr><td>DeWebHub <code>0xe61A9C7213a6Aa616C246a2B569e555B417b25ee</code></td><td>有代码；实现 <code>0x80aFE7B7…7EE85</code></td><td>有代码；实现 <code>0xdCC57797…3F9C6</code></td><td>有代码；实现 <code>0x38A2d320…23867</code></td></tr><tr><td>容器信标与逻辑</td><td><code>0xE88f…5013</code> → <code>0xD4D2…0308</code></td><td><code>0x9b13…8f44</code> → <code>0x6B6f…996B</code></td><td><code>0x9b13…8f44</code> → <code>0x6B6f…996B</code></td></tr><tr><td>容器信标所有者</td><td>Safe <code>0xB3D8…3138</code>，5 取 3</td><td>同左</td><td>同左</td></tr><tr><td>电路信标所有者</td><td>0</td><td>0</td><td>0</td></tr><tr><td>容器 <code>isValidSignature</code></td><td>零字</td><td>零字</td><td>零字</td></tr><tr><td><code>execute</code> 费</td><td>0.0002 BNB</td><td>0.0013 OKB</td><td>0.00006 ETH</td></tr><tr><td>ERC-8004 Identity Registry <code>0x8004A169FB4a3325136EB29fA0ceB6D2e539a432</code></td><td>有代码（130 字节）</td><td>有代码（130 字节）</td><td>有代码（130 字节）</td></tr><tr><td>ERC-8004 Reputation Registry <code>0x8004BAa17C55a88189AE136b182e5fdA19dE9b63</code></td><td>有代码（130 字节）</td><td>有代码（130 字节）</td><td>有代码（130 字节）</td></tr><tr><td>MetaMask Delegation Framework（ERC-7710 的一个实现），v1.3.0：DelegationManager <code>0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3</code>、EIP7702StatelessDeleGator <code>0x63c0c19a282a1B52b07dD5a65b58948A07DAE32B</code></td><td>两处都有代码</td><td><strong>两处都没有代码</strong></td><td>两处都有代码</td></tr><tr><td>EIP-7702 账户</td><td>未读（见下）</td><td>未读</td><td>未读</td></tr><tr><td>ChannelBus <code>0x486110c35d9b90a9d6D85c8063A065f9e7b6b707</code></td><td>有代码（977 字节）</td><td>无代码</td><td>无代码</td></tr><tr><td>TapeAPI 的支付（托管、BEM）</td><td>只在这条链</td><td>无</td><td>无</td></tr><tr><td>默认节点（SDK）</td><td>3 家运营方，quorum 2</td><td>2 家运营方，quorum 2：<strong>没有余量</strong>，任一家停下，所有读取都停</td><td>4 家运营方，quorum 2</td></tr><tr><td>2026-11-09 的节点实况</td><td>对几分钟前的块，48 Club 回答 <code>not supported</code>、NodeReal 回答 <code>missing trie node</code>：钉一个新近的块，或用归档节点</td><td>两家都回答了</td><td>dRPC 对部分读取限流；Allnodes 的 <code>eth_getLogs</code> 每次最多 50,000 个块</td></tr></tbody></table></div>
+<p>ERC-8004 与委托框架的地址是各自项目公布的；本页只核对了那里有代码，没有核对代码是什么。不找一个已经在用 EIP-7702 的账户，单靠读合约看不出一条链是否启用了 EIP-7702；本页没有读这样的账户，因此不对它下任何结论。这里没有任何内容表示这些项目与 TapeAPI 或 TapeOut 有任何关系。</p>
+<h2 id="自己再读一遍"><a class="anchor" href="#自己再读一遍" aria-hidden="true">#</a>自己再读一遍</h2>
+<p>该链的任何节点都可以。每条命令都是免费的只读调用，都不需要密钥。加上 <code>--block &lt;块号&gt;</code> 就在上面所列的块上读（BNB 智能链的公共节点只保留新近的状态：读旧块请用归档节点）。</p>
+<div class="code"><pre data-lang="sh"><code>RPC=https://bsc-mainnet.public.blastapi.io     # X Layer: https://rpc.xlayer.tech   Base: https://base-rpc.publicnode.com
+CONTAINER=0x86DDaEF00401E3F10418398D67D7189fc458eA95   # 该链任何一个已开通的容器
+
+# 1. 容器是指向容器实现的代理；容器实现的代码里写着信标地址
+cast code $CONTAINER --rpc-url $RPC
+cast code 0xAf4E78a2257C9c5480c2F8310E3b00437260751d --rpc-url $RPC    # 找 7f000000000000000000000000&lt;信标&gt;
+BEACON=0xE88f14464eFe088267bBb8C5A7e6012F9CB75013                     # X Layer 与 Base：0x9b135f586F7850A3Fa92210c298F732b20bC8f44
+
+# 2. 信标的逻辑与所有者；所有者是一个 Safe
+cast call $BEACON &quot;implementation()(address)&quot; --rpc-url $RPC
+cast call $BEACON &quot;owner()(address)&quot; --rpc-url $RPC
+cast call $BEACON &quot;pendingOwner()(address)&quot; --rpc-url $RPC
+OWNER=0xB3D85b42A045c1A88D800CAD0F55d2566a4D3138
+cast call $OWNER &quot;VERSION()(string)&quot; --rpc-url $RPC
+cast call $OWNER &quot;getThreshold()(uint256)&quot; --rpc-url $RPC
+cast call $OWNER &quot;getOwners()(address[])&quot; --rpc-url $RPC
+cast call $OWNER &quot;getModulesPaginated(address,uint256)(address[],address)&quot; 0x0000000000000000000000000000000000000001 10 --rpc-url $RPC
+
+# 3. 对容器任何签名都无效；持有人是有效的签名人
+cast call $CONTAINER &quot;isValidSignature(bytes32,bytes)(bytes4)&quot; 0x$(printf '11%.0s' {1..32}) 0x$(printf 'ab%.0s' {1..65}) --rpc-url $RPC
+HOLDER=$(cast call $CONTAINER &quot;owner()(address)&quot; --rpc-url $RPC)
+cast call $CONTAINER &quot;isValidSigner(address,bytes)(bytes4)&quot; $HOLDER 0x --rpc-url $RPC
+
+# 4. execute 费：以持有人为 from、不带 value 模拟；revert 数据的第二个字就是以 wei 计的费
+cast call $CONTAINER &quot;execute(address,uint256,bytes,uint8)&quot; $HOLDER 0 0x 0 --from $HOLDER --rpc-url $RPC
+
+# 5. 电路信标没有所有者（X Layer 与 Base：0xf70d1ed4f62CF3780157B0b421b7E2F45bD0991C）
+cast call 0xf8D6d8EB894d6971c8976Ad8b4971cbEFE028156 &quot;owner()(address)&quot; --rpc-url $RPC
+
+# 合约是否存在：回答为空（0x）即没有代码
+cast code 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432 --rpc-url $RPC
+cast code 0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3 --rpc-url $RPC</code></pre></div>
+<p>在 BNB 智能链上，监控替你做第 2 步的前两次读取：<code>node scripts/monitor.mjs --json</code> 把它们和读取所在的块一起列在 <code>containerBeacon</code> 下。</p>
+<h2 id="本页不说的"><a class="anchor" href="#本页不说的" aria-hidden="true">#</a>本页不说的</h2>
+<ul><li>这个 Safe 的钥匙由谁持有、它会按什么流程升级容器、会不会升级。这些都不在链上。</li><li><code>execute</code> 费是否固定。今天三条链要的数额不同；这里读到的任何东西都说明不了它会不会变、怎样变。</li><li>容器将来会不会回答 EIP-1271，或者像处理器那样被冻结。</li><li>BNB 智能链与 X Layer 上信标的历史。</li></ul>
+</article>
+<nav class="pn"><a class="prev" href="container-agents"><span>上一篇</span>容器代理（实验性）</a><a class="next" href="reconcile"><span>下一篇</span>回执对账（实验性）</a></nav>
+<p class="edit"><a href="https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/zh-CN/container-facts.md" rel="noopener">在 GitHub 上编辑此页</a></p>
+</main>
+<aside class="toc"><p class="gtitle">本页内容</p><ul><li class="l2"><a href="#事实">事实</a></li><li class="l3"><a href="#1-容器的逻辑在一个信标后面">1. 容器的逻辑在一个信标后面</a></li><li class="l3"><a href="#2-容器信标有所有者所有者是一个-safe">2. 容器信标有所有者，所有者是一个 Safe</a></li><li class="l3"><a href="#3-容器不能签名签名的是持有人容器只是被指向的对象">3. 容器不能签名：签名的是持有人，容器只是被指向的对象</a></li><li class="l3"><a href="#4-execute-要收费">4. <code>execute</code> 要收费</a></li><li class="l3"><a href="#5-写入中枢必须来自持有人的地址">5. 写入中枢必须来自持有人的地址</a></li><li class="l2"><a href="#按链">按链</a></li><li class="l2"><a href="#自己再读一遍">自己再读一遍</a></li><li class="l2"><a href="#本页不说的">本页不说的</a></li></ul></aside>
+</div>
+</body>
+</html>

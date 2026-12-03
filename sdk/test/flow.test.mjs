@@ -770,3 +770,4 @@ test('FIXED P1CP-05: a priced api.call passes the method it pays for to payer.re
   assert.equal(seen[0].extra.method, 'circuitHolder')
   assert.equal(seen[0].price, PRICE)
 })
+// test-tier: integration (server)

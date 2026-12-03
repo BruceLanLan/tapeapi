@@ -49,3 +49,4 @@ test('P-07: findDuplicateKey handles escapes that spell an existing key, pairs s
   assert.equal(findDuplicateKey('{"a":[{"k":1,"k":2}]}'), 'k')
   assert.equal(findDuplicateKey('{"a":"{\\"a\\":1,","a":2}'), 'a')
 })
+// test-tier: integration (child process)

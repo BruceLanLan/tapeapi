@@ -2,7 +2,54 @@
 
 # TapeAPI
 
-**Any agent can be checked by a stranger.** Every AI call carries a signed receipt: anyone can check who answered, to which request, with which bytes, and what usage and price were claimed. From 3.0, who an agent is and what rules it keeps can be checked again by anyone, on their own machine.
+**TapeAPI is the signed API layer of [TapeOut](https://tapeout.net): it reads the service behind a `.tape` name from BNB Chain, calls it, and checks on your own machine that the answer was signed by that service.**
+
+This runs on mainnet today. No wallet, no key, no cost (you need git, Node.js 24 or later, and a macOS or Linux shell):
+
+```bash
+git clone https://github.com/BruceLanLan/tapeapi.git && cd tapeapi && npm ci --no-audit --no-fund
+cat > try.mjs <<'EOF'
+import { createTapeAPI, rpcUrlsFor } from '@tapeapi/sdk'
+const api = createTapeAPI({ rpcUrls: rpcUrlsFor(56) })     // public BNB Chain nodes of 3 operators
+const service = await api.resolve('11.1013.tape')           // our public service, read from the chain at one pinned block
+const { result, verified } = await api.call(service, 'bnbUsd', {})
+console.log(result.bnbUsd, verified)                        // true: the signature matches the key delegated on chain
+EOF
+node try.mjs
+```
+
+What it printed on our machine (2026-11-11 17:33 UTC, Node.js 26.0.0):
+
+```text
+688.153861386798256982 true
+```
+
+The first value is the BNB price in USDT from the PancakeSwap V2 WBNB/USDT pair at the pinned block; `true` means the signature checked out. It reads the chain from 3 public nodes, so it took 5 to 25 seconds when we measured it; when one node is rate-limited (`429`) or behind, it stops with `RPC_UNAVAILABLE`, and running it again a little later is enough; if it keeps happening, add a node of your own to `rpcUrls`. There is no `@tapeapi` organisation on npm yet, so `npm install @tapeapi/sdk` fails with a 404 today; that is why this runs from a checkout. To install from the GitHub release instead, see [Try it](#try-it).
+
+**Not on mainnet yet:** a service that publishes an `ai` endpoint (to watch an AI receipt verify end to end, run `node examples/relay-trial/trial.mjs` in the checkout above: local, no cost); any known CONFIRMED Agent Passport; paid calls (the escrow contract is **not audited and not deployed**).
+
+## Start here
+
+| You are | First step | Guide |
+|---|---|---|
+| **Just looking to see it run** | The snippet above; to install nothing, the [playground](https://tapeapi.fun/playground/) runs the SDK in your browser | [Public API](docs/guides/public-api.md) |
+| **Calling an AI service, checking receipts** | No mainnet service publishes an `ai` endpoint today, so start with the local trial above; with a real provider, use `tapeapi-verify <provider name>` (Claude Code and Codex can point at it) or `createVerifyingFetch` in your code | [Call a service](docs/guides/consume.md) · [Try it](#try-it) |
+| **Running an AI service** (new-api, a gateway, your own models) | Run `docker compose up` in [`examples/new-api-sidecar`](examples/new-api-sidecar/), publish your price table in the [holder console](https://tapeapi.fun/console/), point your users' base URL at the sidecar, then run `tapeapi-doctor <your name>` | [For AI providers](docs/guides/ai-providers.md) |
+| **An MCP server author** | Run the [signing proxy](examples/mcp-proxy/) in front of your server, then publish the manifest with the console | [Tape out your MCP server](docs/guides/mcp.md#tape-out-your-own-mcp-server) |
+| **A Claude, Cursor or other MCP user** | Add `https://api.tapeapi.fun/mcp` as a connector | [MCP](docs/guides/mcp.md) |
+| **A TapeOut circuit holder** | Open your circuit's container and activate its name, then generate a service key, sign the delegation and publish the manifest in the console | [Run a service](docs/guides/provide.md) |
+| **Building or hiring an agent** (experimental) | Check it before it calls: `npx tapeapi passport <name>` (after the two installs below this table) resolves its Agent Passport, read-only, with exit status 0 only for CONFIRMED (no CONFIRMED passport is known on mainnet yet); `tapeapi receipts statement` sums what its receipts claim to have cost | [Agent Passport](docs/guides/passport.md) · [Policy circuits](docs/guides/policy-circuit.md) · [Reconcile](docs/guides/reconcile.md) |
+| **An app developer** | Check AI receipts with `createVerifyingFetch`; start channels and groups from [`examples/group-chat`](examples/group-chat/) | [Channels](docs/guides/channels.md) · [Groups](docs/guides/groups.md) |
+| **Hiring an agent for a container, or building one** (experimental) | Run `node examples/agent-service/hire.mjs` from a checkout and read what each step asks a wallet to sign | [Container agents](docs/guides/container-agents.md) |
+| **Upgrading from 2.x or 1.x** | 3.0 has five breaking changes ([below](#upgrading)); from 1.x also search your code for `conform`, `labels`, the top-level `TapeAPIError` aliases and `CHANNEL_INVALID`, and add `conform: false` where you use your own addresses or a local chain | [Upgrading to 3.0](docs/guides/upgrade-3.0.md) · [Upgrading to 2.0](docs/guides/upgrade-2.0.md) |
+
+**Agent Passport, from an empty directory:** install the SDK, then the passport package of the same release, then run the command.
+
+```bash
+npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz
+npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-passport-0.2.0.tgz
+npx tapeapi passport 4246.0.tape    # a TapeOut name (an example); exit status 0 only for CONFIRMED
+```
 
 [![CI](https://github.com/BruceLanLan/tapeapi/actions/workflows/ci.yml/badge.svg)](https://github.com/BruceLanLan/tapeapi/actions/workflows/ci.yml)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
@@ -19,38 +66,23 @@ TapeAPI is the signed API layer of [TapeOut](https://tapeout.net). Put a sidecar
 
 ## Status
 
-> **The latest release is 3.0.0 (2026-11-06).** Everything live today is free. **Stable:** everything not marked `@experimental` or `@internal`; code written to the 3.0 docs keeps working in every 3.x release. **Experimental, outside the compatibility promise:** the three new packages (`@tapeapi/interop`, `@tapeapi/passport`, `@tapeapi/policy-circuit`, all 0.1.0), `@tapeapi/sdk/agent`, `@tapeapi/sdk/review`, and paid calls (TAPI-22), which are not deployed: the escrow contract is **not audited and not deployed**. **Support:** 2.x receives security fixes for 6 months after 3.0.0, 1.x until 2027-04-12, the 0.x packages none (fixes only in a new 0.x release). Nothing here has had a third-party audit. **Security note:** on 1.0.0 to 1.4.0, streamed AI receipt verification could, under particular chunking, report a truncated or content-injected stream as verified; it was fixed in 1.5.0 ([release notes](https://github.com/BruceLanLan/tapeapi/releases/tag/v1.5.0)).
+> **The latest release is 4.0.0.** Everything live today is free. **Stable:** everything not marked `@experimental` or `@internal`; code written to the 3.0 docs keeps working in 4.0.0 on Node.js 24 or later (the Node.js 24 floor is 4.0's one breaking change) and in every 3.x release. **Experimental, outside the compatibility promise:** the 0.x packages (`@tapeapi/verify` 0.1.0, `@tapeapi/pay` 0.1.0, `@tapeapi/interop` 0.1.1, `@tapeapi/passport` 0.2.0, `@tapeapi/policy-circuit` 0.1.1), `@tapeapi/sdk/agent`, `@tapeapi/sdk/review`, and paid calls (TAPI-22), which are not deployed: the escrow contract is **not audited and not deployed**. **Support:** security fixes for 3.x until 2027-08-07, 2.x until 2027-05-06, 1.x until 2027-04-12, the 0.x packages none (fixes only in a new 0.x release). Nothing here has had a third-party audit. **Security note:** on 1.0.0 to 1.4.0, streamed AI receipt verification could, under particular chunking, report a truncated or content-injected stream as verified; it was fixed in 1.5.0 ([release notes](https://github.com/BruceLanLan/tapeapi/releases/tag/v1.5.0)).
 
-## Start here
+## New in 4.0
 
-- **You run an AI service** (new-api, a gateway, your own models): run `docker compose up` in [`examples/new-api-sidecar`](examples/new-api-sidecar/), publish your price table in the [holder console](https://tapeapi.fun/console/), point your users' base URL at the sidecar, then run `tapeapi-doctor <your name>`. Guide: [For AI providers](docs/guides/ai-providers.md).
-- **You call a service:** install the SDK from the release (Node.js 22 or later), then check every answer with `tapeapi-verify <provider name>`, which Claude Code and Codex can point at, or with `createVerifyingFetch` in your code. Guide: [Call a service](docs/guides/consume.md); the commands are under [Try it](#try-it).
+4.0 has one theme: verify first, then pay. Nothing is removed: every import, option and command of 3.0.0 works in 4.0.0 with the same results. The one breaking change is the Node.js 24 floor. [Upgrading to 4.0](docs/guides/upgrade-4.0.md)
 
-  ```bash
-  npm install https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz
-  ```
-
-- **You build or hire an agent:** check it before it calls. `tapeapi passport <name>` resolves its Agent Passport (needs the passport package of the same release) and `tapeapi receipts statement` sums what its receipts claim to have cost. Guides: [Agent Passport](docs/guides/passport.md), [Policy circuits](docs/guides/policy-circuit.md), [Reconcile](docs/guides/reconcile.md), [Container agents](docs/guides/container-agents.md).
-
-  ```bash
-  tapeapi passport 4246.0.tape        # a TapeOut name (an example); exit status 0 only for CONFIRMED
-  ```
-
-| You are | First step | Guide |
-|---|---|---|
-| **An MCP server author** | Run the [signing proxy](examples/mcp-proxy/) in front of your server, then publish the manifest with the console | [Tape out your MCP server](docs/guides/mcp.md#tape-out-your-own-mcp-server) |
-| **A Claude, Cursor or other MCP user** | Add `https://api.tapeapi.fun/mcp` as a connector | [MCP](docs/guides/mcp.md) |
-| **A TapeOut circuit holder** | Open your circuit's container and activate its name, then generate a service key, sign the delegation and publish the manifest in the console | [Run a service](docs/guides/provide.md) |
-| **An app developer** | Check AI receipts with `createVerifyingFetch`; start channels and groups from [`examples/group-chat`](examples/group-chat/) | [Channels](docs/guides/channels.md) · [Groups](docs/guides/groups.md) |
-| **Hiring an agent for a container, or building one** (experimental) | Run `node examples/agent-service/hire.mjs` from a checkout and read what each step asks a wallet to sign | [Container agents](docs/guides/container-agents.md) |
-| **Upgrading from 2.x or 1.x** | 3.0 has five breaking changes ([below](#upgrading)); from 1.x also search your code for `conform`, `labels`, the top-level `TapeAPIError` aliases and `CHANNEL_INVALID`, and add `conform: false` where you use your own addresses or a local chain | [Upgrading to 3.0](docs/guides/upgrade-3.0.md) · [Upgrading to 2.0](docs/guides/upgrade-2.0.md) |
+- **`@tapeapi/verify` 0.1.0** (experimental): the offline verification core (canonical JSON, the digests, signer recovery) as a package of its own that runs in a browser as it is, with no network and no chain reads. The SDK depends on it and re-exports the same functions. [Offline verification](docs/guides/verify.md)
+- **`@tapeapi/pay` 0.1.0** (experimental, frozen): the SDK's payment names under a package of their own; every name is the SDK's own object. The escrow contract is still **not audited and not deployed**.
+- **Also in 4.0.0:** a strict read asks again when a node is a few blocks behind the pinned block; `tapeapi-mcp` lists two read-only checks, `inspect` and `passport`; `@tapeapi/passport` 0.2.0 and the holder's listing signature in the [console](https://tapeapi.fun/console/); the [passport lookup page](https://tapeapi.fun/passport/). [CHANGELOG](CHANGELOG.md)
+- **Install from the GitHub Release.** Nothing is on npm; install `@tapeapi/verify`'s tarball together with the SDK's (see [Try it](#try-it)).
 
 ## New in 3.0
 
 3.0 has one theme: before you let an agent call, check it yourself. The new pieces are experimental and outside the compatibility promise; what 2.x did, 3.0 still does, except the five changes under "Upgrading" below. The live services answer as 2.5.0 does, except for the version number.
 
-- **Agent Passport** (`tapeapi passport <name>` and `@tapeapi/passport` 0.1.0). Read-only: one wallet holds both an ERC-8004 identity and a TapeOut circuit, and the holder published the link. Every read is at one pinned block and the nodes of at least two operators must agree; the answer is one state word (`CONFIRMED`, `BROKEN`, `UNAVAILABLE`, ...) with a named reason, and reads that do not agree give "unknown", never a guess. It follows the open draft [TAPs #83](https://github.com/TapeOutProtocol/TAPs/pull/83) (submitted, in review, not merged); the package implements the text at head `cae25e6`, the draft has been updated since, and each result carries the head it was read against. *Limits:* a passport says nothing about the code an agent runs or whether it is honest, and no CONFIRMED passport is known on mainnet yet. [Agent Passport](docs/guides/passport.md)
-- **Policy circuits** (`@tapeapi/policy-circuit` 0.1.0). The principal writes a spending rule as a small circuit, fixed by its hash and bound to an account by signature; the other side re-runs the request on its own machine, and the gatekeeper's `admit()` denies whenever it cannot tell (no circuit, wrong hash, expired or revoked binding, new holder, revocations unreadable). It follows the open draft [TAPs #84](https://github.com/TapeOutProtocol/TAPs/pull/84) at head `0b73174` (submitted, in review, now a draft pull request, not merged). *Limits:* it is an off-chain check that binds only the parties that run it, deploys nothing and sends no transaction. [Policy circuits](docs/guides/policy-circuit.md)
+- **Agent Passport** (`tapeapi passport <name>` and `@tapeapi/passport` 0.2.0, released with 4.0.0; 3.0.0 carried 0.1.0). Read-only: one wallet holds both an ERC-8004 identity and a TapeOut circuit, and the holder published the link. Every read is at one pinned block and the nodes of at least two operators must agree; the answer is one state word (`CONFIRMED`, `BROKEN`, `UNAVAILABLE`, ...) with a named reason, and reads that do not agree give "unknown", never a guess. It follows the open draft [TAPs #83](https://github.com/TapeOutProtocol/TAPs/pull/83) (submitted, in review, not merged); the package (0.2.0) follows the text at head `cbf4e03`, and each result carries the head it was read against. *Limits:* a passport says nothing about the code an agent runs or whether it is honest, and no CONFIRMED passport is known on mainnet yet. [Agent Passport](docs/guides/passport.md)
+- **Policy circuits** (`@tapeapi/policy-circuit` 0.1.0). The principal writes a spending rule as a small circuit, fixed by its hash and bound to an account by signature; the other side re-runs the request on its own machine, and the gatekeeper's `admit()` denies whenever it cannot tell (no circuit, wrong hash, expired or revoked binding, new holder, revocations unreadable). It follows the open draft [TAPs #84](https://github.com/TapeOutProtocol/TAPs/pull/84) at head `0b73174` (submitted, now a draft PR, not merged). *Limits:* it is an off-chain check that binds only the parties that run it, deploys nothing and sends no transaction. [Policy circuits](docs/guides/policy-circuit.md)
 - **Spend statement and local budget.** `tapeapi receipts statement` sums what the receipts claim by service, model and UTC day, next to your limits; a client-side budget refuses a call that would go over a limit before it is sent. Both build on the signed receipts and `tapeapi reconcile` of 2.x, whose formats do not change. *Limits:* a receipt proves only what its signer said, and nothing signs the statement. [Reconcile](docs/guides/reconcile.md)
 - **Also experimental in 3.0:** visitor grants between container apps (`@tapeapi/interop` 0.1.0, a prototype with no TAP behind it, [TAPI-28](spec/TAPI-28.md)); an x402 batch-settlement backend for bounded agents (`enforcement: 'x402-batch'`, off by default, payers that are ordinary wallets only, never run on mainnet); a receipt-reference proposal (`ai.receiptRef`, off by default). Every paid call now checks the escrow's token first and is refused with an unsigned 503 when it cannot. The escrow contract is still **not audited and not deployed**. [CHANGELOG](CHANGELOG.md)
 
@@ -96,30 +128,21 @@ It does **not prove which model actually ran**: a provider could label a cheaper
 curl -s https://api.tapeapi.fun/tapeapi/v1/bnbUsd -H 'content-type: application/json' -d '{"id":"1","params":{}}'
 ```
 
-curl shows the signed envelope but checks nothing. The SDK checks it. It is not on npm yet; install it from the GitHub release (Node.js 22 or later):
+curl shows the signed envelope but checks nothing. The SDK checks it.
+
+**Install from the GitHub release.** There is no `@tapeapi` organisation on npm yet, so installing by name fails with a 404; install the SDK from the release's package instead (Node.js 24 or later). The addresses below name the release this README ships with:
 
 ```bash
-npm install https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz
+npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz
 ```
 
-The server package (`@tapeapi/server`: providers, the AI sidecar, the MCP proxy) depends on this SDK, which is not on npm either, so installed alone it fails with a 404: install both in one command, `npm install https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-server-3.0.0.tgz`.
+Once it is installed, the `try.mjs` from the top runs in that directory as it is. The server package (`@tapeapi/server`: providers, the AI sidecar, the MCP proxy) depends on this SDK, which is not on npm either, so installed alone it fails with a 404: install both in one command, `npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-server-4.0.0.tgz`.
 
-```js
-// try.mjs: node try.mjs
-import { createTapeAPI, rpcUrlsFor } from '@tapeapi/sdk'
-
-const api = createTapeAPI({ rpcUrls: rpcUrlsFor(56) })   // nodes of 3 distinct operators; most reads need 2 to agree,
-                                                          // ownerOf and eth_chainId need all 3 (strict)
-const service = await api.resolve('11.1013.tape')         // TAP-10 / TAP-11 §2: one pinned block, opened, activated
-const { result, verified } = await api.call(service, 'bnbUsd', {})
-console.log(result.bnbUsd, verified)                      // true only after the signature checked out
-```
-
-**Claude Code and Codex** cannot read receipts themselves. Run the local verifying proxy and point them at it:
+**Claude Code and Codex** cannot read receipts themselves. Run the local verifying proxy and point them at it. No mainnet service publishes an `ai` endpoint today, so `42.1013.tape` below is only an example name, to be replaced with an AI provider's name once there is one:
 
 ```bash
 # Terminal 1 (it keeps running). 42.1013.tape is an example name: put your AI provider's TapeOut name here
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi-verify 42.1013.tape
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi-verify 42.1013.tape
 ```
 
 ```bash
@@ -216,32 +239,32 @@ No outside provider has published a price table on chain yet, so this was run ag
 
 ## Specifications and TAP status
 
-These are TapeAPI's own specifications, not TAPs. TapeOut publishes its standards as TAPs, numbered by its editors in [TapeOutProtocol/TAPs](https://github.com/TapeOutProtocol/TAPs) under TAP-01. We submitted fourteen TAP drafts for parts of them: eight on 2026-09-30 and 2026-10-01, two on the container-agent formats on 2026-10-04 and 2026-10-05, two on 2026-10-08 (payment vouchers, reviews), and two on 2026-10-13 (escrow channels, bounded agents). Seven are merged as Drafts (TAP-11, TAP-13, TAP-14, TAP-15, TAP-16, TAP-17, TAP-18; merging is not adoption) and seven are submitted (in review): #20, #28, #49, #52, #54, #59 and #60 (#60 is now a draft PR). One more draft, an Information draft, #61 (a privacy map), is submitted (in review). Editors review the format, not the merits (TAP-01 §4), so a merge into Draft is not adoption. TAPI-20 to TAPI-27 (with the version 2 of TAPI-26 and TAPI-27) remain the basis of the compatibility promise.
+These are TapeAPI's own specifications, not TAPs. TapeOut publishes its standards as TAPs, numbered by its editors in [TapeOutProtocol/TAPs](https://github.com/TapeOutProtocol/TAPs) under TAP-01. We submitted fourteen TAP drafts for parts of them: eight on 2026-09-30 and 2026-10-01, two on the container-agent formats on 2026-10-04 and 2026-10-05, two on 2026-10-08 (payment vouchers, reviews), and two on 2026-10-13 (escrow channels, bounded agents). Nine are merged as Drafts (TAP-11, TAP-13 to TAP-19, and TAP-21; merging is not adoption) and of the other five, one is submitted (in review): #52; three are submitted, now draft PRs: #54, #59 and #60; and #49 is closed. One more draft, an Information draft, #61 (a privacy map), is closed. Editors review the format, not the merits (TAP-01 §4), so a merge into Draft is not adoption. TAPI-20 to TAPI-27 (with the version 2 of TAPI-26 and TAPI-27) remain the basis of the compatibility promise.
 
-| Our spec | Draft (pull request) | Status, as of 2026-11-06 |
+| Our spec | Draft (pull request) | Status, as of 2026-12-03 |
 |---|---|---|
 | TAPI-20 (core: §3.1 to §3.4, §3.6, §3.10) | Service identity and manifest, [#8](https://github.com/TapeOutProtocol/TAPs/pull/8) | Merged on 2026-10-01 as [TAP-11](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-11.md), Draft. The 2.0 default resolves as its §2 says |
 | TAPI-21 | Signed responses, [#10](https://github.com/TapeOutProtocol/TAPs/pull/10) | Merged on 2026-10-04 as [TAP-13](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-13.md), Draft |
 | TAPI-26 (v2) | Private channels, [#12](https://github.com/TapeOutProtocol/TAPs/pull/12) | Merged on 2026-11-03 as [TAP-14](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-14.md), Draft (merging is not adoption); uses the `tape-channel/` labels the editors asked for, the 2.0 default |
 | TAPI-20 §3.8, TAPI-21 | MCP tool binding, [#16](https://github.com/TapeOutProtocol/TAPs/pull/16) | Merged on 2026-11-03 as [TAP-15](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-15.md), Draft (merging is not adoption); the drafts it requires (TAP-11, TAP-13) are merged as Drafts too |
 | TAPI-23 | Attested reads from independent services, [#18](https://github.com/TapeOutProtocol/TAPs/pull/18) | Merged on 2026-11-03 as [TAP-16](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-16.md), Draft (merging is not adoption); the drafts it requires (TAP-11, TAP-13) are merged as Drafts too |
-| TAPI-27 (v2, format 1 only) | Private groups, [#20](https://github.com/TapeOutProtocol/TAPs/pull/20) | Submitted (in review); uses the `tape-group/` labels the editors asked for, the 2.0 default |
+| TAPI-27 (v2, format 1 only) | Private groups, [#20](https://github.com/TapeOutProtocol/TAPs/pull/20) | Merged on 2026-11-10 as [TAP-19](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-19.md), Draft (merging is not adoption); uses the `tape-group/` labels the editors asked for, the 2.0 default |
 | TAPI-20 §3.9, TAPI-21 §3.5 | AI usage receipts, [#26](https://github.com/TapeOutProtocol/TAPs/pull/26) | Merged on 2026-11-03 as [TAP-17](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-17.md), Draft (merging is not adoption); revised after the editors' answers in #25 |
-| TAPI-20 §3.2 (proof mode, informative) | Proof-verified reads, [#28](https://github.com/TapeOutProtocol/TAPs/pull/28) | Submitted (in review) |
+| TAPI-20 §3.2 (proof mode, informative) | Proof-verified reads, [#28](https://github.com/TapeOutProtocol/TAPs/pull/28) | Merged on 2026-11-10 as [TAP-21](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-21.md), Draft (merging is not adoption) |
 | Container agent mandates and task messages, phase 0 (no TAPI spec) | [#47](https://github.com/TapeOutProtocol/TAPs/pull/47) | Merged on 2026-11-03 as [TAP-18](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-18.md), Draft (merging is not adoption) |
-| The agent member of the service manifest (the listing part of #41) | [#49](https://github.com/TapeOutProtocol/TAPs/pull/49) | Submitted (in review) |
+| The agent member of the service manifest (the listing part of #41) | [#49](https://github.com/TapeOutProtocol/TAPs/pull/49) | Closed |
 | TAPI-22 §3.1, §3.2, §3.6 | Payment vouchers: prices in US dollars, settled in BEM, [#52](https://github.com/TapeOutProtocol/TAPs/pull/52) | Submitted (in review) |
-| No TAPI spec (`@tapeapi/sdk/review`) | Evidence-backed reviews between containers, [#54](https://github.com/TapeOutProtocol/TAPs/pull/54) | Submitted (in review) |
-| TAPI-22 §3.3 to §3.5 (the escrow interface) | Escrow channels for paying container services (Standards), [#59](https://github.com/TapeOutProtocol/TAPs/pull/59) | Submitted (in review) |
+| No TAPI spec (`@tapeapi/sdk/review`) | Evidence-backed reviews between containers, [#54](https://github.com/TapeOutProtocol/TAPs/pull/54) | Submitted, now a draft PR |
+| TAPI-22 §3.3 to §3.5 (the escrow interface) | Escrow channels for paying container services (Standards), [#59](https://github.com/TapeOutProtocol/TAPs/pull/59) | Submitted, now a draft PR |
 | Container agents, phase 1: bounded agents (no TAPI spec) | Container agent mandates enforced by escrow channels, phase 1, [#60](https://github.com/TapeOutProtocol/TAPs/pull/60) | Submitted, now a draft PR |
-| No TAPI spec (an Information draft) | Privacy map for container sites, messages and services (Information), [#61](https://github.com/TapeOutProtocol/TAPs/pull/61) | Submitted (in review) |
+| No TAPI spec (an Information draft) | Privacy map for container sites, messages and services (Information), [#61](https://github.com/TapeOutProtocol/TAPs/pull/61) | Closed |
 | Edits to TAP-11 | Security note on `verifyingContract` [#35](https://github.com/TapeOutProtocol/TAPs/pull/35) and Chinese translation [#36](https://github.com/TapeOutProtocol/TAPs/pull/36); dropping the `TAP-26/` label mention [#51](https://github.com/TapeOutProtocol/TAPs/pull/51); two sentences on `priceBEM` as a per-call upper bound and the escrow's chain [#53](https://github.com/TapeOutProtocol/TAPs/pull/53); the reference implementation brought up to date, with a mainnet vector that ends in `resolved` [#55](https://github.com/TapeOutProtocol/TAPs/pull/55) | #35 and #36 merged on 2026-10-04; #51, #53 and #55 merged on 2026-11-03 |
 | Edits to TAP-13 | Wording on reserved names, [#46](https://github.com/TapeOutProtocol/TAPs/pull/46); an outdated sentence in the reference implementation section [#56](https://github.com/TapeOutProtocol/TAPs/pull/56) | #46 merged on 2026-10-05; #56 merged on 2026-11-03 |
-| Further edits to TAP-11, TAP-13, TAP-14, TAP-15, TAP-16, TAP-17 and TAP-18 | Thirteen small wording and rule edits, [#89](https://github.com/TapeOutProtocol/TAPs/pull/89) to [#101](https://github.com/TapeOutProtocol/TAPs/pull/101) | Submitted (in review) |
+| Further edits to TAP-11, TAP-13, TAP-14, TAP-15, TAP-16, TAP-17 and TAP-18 | Thirteen small wording and rule edits, [#89](https://github.com/TapeOutProtocol/TAPs/pull/89) to [#101](https://github.com/TapeOutProtocol/TAPs/pull/101) | Submitted, now draft PRs |
 
-Not counted above: four later drafts related to 3.0, none merged. Agent passports, [#83](https://github.com/TapeOutProtocol/TAPs/pull/83), submitted (in review), followed by the experimental `@tapeapi/passport`; the policy circuit gate, [#84](https://github.com/TapeOutProtocol/TAPs/pull/84), submitted, now a draft PR, followed by the experimental `@tapeapi/policy-circuit`; circuit jobs, [#85](https://github.com/TapeOutProtocol/TAPs/pull/85), submitted, now a draft PR, described in a guide only; and visitor grants for container service calls, [#77](https://github.com/TapeOutProtocol/TAPs/pull/77), submitted (in review). `@tapeapi/passport` implements the text of #83 at head `cae25e6`; the draft has been updated since (it is now at `cbf4e03`), and a package that follows the new text is planned. The experimental `@tapeapi/interop` implements our own [TAPI-28](spec/TAPI-28.md), which is not a TAP, rather than #77.
+Not counted above: four later drafts related to 3.0, none merged. Agent passports, [#83](https://github.com/TapeOutProtocol/TAPs/pull/83), submitted (in review), followed by the experimental `@tapeapi/passport`; the policy circuit gate, [#84](https://github.com/TapeOutProtocol/TAPs/pull/84), submitted, now a draft PR, followed by the experimental `@tapeapi/policy-circuit`; circuit jobs, [#85](https://github.com/TapeOutProtocol/TAPs/pull/85), submitted, now a draft PR, described in a guide only; and visitor grants for container service calls, [#77](https://github.com/TapeOutProtocol/TAPs/pull/77), submitted, now a draft PR. `@tapeapi/passport` 0.2.0 follows the text of #83 at head `cbf4e03` (0.1.0, in the 3.0.0 release, followed `cae25e6`). The experimental `@tapeapi/interop` implements our own [TAPI-28](spec/TAPI-28.md), which is not a TAP, rather than #77.
 
-TAPI-22 (other than §3.1 to §3.6), TAPI-24 and TAPI-25 have not been submitted. The five drafts that got numbers on 2026-11-03 (TAP-14 to TAP-18) are named by number above; the others are named by pull request until the editors number them.
+TAPI-22 (other than §3.1 to §3.6), TAPI-24 and TAPI-25 have not been submitted. The drafts that got numbers on 2026-11-03 (TAP-14 to TAP-18) and on 2026-11-10 (TAP-19, TAP-21) are named by number above; the others are named by pull request until the editors number them.
 
 | Spec | Title | Status |
 |---|---|---|
@@ -304,7 +327,7 @@ TAP-10 and TAP-11 were merged as Drafts (a merge is not an adoption), so their t
 
 #### Other breaking changes
 
-- **Private channels and groups use TAPI-26 v2 and TAPI-27 v2 by default:** labels that begin with `tape-channel/` and `tape-group/` instead of `TAP-26/` and `TAP-27/`, as the TAPs editors asked while reviewing the drafts #12 (now TAP-14) and #20. `labels: 'v1'` selects version 1 (deprecated in 2.x, not removed in 2.x). The two versions do not interoperate, and nothing fails open: a mismatched pair times out or gets a named mismatch (`data.labels`, `data.peerLabels`). A group keeps its version for life, so a 1.x group resumes as a version-1 group. Channel records, relays and ChannelBus are unchanged; holders sign nothing again.
+- **Private channels and groups use TAPI-26 v2 and TAPI-27 v2 by default:** labels that begin with `tape-channel/` and `tape-group/` instead of `TAP-26/` and `TAP-27/`, as the TAPs editors asked while reviewing the drafts #12 (now TAP-14) and #20 (now TAP-19). `labels: 'v1'` selects version 1 (deprecated in 2.x, not removed in 2.x). The two versions do not interoperate, and nothing fails open: a mismatched pair times out or gets a named mismatch (`data.labels`, `data.peerLabels`). A group keeps its version for life, so a 1.x group resumes as a version-1 group. Channel records, relays and ChannelBus are unchanged; holders sign nothing again.
 - **`TapeAPIError` loses the deprecated top-level aliases** of the fields in `e.data`: read `e.data.*`, where every detail has been since 1.0 (the list is in the upgrade guide).
 - **The channel module reports a mistake in your own options or arguments as `INVALID_ARGUMENT`**, like every other module; TAPI-26 data that fails stays `CHANNEL_INVALID`.
 
@@ -325,7 +348,7 @@ Phase 0 (1.7) records who may act for a container and on which task, and enforce
 - **Restarts.** With a key vault (`passphraseKeyVault`: scrypt and XChaCha20-Poly1305), the agent's session keys and, in `examples/agent-service`, its order records are kept sealed; `resume` continues an order after a restart and never one that was stopped, revoked or expired.
 - **What a delivery says about money.** A delivery may carry the agent's signed spend statement, reconciled against the chain and the receipts.
 
-**The limits.** The escrow contract this relies on (TAPI-22, `contracts/src/TapeAPIEscrow.sol`) is **not audited and not deployed** on any chain, and the SDK's list of audited escrows is empty, so none of this works on mainnet. It is checked on the SDK's fake chain (`node --test examples/agent-service/agent-service-spend.test.mjs`) and, for the transactions and vouchers, against a local copy of the escrow (`cd contracts && forge test --match-path 'test/Phase1*'`). It is experimental and outside the compatibility promise. The phase-1 TAP draft is submitted as [TapeOutProtocol/TAPs#60](https://github.com/TapeOutProtocol/TAPs/pull/60) (submitted, now a draft PR), and the escrow interface it relies on as [#59](https://github.com/TapeOutProtocol/TAPs/pull/59) (in review).
+**The limits.** The escrow contract this relies on (TAPI-22, `contracts/src/TapeAPIEscrow.sol`) is **not audited and not deployed** on any chain, and the SDK's built-in list of escrows it accepts by default is empty, so none of this works on mainnet. It is checked on the SDK's fake chain (`node --test examples/agent-service/agent-service-spend.test.mjs`) and, for the transactions and vouchers, against a local copy of the escrow (`cd contracts && forge test --match-path 'test/Phase1*'`). It is experimental and outside the compatibility promise. The phase-1 TAP draft is submitted as [TapeOutProtocol/TAPs#60](https://github.com/TapeOutProtocol/TAPs/pull/60) (submitted, now a draft PR), and the escrow interface it relies on as [#59](https://github.com/TapeOutProtocol/TAPs/pull/59) (submitted, now a draft PR).
 
 </details>
 
@@ -336,7 +359,7 @@ Phase 0 (1.7) records who may act for a container and on which task, and enforce
 
 - **Container agents** (experimental). Phase 0 (1.7): a holder-signed mandate, a task thread from offer to acceptance, and a read-only payment check, with no new contract and no enforcement. Bounded agents (2.0): a mandate that names funds, enforced by escrow channels, on local chains and in tests only. [Container agents](docs/guides/container-agents.md) · [Bounded agents](#bounded-agents-experimental-not-usable-on-mainnet)
 - **Prices in US dollars, paid in BEM** ([TAPI-22](spec/TAPI-22.md) §3.6; the TAP draft [#52](https://github.com/TapeOutProtocol/TAPs/pull/52); submitted, in review). A manifest may price methods in US dollars; a provider states a BEM rate in a signed quote, the client checks it against on-chain reference pools before it signs a voucher, and every priced answer carries a signed charge record. A method's `priceBEM` stays the most one call can cost. A manifest without `usdPricing` answers and pays byte for byte as before. No escrow is deployed, so nothing is charged.
-- **Reviews between containers** (`@tapeapi/sdk/review`; the TAP draft [#54](https://github.com/TapeOutProtocol/TAPs/pull/54); submitted, in review). A review is signed by the reviewer's holder or delegate and counts only with evidence: a signed answer the reviewer received, or a task thread between the two containers. Summaries count distinct reviewers and holders, never amounts. `tapeapi-verify review <name>` prints them.
+- **Reviews between containers** (`@tapeapi/sdk/review`; the TAP draft [#54](https://github.com/TapeOutProtocol/TAPs/pull/54); submitted, now a draft PR). A review is signed by the reviewer's holder or delegate and counts only with evidence: a signed answer the reviewer received, or a task thread between the two containers. Summaries count distinct reviewers and holders, never amounts. `tapeapi-verify review <name>` prints them.
 - **Earlier releases, kept for the record.** Resolution as TapeOut's official TAPs say (1.4 as the opt-in `conform: 'tap10'`, the default since 2.0); MCP tools and private channels and groups (Stable since 1.0); streamed AI receipts with usage you can check (1.5 to 1.6): a streamed receipt fails when the stream was cut short or had content added, and the opt-in `requestUsage` puts the usage of a streamed OpenAI Chat answer inside the signed stream so it is checked like a whole answer's (it does not prove the upstream's own count), see [Streamed usage: three ways](docs/guides/ai-providers.md#the-usage-of-a-streamed-chat-answer-three-ways). Guides: [MCP](docs/guides/mcp.md) · [Channels](docs/guides/channels.md) · [Groups](docs/guides/groups.md).
 
 What 2.0 promised, as it was:
@@ -357,11 +380,11 @@ What 2.0 promised, as it was:
 
 ## Fees
 
-No mandatory protocol fee; a default 1% maintenance contribution that any provider can turn off; the operator has no fee switch. The contribution applies only when a paid channel settles, out of the provider's share, and the user's price does not change. A provider can also set more, up to the contract's cap of 20%. The paid-call escrow is not deployed, so **no call is charged today**. AI providers bill their users off chain as they do now; the prices in their manifest are published, not settled. The escrow that goes to audit is planned to hold BEM first, with the USDT peg and WBNB on demand ([TAPI-22](spec/TAPI-22.md) §3.5). See [docs/FEES.md](docs/FEES.md).
+TapeAPI takes no contribution or fee of any kind, and the operator has no fee switch. The escrow contract in `contracts/src` (not audited, not deployed) still contains a contribution mechanism (`DEFAULT_CONTRIBUTION_BPS = 100`, `setContribution`, `treasuryAccrued`); it must be removed from the contract before any deployment. The paid-call escrow is not deployed, so **no call is charged today**. AI providers bill their users off chain as they do now; the prices in their manifest are published, not settled. The escrow that goes to audit is planned to hold BEM first, with the USDT peg and WBNB on demand ([TAPI-22](spec/TAPI-22.md) §3.5). See [docs/FEES.md](docs/FEES.md).
 
 ## Repository
 
-[`sdk/`](sdk/) `@tapeapi/sdk` (resolve, call, verify, AI receipts, channels, groups, MCP, container agents, reviews) · [`server/`](server/) `@tapeapi/server` (providers, the AI sidecar, the MCP proxy) · [`contracts/`](contracts/) (ChannelBus, and the experimental escrow and directory) · [`spec/`](spec/) (the specs, test vectors, the Python verifier) · [`examples/`](examples/) · [`conformance/`](conformance/) · [`site/`](site/) (the website) · [`docs/`](docs/README.md). Contract addresses are in the [introduction](docs/guides/introduction.md#on-chain-addresses).
+[`sdk/`](sdk/) `@tapeapi/sdk` (resolve, call, verify, AI receipts, channels, groups, MCP, container agents, reviews) · [`server/`](server/) `@tapeapi/server` (providers, the AI sidecar, the MCP proxy) · [`verify/`](verify/) `@tapeapi/verify` (3.2 candidate, 0.1.0, experimental, in no release yet: the offline verification core, canonical JSON and signature recovery, that the SDK re-exports) · [`pay/`](pay/) `@tapeapi/pay` (3.2 candidate, 0.1.0, experimental and frozen, in no release yet: the SDK's payment names re-exported; the code still lives in the SDK in 3.x) · [`contracts/`](contracts/) (ChannelBus, and the experimental escrow and directory) · [`spec/`](spec/) (the specs, test vectors, the Python verifier) · [`examples/`](examples/) · [`conformance/`](conformance/) · [`site/`](site/) (the website) · [`docs/`](docs/README.md). Contract addresses are in the [introduction](docs/guides/introduction.md#on-chain-addresses).
 
 Report security issues privately as described in [SECURITY.md](SECURITY.md). Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 

@@ -1,17 +1,17 @@
 # syntax=docker/dockerfile:1.7
-# The TapeAPI signing sidecar for LiteLLM Proxy: Node 22 on Alpine, @tapeapi/sdk and @tapeapi/server installed from THIS
+# The TapeAPI signing sidecar for LiteLLM Proxy: Node 24 on Alpine, @tapeapi/sdk and @tapeapi/server installed from THIS
 # checkout (the named build contexts `sdk` and `server`), plus the two entry files it runs: the new-api package's
 # (examples/new-api-sidecar/server.mjs, context `newapi`), which does the work, and this package's server.mjs, which
 # gives it LiteLLM's profile. They sit at their repository paths, so the image runs exactly the code you have read.
 # Nothing here fetches TapeAPI code from the network; npm fetches only the SDK's three pinned @noble dependencies.
-# 给 LiteLLM Proxy 用的 TapeAPI 签名旁路：Node 22（Alpine），@tapeapi/sdk 与 @tapeapi/server 取自**本次检出**（命名构建上下文
+# 给 LiteLLM Proxy 用的 TapeAPI 签名旁路：Node 24（Alpine），@tapeapi/sdk 与 @tapeapi/server 取自**本次检出**（命名构建上下文
 # sdk 与 server），外加它运行的两个入口文件：new-api 一键包的 server.mjs（上下文 newapi，真正干活的那个）和本包的 server.mjs
 # （给它换上 LiteLLM 的配置）。两个文件放在与仓库相同的路径上，镜像里运行的就是你读过的代码。npm 只下载 SDK 固定版本的三个 @noble 依赖。
 #
 # Without compose / 不用 compose 时:
 #   docker build --build-context sdk=../../sdk --build-context server=../../server \
 #     --build-context newapi=../new-api-sidecar -t tapeapi-litellm-sidecar:3.0.0 .
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 RUN printf '{"private":true,"type":"module","workspaces":["sdk","server"]}\n' > package.json
 COPY --from=sdk package.json ./sdk/package.json

@@ -51,8 +51,8 @@ The current release is **3.0.0** (2026-11-06): five breaking changes (see the up
   carries channel frames on-chain when no relay is wanted.
 - **Playground** at [tapeapi.fun/playground](https://tapeapi.fun/playground/): resolve any service by name, see every
   check the SDK makes, call it, copy the code.
-- **Status page** at [tapeapi.fun/status](https://tapeapi.fun/status/), with a monitor scheduled about every 30 minutes
-  (GitHub may delay scheduled runs) that opens a GitHub issue when a service is down or a delegation has fewer than 14 days left.
+- **Status page** at [tapeapi.fun/status](https://tapeapi.fun/status/), with a monitor that is scheduled every 30 minutes but
+  in practice runs about every 3 to 7 hours (GitHub delays scheduled runs on this repository) and opens a GitHub issue when a service is down or a delegation has fewer than 14 days left.
 - **Docs** at [tapeapi.fun/docs](https://tapeapi.fun/docs/), in English and Chinese, generated from
   [`docs/guides/`](guides/).
 - **Holder console** at [tapeapi.fun/console](https://tapeapi.fun/console/): take a service live, publish its manifest
@@ -68,49 +68,87 @@ The current release is **3.0.0** (2026-11-06): five breaking changes (see the up
   ([TapeOutProtocol/TAPs](https://github.com/TapeOutProtocol/TAPs), TAP-01), all written against TAP-10: eight on
   2026-09-30 and 2026-10-01, two on the container-agent formats on 2026-10-04 and 2026-10-05, two on 2026-10-08, and two
   on 2026-10-13.
-  Seven are merged as Drafts (merging is not adoption): the service identity and manifest as [TAP-11](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-11.md) ([#8](https://github.com/TapeOutProtocol/TAPs/pull/8), 2026-10-01),
+  Nine are merged as Drafts (merging is not adoption): the service identity and manifest as [TAP-11](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-11.md) ([#8](https://github.com/TapeOutProtocol/TAPs/pull/8), 2026-10-01),
   signed responses as [TAP-13](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-13.md) ([#10](https://github.com/TapeOutProtocol/TAPs/pull/10), 2026-10-04), and, on 2026-11-03, private channels as [TAP-14](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-14.md) ([#12](https://github.com/TapeOutProtocol/TAPs/pull/12)),
   MCP tools as service methods as [TAP-15](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-15.md) ([#16](https://github.com/TapeOutProtocol/TAPs/pull/16)), attested reads as [TAP-16](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-16.md) ([#18](https://github.com/TapeOutProtocol/TAPs/pull/18)), AI usage receipts as
-  [TAP-17](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-17.md) ([#26](https://github.com/TapeOutProtocol/TAPs/pull/26)) and container agent mandates and task messages, phase 0, as [TAP-18](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-18.md) ([#47](https://github.com/TapeOutProtocol/TAPs/pull/47)).
-  Seven are submitted (in review): private groups [#20](https://github.com/TapeOutProtocol/TAPs/pull/20), proof-verified reads [#28](https://github.com/TapeOutProtocol/TAPs/pull/28), the agent member of the service
-  manifest [#49](https://github.com/TapeOutProtocol/TAPs/pull/49), payment vouchers (prices in US dollars, settled in BEM) [#52](https://github.com/TapeOutProtocol/TAPs/pull/52), evidence-backed reviews between
-  containers [#54](https://github.com/TapeOutProtocol/TAPs/pull/54), escrow channels for paying container services (Standards) [#59](https://github.com/TapeOutProtocol/TAPs/pull/59) and container agent mandates
-  enforced by escrow channels, phase 1, [#60](https://github.com/TapeOutProtocol/TAPs/pull/60) (submitted, now a draft PR). One more draft, an Information draft on a
-  privacy map for container sites, messages and services, [#61](https://github.com/TapeOutProtocol/TAPs/pull/61), is submitted (in review). Follow-up edits to the
+  [TAP-17](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-17.md) ([#26](https://github.com/TapeOutProtocol/TAPs/pull/26)) and container agent mandates and task messages, phase 0, as [TAP-18](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-18.md) ([#47](https://github.com/TapeOutProtocol/TAPs/pull/47)), and, on 2026-11-10,
+  private groups as [TAP-19](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-19.md) ([#20](https://github.com/TapeOutProtocol/TAPs/pull/20)) and proof-verified reads as [TAP-21](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-21.md) ([#28](https://github.com/TapeOutProtocol/TAPs/pull/28)).
+  Of the other five, one is submitted (in review): payment vouchers (prices in US dollars, settled in BEM) [#52](https://github.com/TapeOutProtocol/TAPs/pull/52).
+  Three are submitted, now draft PRs: evidence-backed reviews between containers [#54](https://github.com/TapeOutProtocol/TAPs/pull/54), escrow channels for paying container services (Standards) [#59](https://github.com/TapeOutProtocol/TAPs/pull/59) and container agent mandates
+  enforced by escrow channels, phase 1, [#60](https://github.com/TapeOutProtocol/TAPs/pull/60). One, the agent member of the service manifest [#49](https://github.com/TapeOutProtocol/TAPs/pull/49), is closed. One more draft, an Information draft on a
+  privacy map for container sites, messages and services, [#61](https://github.com/TapeOutProtocol/TAPs/pull/61), is closed. Follow-up edits to the
   merged drafts: [#51](https://github.com/TapeOutProtocol/TAPs/pull/51), [#53](https://github.com/TapeOutProtocol/TAPs/pull/53) and [#55](https://github.com/TapeOutProtocol/TAPs/pull/55) (to TAP-11) and [#56](https://github.com/TapeOutProtocol/TAPs/pull/56) (to TAP-13) were merged on 2026-11-03; thirteen
-  more small edits, [#89](https://github.com/TapeOutProtocol/TAPs/pull/89) to [#101](https://github.com/TapeOutProtocol/TAPs/pull/101), are submitted (in review).
-  The five drafts that got numbers are named by number in our documents, with the pull request next to it; the others
+  more small edits, [#89](https://github.com/TapeOutProtocol/TAPs/pull/89) to [#101](https://github.com/TapeOutProtocol/TAPs/pull/101), are submitted, now draft PRs.
+  The nine drafts that got numbers are named by number in our documents, with the pull request next to it; the others
   keep their pull request number until the editors number them.
 - **Stable status names, after the review.** Once TAP-11 is in Review and its review period ends with no unresolved
   objection, we will consider raising `data.status`, `SiteStatus` and `svc.conform` to Stable. This is a
   consideration, not a promise, and it has no date.
 - **A Standards TAP for the escrow interface, and the bounded-agents draft.** Both are submitted: the escrow interface
-  as a Standards draft, [#59](https://github.com/TapeOutProtocol/TAPs/pull/59), and the draft for bounded agents (phase 1), [#60](https://github.com/TapeOutProtocol/TAPs/pull/60); both submitted, #60 now as a draft PR.
+  as a Standards draft, [#59](https://github.com/TapeOutProtocol/TAPs/pull/59), and the draft for bounded agents (phase 1), [#60](https://github.com/TapeOutProtocol/TAPs/pull/60); both submitted, now draft PRs.
 - **Escrow: audit, then deployment.** The audit candidate (v3) is in the repository; the first instance is planned to
   hold BEM (TAPI-22 §3.5). It stays undeployed until an independent audit is done, so no channel exists, no call is
   charged, and bounded agents run on local chains and in tests only.
 - **Developer dashboard, full version.** A read-only *My services* page is live at https://tapeapi.fun/dashboard/ (add
   service names; see health, delegation expiry, links to try or renew). Next: list the circuits you hold automatically
   (needs an index), and renew and manage them from the same page.
-- **npm packages** `@tapeapi/sdk` and `@tapeapi/server`. Today both install from each GitHub release (the SDK first,
-  then the server), or are used from a clone of this repository.
+- **`@tapeapi/verify`, a 0.x package, released in 4.0.0.** The offline verification core (canonical JSON, the hex and ABI helpers a
+  digest needs, signer recovery and the EIP-191 / EIP-712 digests) moves out of the SDK into `@tapeapi/verify` 0.1.0,
+  experimental, unchanged; the SDK re-exports it, so nothing the SDK exports changes. It is outside the compatibility promise.
+- **`@tapeapi/pay`, a 0.x package, released in 4.0.0.** The payment names of `@tapeapi/sdk/agent` and the root's `usdPricing`
+  namespace, under a package of their own, `@tapeapi/pay` 0.1.0, experimental and frozen (no new payment features). In
+  3.x and 4.0 the code still lives in the SDK and this package re-exports it, so every name is the SDK's own object and nothing
+  the SDK exports changes. It is outside the compatibility promise.
+- **npm packages** `@tapeapi/sdk` and `@tapeapi/server`. Today both install from each GitHub release (the SDK together with
+  `@tapeapi/verify`, then the server), or are used from a clone of this repository.
 
 ## 3. Later
 
 - **Bounded agents and paid calls on mainnet.** Both rely on the escrow (TAPI-22, `contracts/src/TapeAPIEscrow.sol`),
   which is written and tested but **not deployed**. It will be deployed only after an independent third-party audit;
-  paid calls and bounded agents on mainnet start after that. Until then every live method is free. The version that
-  goes to audit has the default 1% contribution (a provider can set 0; the contract caps it at 20%) and is planned to
-  hold BEM first, with the USDT peg (Binance-Peg) and WBNB on demand. See [SECURITY.md](../SECURITY.md).
+  paid calls and bounded agents on mainnet start after that. Until then every live method is free. TapeAPI takes no
+  contribution or fee; the escrow contract in `contracts/src` (not audited, not deployed) still contains a contribution mechanism (`DEFAULT_CONTRIBUTION_BPS = 100`, `setContribution`, `treasuryAccrued`); it must be removed from the contract before any deployment. The version that goes to audit is planned to hold BEM first, with the USDT peg (Binance-Peg) and WBNB on demand. See [SECURITY.md](../SECURITY.md).
 - **Container agents, phase 2: a spending vault.** An agent calling whitelisted contracts within per-call and total
   caps, with immediate revocation. It needs a new contract and an audit first.
 - **Service directory.** A place to find services by what they do. It is for discovery only: resolution always goes
   to the chain, and a listing never changes what a client trusts.
 
+### What 4.0 is
+
+**4.0 has one theme: verify first, then pay.** Verification and payment stay in the same `@tapeapi/sdk`, and
+nothing is removed. The verification side works with no payment code: the offline verification package
+`@tapeapi/verify`, the review kit and `call()`. When you pay, the payment side is in the same package. The order is how
+the pieces are meant to be used, not a check the SDK enforces. Paid calls (TAPI-22) stay experimental: the escrow
+contract is **not audited and not deployed**.
+
+**Correction, 2026-11-17:** 4.0 removes nothing and keeps everything in. The payment code, the payment names,
+`./agent`, the root's `usdPricing` and the command-line tools stay in `@tapeapi/sdk`; there is no `@tapeapi/cli`.
+`@tapeapi/verify` stays as a separate offline verification package that the SDK re-exports, and `@tapeapi/pay` stays
+as another entry for the payment names that only re-exports them. The minimum Node version becomes 24 (decided
+2026-11-17). `conform: false` and `labels: 'v1'` stay, deprecated (decided 2026-11-17). See
+the [4.0 upgrade guide](guides/upgrade-4.0.md). The earlier plan is kept below, struck through:
+
+~~4.0 has no date, and it comes no earlier than 2027-05-07. When it comes, it holds only removals and splits:~~
+
+- ~~`conform: false` and `labels: 'v1'` are removed.~~
+- ~~The payment code moves out of the SDK.~~
+- ~~The command-line tools move to a separate package, `@tapeapi/cli`.~~
+- ~~The minimum Node version becomes 24.~~
+
+~~4.0 has no date, and it comes no earlier than 2027-05-07.~~ 4.0.0 was released on 2026-12-03 (decided 2026-12-03: release when ready, ahead of the date written before). It holds:
+
+- Seven packages are released, on GitHub only (not npm), and the 0.x packages depend on `@tapeapi/sdk ^4.0.0`: `@tapeapi/verify`, `@tapeapi/sdk`, `@tapeapi/server`, `@tapeapi/interop`, `@tapeapi/passport`, `@tapeapi/policy-circuit` and `@tapeapi/pay` (`@tapeapi/verify` and `@tapeapi/pay` for the first time).
+
+A 0.x package becomes 1.0 in 4.0 only when all three of these hold: someone other than the owner has used it on mainnet, the head of the draft it follows has not changed for 60 days, and it has independent test vectors. In 3.2 the payment code gets its own frozen package, `@tapeapi/pay` 0.x; nothing is deleted and every current import keeps working through all of 3.x. ~~4.0 is where the payment names leave `@tapeapi/sdk`.~~ (Withdrawn 2026-11-17: the payment names stay in `@tapeapi/sdk` in 4.0.) ~~4.0 is not released before 2027-05-07, and there is no earlier date.~~ (Changed 2026-12-03: 4.0.0 was released on 2026-12-03.)
+
+New capabilities do not wait for 4.0: they ship as 0.x packages inside 3.x. ~~After the 4.0 release the 3.x line gets security fixes for 3 months only.~~ 4.0.0 was released on 2026-12-03, earlier than the "no earlier than 2027-05-07" written before (decided 2026-12-03: release when ready). "3 months after 4.0" would then end 3.x on 2027-03-03, before 1.x and 2.x, so 3.x keeps the date the earlier promise gave at the least: security fixes until 2027-08-07 (3 months after 2027-05-07). See [SECURITY.md](../SECURITY.md#6-supported-versions); 2.x keeps its promise until 2027-05-06 and 1.x until 2027-04-12.
+
+Two checkpoints decide how much more is done at all. On 2027-01-31: if at least 3 people are publicly running or implementing TapeAPI, and at least 1 CONFIRMED passport belongs to someone other than the owner, work goes on; otherwise the project goes into maintenance mode. On 2027-07-31 there is an archive checkpoint.
+
 ## 4. What we will not do
 
-- Charge a mandatory protocol fee, or give the operator a fee switch or a pause in the escrow. The escrow's default 1%
-  maintenance contribution comes out of the provider's share, and any provider can set it to 0 ([FEES.md](FEES.md)).
+- Take a contribution or fee of any kind, or give the operator a fee switch or a pause in the escrow
+  ([FEES.md](FEES.md)).
 - Make a client depend on an endpoint we run in order to resolve or verify a service. Resolution and verification stay
   free and on-chain.
 - Let a directory or a listing override what the chain says.
@@ -161,7 +199,7 @@ specification starts as a *spec proposal (TAPI)* issue; see [CONTRIBUTING.md](..
   不想用中继时在链上承载通道帧。
 - **调试台** [tapeapi.fun/playground](https://tapeapi.fun/playground/)：按名称解析任意服务，查看 SDK 做的每一项核对，
   调用并复制代码。
-- **状态页** [tapeapi.fun/status](https://tapeapi.fun/status/)，配有定时监控，大约每 30 分钟运行一次（GitHub 可能推迟定时任务）：服务挂了或委托不足 14 天到期时
+- **状态页** [tapeapi.fun/status](https://tapeapi.fun/status/)，配有定时监控，排的是每 30 分钟一次，实际约每 3 到 7 小时才运行一次（GitHub 对这个仓库推迟定时任务）：服务挂了或委托不足 14 天到期时
   自动开 GitHub issue。
 - **手册** [tapeapi.fun/docs](https://tapeapi.fun/docs/)，中英双语，由 [`docs/guides/`](guides/) 生成。
 - **持有人控制台** [tapeapi.fun/console](https://tapeapi.fun/console/)：用手机钱包让服务上线、发布清单、签署委托。
@@ -174,39 +212,71 @@ specification starts as a *spec proposal (TAPI)* issue; see [CONTRIBUTING.md](..
 - **官方 TAP 评审。** 我们就 TapeAPI 规范的部分内容向 TapeOut 的 TAP 流程（[TapeOutProtocol/TAPs](https://github.com/TapeOutProtocol/TAPs)，TAP-01）
   提交了 14 份草稿，一律按 TAP-10 写：8 份在 2026-09-30 至 10-01，2 份关于容器代理格式在 2026-10-04 与 10-05，2 份在 2026-10-08，
   2 份在 2026-10-13。
-  其中 7 份已合并为 Draft（合并不等于被采纳）：服务身份与清单 [TAP-11](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-11.md)（[#8](https://github.com/TapeOutProtocol/TAPs/pull/8)，2026-10-01）、
+  其中 9 份已合并为 Draft（合并不等于被采纳）：服务身份与清单 [TAP-11](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-11.md)（[#8](https://github.com/TapeOutProtocol/TAPs/pull/8)，2026-10-01）、
   签名响应 [TAP-13](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-13.md)（[#10](https://github.com/TapeOutProtocol/TAPs/pull/10)，2026-10-04），以及 2026-11-03 合并的私密通道 [TAP-14](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-14.md)（[#12](https://github.com/TapeOutProtocol/TAPs/pull/12)）、
   MCP 工具作为服务方法 [TAP-15](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-15.md)（[#16](https://github.com/TapeOutProtocol/TAPs/pull/16)）、多家交叉验证读取 [TAP-16](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-16.md)（[#18](https://github.com/TapeOutProtocol/TAPs/pull/18)）、AI 用量回执 [TAP-17](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-17.md)（[#26](https://github.com/TapeOutProtocol/TAPs/pull/26)）、
-  容器代理授权书与任务消息（阶段 0）[TAP-18](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-18.md)（[#47](https://github.com/TapeOutProtocol/TAPs/pull/47)）。
-  另 7 份已提交（评审中）：私密群聊 [#20](https://github.com/TapeOutProtocol/TAPs/pull/20)、证明核验读取 [#28](https://github.com/TapeOutProtocol/TAPs/pull/28)、清单里的代理成员 [#49](https://github.com/TapeOutProtocol/TAPs/pull/49)、
-  付费凭证（美元报价、BEM 结算）[#52](https://github.com/TapeOutProtocol/TAPs/pull/52)、有证据的容器间评价 [#54](https://github.com/TapeOutProtocol/TAPs/pull/54)、支付容器服务的托管通道（Standards）[#59](https://github.com/TapeOutProtocol/TAPs/pull/59)、
-  由托管通道强制执行的容器代理授权书（阶段 1）[#60](https://github.com/TapeOutProtocol/TAPs/pull/60)（已提交，目前转为 draft PR）。另有 1 份 Information 草稿 [#61](https://github.com/TapeOutProtocol/TAPs/pull/61)（容器网站、消息与服务的隐私地图），
-  已提交（评审中）。对已合并草稿的后续修改：对 TAP-11 的 [#51](https://github.com/TapeOutProtocol/TAPs/pull/51)、[#53](https://github.com/TapeOutProtocol/TAPs/pull/53)、[#55](https://github.com/TapeOutProtocol/TAPs/pull/55) 与对 TAP-13 的 [#56](https://github.com/TapeOutProtocol/TAPs/pull/56) 已于 2026-11-03 合并；
-  另有 13 份小修改 [#89](https://github.com/TapeOutProtocol/TAPs/pull/89) 至 [#101](https://github.com/TapeOutProtocol/TAPs/pull/101) 已提交（评审中）。
-  拿到编号的五份草稿，我们的文档按编号称呼并在旁边附上拉取请求号；其余的仍按拉取请求号称呼，直到编辑给它们编号。
+  容器代理授权书与任务消息（阶段 0）[TAP-18](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-18.md)（[#47](https://github.com/TapeOutProtocol/TAPs/pull/47)），以及 2026-11-10 合并的
+  私密群聊 [TAP-19](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-19.md)（[#20](https://github.com/TapeOutProtocol/TAPs/pull/20)）、证明核验读取 [TAP-21](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-21.md)（[#28](https://github.com/TapeOutProtocol/TAPs/pull/28)）。
+  另 5 份中，1 份已提交（评审中）：付费凭证（美元报价、BEM 结算）[#52](https://github.com/TapeOutProtocol/TAPs/pull/52)。
+  3 份已提交、目前转为 draft PR：有证据的容器间评价 [#54](https://github.com/TapeOutProtocol/TAPs/pull/54)、支付容器服务的托管通道（Standards）[#59](https://github.com/TapeOutProtocol/TAPs/pull/59)、
+  由托管通道强制执行的容器代理授权书（阶段 1）[#60](https://github.com/TapeOutProtocol/TAPs/pull/60)。清单里的代理成员 [#49](https://github.com/TapeOutProtocol/TAPs/pull/49) 已关闭。另有 1 份 Information 草稿 [#61](https://github.com/TapeOutProtocol/TAPs/pull/61)（容器网站、消息与服务的隐私地图），
+  已关闭。对已合并草稿的后续修改：对 TAP-11 的 [#51](https://github.com/TapeOutProtocol/TAPs/pull/51)、[#53](https://github.com/TapeOutProtocol/TAPs/pull/53)、[#55](https://github.com/TapeOutProtocol/TAPs/pull/55) 与对 TAP-13 的 [#56](https://github.com/TapeOutProtocol/TAPs/pull/56) 已于 2026-11-03 合并；
+  另有 13 份小修改 [#89](https://github.com/TapeOutProtocol/TAPs/pull/89) 至 [#101](https://github.com/TapeOutProtocol/TAPs/pull/101) 已提交，目前转为 draft PR。
+  拿到编号的九份草稿，我们的文档按编号称呼并在旁边附上拉取请求号；其余的仍按拉取请求号称呼，直到编辑给它们编号。
 - **评审之后再考虑稳定的状态名。** TAP-11 进入 Review、评审期满且没有未解决的异议之后，我们再考虑把 `data.status`、`SiteStatus`
   与 `svc.conform` 升为 Stable。这是"考虑"，不是承诺，也没有日期。
 - **托管接口的 Standards TAP 与有界代理草稿。** 两份都已提交：规定托管接口的 Standards 草稿 [#59](https://github.com/TapeOutProtocol/TAPs/pull/59)，有界代理（阶段 1）的草稿
-  [#60](https://github.com/TapeOutProtocol/TAPs/pull/60)；均已提交，#60 目前转为 draft PR。
+  [#60](https://github.com/TapeOutProtocol/TAPs/pull/60)；均已提交，目前转为 draft PR。
 - **托管合约：先审计，再部署。** 送审候选版（v3）已在仓库，首个实例计划托管 BEM（TAPI-22 §3.5）。独立审计完成之前一直不部署，
   所以不存在任何通道、不收任何费用，有界代理只在本地链与测试中可用。
 - **开发者控制台（完整版）。** 只读版*我的服务*已在 https://tapeapi.fun/dashboard/ 上线（添加服务名，查看健康、
   委托到期、试用和续期链接）。接下来：自动列出你持有的电路（需要索引），并在同一页面完成续期与管理。
-- **npm 包** `@tapeapi/sdk` 与 `@tapeapi/server`。目前两者都从每个 GitHub Release 安装（先装 SDK，再装服务端包），或在本仓库的克隆目录里使用。
+- **`@tapeapi/verify`：0.x 包，随 4.0.0 发布。** 离线核验核心（规范 JSON、计算摘要所需的十六进制与 ABI 小工具、签名恢复、EIP-191 / EIP-712 摘要）
+  原样从 SDK 搬进 `@tapeapi/verify` 0.1.0（实验性）；SDK 转发它，SDK 导出的东西不变。它不在兼容承诺之内。
+- **`@tapeapi/pay`：0.x 包，随 4.0.0 发布。** `@tapeapi/sdk/agent` 里付费相关的名字和根上的 `usdPricing` 命名空间，放进单独的包 `@tapeapi/pay` 0.1.0
+  （实验性、冻结，不再加新的付费功能）。3.x 和 4.0 里代码仍在 SDK，本包转发它，所以每个名字都是 SDK 里的同一个对象，SDK 导出的东西不变。它不在兼容承诺之内。
+- **npm 包** `@tapeapi/sdk` 与 `@tapeapi/server`。目前两者都从每个 GitHub Release 安装（SDK 与 `@tapeapi/verify` 一起装，再装服务端包），或在本仓库的克隆目录里使用。
 
 ## 3. 更远
 
 - **有界代理与付费调用上主网。** 两者都依赖托管合约（TAPI-22，`contracts/src/TapeAPIEscrow.sol`），它已写好并有测试，但
   **未部署**。只有通过独立第三方审计后才会部署，主网上的付费调用与有界代理在那之后才开始。在此之前所有线上方法都免费。
-  送审的版本带默认 1% 的维护贡献（提供者可设为 0；合约上限 20%），计划首先托管 BEM，USDT 锚定币（Binance-Peg）与 WBNB 按需。
+  TapeAPI 不收任何贡献或费用；`contracts/src` 里的托管合约（未经审计、未部署）仍带一个贡献机制（`DEFAULT_CONTRIBUTION_BPS = 100`、`setContribution`、`treasuryAccrued`）；任何部署之前，必须先把它从合约里删掉。送审的版本计划首先托管 BEM，USDT 锚定币（Binance-Peg）与 WBNB 按需。
   见 [SECURITY.md](../SECURITY.md)。
 - **容器代理阶段 2：支出金库。** 让代理在单次与总额上限内调用白名单上的合约，并能立即撤销。需要新合约，也要先审计。
 - **服务目录。** 按功能查找服务的地方，只用于发现：解析永远以链上为准，登记与否不改变客户端信任什么。
 
+### 4.0 是什么
+
+**4.0 只有一个主题：先核验，再付钱。** 核验和付款都在同一个 `@tapeapi/sdk` 里，什么都不删。核验这一侧不需要付款代码也能用：
+离线核验包 `@tapeapi/verify`、评价工具和 `call()`。要付钱时，付款那一侧就在同一个包里。这是使用的顺序，不是 SDK 强制的检查。
+付费调用（TAPI-22）仍是实验性的：托管合约**未经审计、未部署**。
+
+**2026-11-17 更正：** 4.0 什么都不删，全部融合。付费相关的代码、付费名字、`./agent`、根上的 `usdPricing` 和命令行工具都留在
+`@tapeapi/sdk`；没有 `@tapeapi/cli`。`@tapeapi/verify` 作为单独的离线核验包保留，SDK 转发它；`@tapeapi/pay` 作为付费名字的另一个入口
+保留，只做转发。最低 Node 版本改为 24（2026-11-17 已定）；`conform: false` 与 `labels: 'v1'` 保留，仍是弃用状态（2026-11-17 已定）。见
+[4.0 升级指南](guides/zh-CN/upgrade-4.0.md)。原先的计划保留在下面，加删除线：
+
+~~4.0 没有日期，且不早于 2027-05-07。它来的时候，只含移除和拆分：~~
+
+- ~~移除 `conform: false` 与 `labels: 'v1'`。~~
+- ~~付费相关的代码移出 SDK。~~
+- ~~命令行工具拆成单独的包 `@tapeapi/cli`。~~
+- ~~最低 Node 版本变为 24。~~
+
+~~4.0 没有日期，且不早于 2027-05-07。~~ 4.0.0 已于 2026-12-03 发布（2026-12-03 决定：准备好就发，早于之前写的日期）。它包括：
+
+- 发布七个包，只发 GitHub，不发 npm，0.x 的包依赖 `@tapeapi/sdk ^4.0.0`：`@tapeapi/verify`、`@tapeapi/sdk`、`@tapeapi/server`、`@tapeapi/interop`、`@tapeapi/passport`、`@tapeapi/policy-circuit`、`@tapeapi/pay`（`@tapeapi/verify` 与 `@tapeapi/pay` 是第一次发布）。
+
+0.x 的包要在 4.0 转为 1.0，下面三条必须都满足：有不是所有者的人在主网上用过它；它跟随的草案头 60 天没有变；它有独立的测试向量。付费相关的代码在 3.2 有自己的冻结包 `@tapeapi/pay`（0.x）；什么都不删除，现在的每一种 import 在整个 3.x 里都照常可用。~~付费相关的名字到 4.0 才离开 `@tapeapi/sdk`。~~（2026-11-17 已作废：4.0 里付费名字照旧留在 `@tapeapi/sdk`。）~~4.0 不早于 2027-05-07，没有更早的日期。~~（2026-12-03 改：4.0.0 已于 2026-12-03 发布。）
+
+新能力不等 4.0：它们在 3.x 里以 0.x 的包发布。~~4.0 发布之后，3.x 只再获得 3 个月的安全修复。~~4.0.0 于 2026-12-03 发布，早于之前写的「不早于 2027-05-07」（2026-12-03 决定：准备好就发）。照「4.0 发布后 3 个月」算，3.x 会在 2027-03-03 停止修复，比 1.x 和 2.x 还早，所以 3.x 按原先承诺至少能得到的日期算：安全修复到 2027-08-07（2027-05-07 之后 3 个月）。见 [SECURITY.md](../SECURITY.md#6-supported-versions)；2.x 仍到 2027-05-06，1.x 仍到 2027-04-12。
+
+两个检查日决定之后还做多少。2027-01-31：如果至少 3 个人公开地在运行或实现 TapeAPI，并且至少有 1 个不属于所有者的 CONFIRMED 护照，就继续；否则进入维护模式。2027-07-31 是归档检查日。
+
 ## 4. 我们不会做的事
 
-- 收强制协议费，或给托管合约加运营方费率开关或暂停开关。托管合约默认的 1% 维护贡献从提供者所得中划出，任何提供者都
-  可以把它设为 0（[FEES.md](FEES.md)）。
+- 收任何贡献或费用，或给托管合约加运营方费率开关或暂停开关（[FEES.md](FEES.md)）。
 - 让客户端必须经过我们运营的端点才能解析或验证服务。解析与验证始终免费、在链上完成。
 - 让目录或登记凌驾于链上事实之上。
 - 悄悄降级。默认解析方式跟不上的配置（自定义地址、本地链）一律报错并写明 `conform: false`，绝不悄悄换一套规则。

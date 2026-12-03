@@ -1,10 +1,12 @@
 // TapeAPI's own cases for gaps the prototype found in the draft's vectors (2026-10-28), NOT part of the draft: capital
 // Cyrillic / Greek look-alikes, code points above U+FFFF in a member name, and decimal literals in a registration
 // file (56 vs 56.0). Each expected value was checked against the draft's reference verifier passport.py (Python 3.9.6,
-// cae25e6) when it was written; the test does not run Python. They are built from the draft's confirmed-by-agent
-// snapshot with the registration file replaced (fileInfo's size and SHA-256 recomputed).
+// cae25e6) when it was written; for cbf4e03 they were re-read against the diff, not re-run (the listing signs values
+// from the chain, so editing these members of the file leaves it valid). The test does not run Python. They are built
+// from the draft's confirmed-by-agent snapshot (cbf4e03: with the holder's listing) with the registration file replaced
+// (fileInfo's size and SHA-256 recomputed).
 // TapeAPI 自己补的用例（不属于草案）：大写西里尔/希腊形近字、成员名里 U+FFFF 以上的码点、登记文件里的小数字面量（56 与 56.0）。
-// 每个预期值写入时都用草案参考验证器 passport.py 核对过；测试本身不运行 Python。
+// 每个预期值写入时都用草案参考验证器 passport.py（cae25e6）核对过；对 cbf4e03 只按 diff 复核，没有重跑；测试本身不运行 Python。
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 

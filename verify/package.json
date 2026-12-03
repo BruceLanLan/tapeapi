@@ -1,0 +1,56 @@
+{
+  "name": "@tapeapi/verify",
+  "version": "0.1.0",
+  "description": "TapeAPI offline verification (experimental): canonical JSON, the hex and ABI helpers a digest needs, and the verification side of the TapeAPI signatures (EIP-191 / EIP-712 digests and signer recovery for delegations, vouchers, manifest content and response envelopes). No network, no chain reads, no Node-only module; @tapeapi/sdk re-exports it",
+  "keywords": [
+    "tapeapi",
+    "tapeout",
+    "bnb",
+    "bsc",
+    "web3",
+    "eip-712",
+    "verify",
+    "experimental"
+  ],
+  "homepage": "https://tapeapi.fun/docs/",
+  "bugs": {
+    "url": "https://github.com/BruceLanLan/tapeapi/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BruceLanLan/tapeapi.git",
+    "directory": "verify"
+  },
+  "license": "MIT",
+  "author": "Bruce (@BruceLanLan)",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "types",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "dependencies": {
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

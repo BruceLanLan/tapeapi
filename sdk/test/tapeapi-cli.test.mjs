@@ -797,7 +797,7 @@ test('tapeapi connect --dev --proxy for an MCP tool service (spawned): stdout is
   const lines = a.stdout.toString('utf8').split('\n').filter(Boolean)
   assert.equal(lines.length, 2)
   for (const l of lines) assert.equal(JSON.parse(l).jsonrpc, '2.0')
-  assert.deepEqual(JSON.parse(lines[1]).result.tools.map((t) => t.name).sort(), ['add', 'shout'])
+  assert.deepEqual(JSON.parse(lines[1]).result.tools.map((t) => t.name).sort(), ['add', 'inspect', 'passport', 'shout'], 'the demo tools, then the read-only checks (3.0.2)')
   const err = a.stderr.toString('utf8')
   assert.match(err, /resolution: development \(--dev\): the identity is NOT checked on chain/)
   assert.match(err, /usable: an MCP tool service/)
@@ -846,3 +846,4 @@ test('ai.snippetsFor (@tapeapi/sdk/connect, experimental): pure, only declared f
   // the module a web page would load imports nothing Node-only / 网页会加载的模块不引用仅限 Node 的模块
   assert.doesNotMatch(readFileSync(new URL('../src/connect.js', import.meta.url), 'utf8'), /from 'node:|require\(/)
 })
+// test-tier: integration (server, child process)

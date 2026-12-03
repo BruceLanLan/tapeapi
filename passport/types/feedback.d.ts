@@ -4,6 +4,8 @@
 import type { PassportResult, PassportReads, PassportSnapshot, PassportConfig } from './passport.js'
 
 export declare const FEEDBACK_DRAFT: Readonly<{ pr: 54; head: '703b2a91edf7545b3179a08b8041b49190fd4a0a'; merged: false; section: string; status: string }>
+/** The words of `why` when no summary is computed (§10.3 at cbf4e03; an open list). / 不计算汇总时 why 的取值。 */
+export declare const SUMMARY_NOT_COMPUTED: readonly ('passport not confirmed' | 'no-client-set' | 'epoch-unknown' | 'registry-changed' | 'history-unavailable' | 'summary-truncated' | 'node-disagreement' | 'unavailable')[]
 export declare const REVIEW_TYPEHASH: '0xb9c66a727a6fba79714dcc4f0dfdbaf876840b1a35de576ed8fe3eef1f1b9a0b'
 export interface Review { reviewer: string; reviewee: string; kind: number; score: number; subject: string; evidenceHash: string; textHash: string; issued: number }
 export declare function reviewHash(review: Review): string

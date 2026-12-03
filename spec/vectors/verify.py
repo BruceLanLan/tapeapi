@@ -2179,7 +2179,7 @@ for c in rv['cases']:
         check('review/level-2 delivery signer/' + c['name'], recover_address(eip191(dd), dl['sig']), signers[aep])
         check('review/evidenceHash/' + c['name'], h(keccak256(canonical(ev).encode('utf-8'))), r['evidenceHash'])
         rv_counts['l2'] += 1
-check('review/coverage (hashes, signers, level 1, level 2)', (rv_counts['hash'], rv_counts['signer'], rv_counts['l1'], rv_counts['l2']), (45, 39, 12, 4))
+check('review/coverage (hashes, signers, level 1, level 2)', (rv_counts['hash'], rv_counts['signer'], rv_counts['l1'], rv_counts['l2']), (50, 44, 12, 4))
 allth.append(rv_th)
 check('review/the Review typehash differs from every other type of the hub domain', len(set(allth)), len(allth))
 
@@ -2472,6 +2472,34 @@ check('policy/subject account', ps['account']['subject'], '0x' + '00' * 12 + ps[
 check('policy/subject label', h(keccak256(ps['label']['label'].encode('utf-8'))), ps['label']['subject'])
 es = ps['escrowSession']
 check('policy/subject escrow session', h(keccak256(b''.join(bytes.fromhex(es[k][2:]) for k in ('escrow', 'consumer', 'provider', 'key')))), es['subject'])
+
+# ---------- Agent Passport listing (experimental; TAPs pull request #83 at cbf4e03, submitted (in review), not merged) ----------
+# P-8 of the draft: the holder signs an EIP-712 PassportListing in TAP-11's domain "TapeAPI" version 1 on the hub. Read
+# from the package's copy of the draft's vectors (passport/test/fixtures/vectors.json), pinned by SHA-256, and checked
+# from the type string alone; recovery refuses high s as the draft's range check does. passport-core.js computes the
+# same values in JavaScript, and contracts/test/PassportListingTypehash.t.sol a third time.
+# 草案 P-8：持有人在 TAP-11 域里签 EIP-712 PassportListing。从本包的草案向量副本读取（按 SHA-256 钉住），只按类型串核对。
+PP_PATH = HERE.parent.parent / 'passport' / 'test' / 'fixtures' / 'vectors.json'
+PP_SHA256 = 'a03e690d7ec7e0d96435d0bd71768829e114b324d792bbc2150c527f2c856066'   # = DRAFT.vectorsSha256 in passport-core.js
+pp_raw = PP_PATH.read_bytes()
+check('passport/vectors.json is the pinned copy', hashlib.sha256(pp_raw).hexdigest(), PP_SHA256)
+ppv = json.loads(pp_raw)
+PL_TYPE = 'PassportListing(uint256 agentId,address registry,address container,uint64 issued)'
+PL_TYPEHASH = keccak256(PL_TYPE.encode())
+def pl_struct(c):
+    return keccak256(PL_TYPEHASH + int(c['agentId']).to_bytes(32, 'big') + addr32(c['registry']) + addr32(c['container']) + int(c['issued']).to_bytes(32, 'big'))
+for c in ppv['listingSignatures']:
+    name = 'passport/listing/' + c['id']
+    dom = eip712_domain('TapeAPI', '1', int(c['chainId']), HUB)
+    if 'typeHash' in c: check(name + '/typehash', h(PL_TYPEHASH), c['typeHash'])
+    if 'domainSeparator' in c: check(name + '/domain separator', h(dom), c['domainSeparator'])
+    if 'structHash' in c: check(name + '/structHash', h(pl_struct(c)), c['structHash'])
+    d = typed_digest(dom, pl_struct(c))
+    check(name + '/digest', h(d), c['digest'])
+    check(name + '/recovers to', recover_address(d, c['sig']), c['expected']['recoversTo'])
+    if c.get('signerKey'):
+        Q = _sec_mul(int(c['signerKey'], 16), _SG)
+        check(name + '/test key address', '0x' + keccak256(Q[0].to_bytes(32, 'big') + Q[1].to_bytes(32, 'big'))[12:].hex(), c['expected']['recoversTo'])
 
 if fail:
     print('FAIL: %d of %d checks disagreed with the reference implementation\n' % (len(fail), checked))

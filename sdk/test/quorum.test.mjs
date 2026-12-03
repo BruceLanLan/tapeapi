@@ -289,3 +289,4 @@ test('FIXED SD-10: a signed refusal (not a revert) stays neutral: two agreeing a
   assert.deepEqual(r.result, { value: '0xabc' })
   assert.equal(r.failed.length, 1); assert.equal(r.failed[0].code, 'BAD_REQUEST')
 })
+// test-tier: integration (server)

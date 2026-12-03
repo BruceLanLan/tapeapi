@@ -1,8 +1,8 @@
-# Checks the live services every 30 minutes (scripts/monitor.mjs, read-only, no secrets beyond GITHUB_TOKEN).
+# Checks the live services, scheduled every 30 minutes; GitHub in practice runs it about every 3 to 7 hours (scripts/monitor.mjs, read-only, no secrets beyond GITHUB_TOKEN).
 # A problem opens the issue "Monitor: service problem" (GitHub emails the repo owner: that is the alert), or comments
 # on it if it is already open. A healthy run closes it. The job stays green on a service problem so the only alert is
 # the issue; it goes red only when the workflow itself breaks.
-# 每 30 分钟检查线上服务。有问题就开 issue "Monitor: service problem"（GitHub 会给仓库所有者发邮件，这就是告警），
+# 检查线上服务，排的是每 30 分钟，GitHub 实际约每 3 到 7 小时才触发一次。有问题就开 issue "Monitor: service problem"（GitHub 会给仓库所有者发邮件，这就是告警），
 # 已开着则追加评论；恢复健康时关闭它。服务出问题时任务仍为绿色，告警只走 issue；只有工作流本身出错才会变红。
 name: monitor
 
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
 

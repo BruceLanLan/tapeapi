@@ -374,3 +374,4 @@ test('FIXED TAP10-RANGE: #ID <= 10^18 and processor number <= 10^9 in every mode
   await assert.rejects(api.resolve('1.1000000001'), (e) => e.code === 'MANIFEST_INVALID' && /out of range/.test(e.message))
   assert.equal(sent, 0)
 })
+// test-tier: integration (slow)

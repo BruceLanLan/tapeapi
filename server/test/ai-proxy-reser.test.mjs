@@ -152,3 +152,4 @@ test('AI-RESER: a stream Chat request too deep to re-serialise gets the sidecar\
   const r = await through(asked)
   assert.equal(r.upstream, asked, 'already asked: sent on as it is')
 })
+// test-tier: integration (child process)

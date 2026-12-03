@@ -1,0 +1,53 @@
+{
+  "name": "@tapeapi/vectors",
+  "version": "0.1.0",
+  "description": "Test vectors for implementing the TapeAPI TAPs and drafts yourself, copied byte for byte with their SHA-256 and the text and draft head each follows, plus tapeapi-conform-run, a language-neutral checker (JSON lines on standard input and output). Experimental.",
+  "keywords": [
+    "tapeapi",
+    "tapeout",
+    "bnb",
+    "test-vectors",
+    "conformance",
+    "experimental"
+  ],
+  "homepage": "https://tapeapi.fun/docs/",
+  "bugs": {
+    "url": "https://github.com/BruceLanLan/tapeapi/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BruceLanLan/tapeapi.git",
+    "directory": "vectors"
+  },
+  "license": "MIT AND CC0-1.0",
+  "author": "Bruce (@BruceLanLan)",
+  "type": "module",
+  "sideEffects": false,
+  "private": false,
+  "bin": {
+    "tapeapi-conform-run": "bin/tapeapi-conform-run.js"
+  },
+  "exports": {
+    "./manifest.json": "./manifest.json",
+    "./suites": "./src/suites.js",
+    "./run": "./src/run.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "files",
+    "manifest.json",
+    "SHA256SUMS",
+    "IMPLEMENTING.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

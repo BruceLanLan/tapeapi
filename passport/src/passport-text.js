@@ -9,8 +9,8 @@ export const DISPLAY_FORBIDDEN = Object.freeze(['verified agent', 'certified', '
 /** The line every output carries. / 每次输出都附带的一行。 */
 export const PASSPORT_NOTES = Object.freeze({
   experimental: Object.freeze({
-    en: 'Experimental: resolved under the Agent Passport draft (TAPs pull request #83 at head cae25e6, open, not merged). A passport says only that one wallet holds both tokens and that the holder published the link; it does not say which code the agent runs, nor that it is honest or safe.',
-    zh: '实验性：按 Agent Passport 草案（TAPs PR #83，头 cae25e6，未合并）解析。护照只说明同一个钱包持有两枚代币、且持有人公布了这一关联；不说明 agent 运行什么代码，也不说明它诚实或安全。',
+    en: 'Experimental: resolved under the Agent Passport draft (TAPs pull request #83 at head cbf4e03, submitted (in review), not merged). A passport says only that one wallet holds both tokens and that the holder published the link; it does not say which code the agent runs, nor that it is honest or safe.',
+    zh: '实验性：按 Agent Passport 草案（TAPs PR #83，头 cbf4e03，已提交、评审中，未合并）解析。护照只说明同一个钱包持有两枚代币、且持有人公布了这一关联；不说明 agent 运行什么代码，也不说明它诚实或安全。',
   }),
   receipt: Object.freeze({ en: 'A receipt proves only what its signer says.', zh: '回执只证明签名方所说的内容。' }),
   holderText: Object.freeze({
@@ -26,7 +26,7 @@ const ZH_REASON = Object.freeze({
   'registration-file-too-large': '登记文件超过 65,536 字节', 'registration-file-incomplete': '登记文件的大小或 SHA-256 与站点存储不符',
   'registration-file-no-hash': '登记文件没有在站点存储里声明 SHA-256', 'registration-file-invalid': '登记文件不合草案的格式',
   'forbidden-name': '登记文件的 tap 成员里有禁用的名字', 'file-chain-mismatch': '登记文件的 tap 成员与链上不一致',
-  'tape-service-missing': '登记文件缺少 tape 服务条目', 'stale-operator': '有一位早先持有人设置的站点操作员仍然有效',
+  'tape-service-missing': '登记文件缺少 tape 服务条目', 'listing-not-by-holder': '登记文件里的 listing 签名不是当前持有人对这个身份、注册表与容器的签名',
   'not-listed': '持有人的登记文件没有列出这个身份', 'key-circuit-mismatch': 'tap.passport 键指向的是另一枚电路',
   'wrong-chain': '节点不在 BNB 链上', 'stale-block': '钉住的区块太旧', 'node-disagreement': '节点的回答不一致', unavailable: '节点没有给出足够的一致回答',
   'registry-changed': 'ERC-8004 身份注册表的实现已经改变', 'store-changed': '站点存储的实现已经改变',
@@ -44,6 +44,10 @@ export function displayOf(res) {
     let en = `TapeOut passport ${res.name} (container ${res.container}) for agent ${res.agentId}, confirmed at block ${res.pinnedBlock}`
     let zh = `TapeOut 护照成立：${res.name}（容器 ${res.container}），agent ${res.agentId}，于块 ${res.pinnedBlock} 读取`
     if (res.warnings.includes('operators-not-checked')) { en += '; site operators not checked'; zh += '；站点操作员未检查' }
+    if (res.warnings.includes('stale-operator')) {
+      en += "; a site operator not set by the holder is active: the unsigned texts of the site may not be the holder's"
+      zh += '；有一位不是持有人设置的站点操作员仍然有效：站点里未经签名的文字可能不是持有人写的'
+    }
     const ep = res.holderEpoch
     if (ep === null) { en += '; holder history not checked'; zh += '；持有人历史未检查' }
     else { en += `; identity registered at block ${ep.identityRegisteredBlock}`; zh += `；身份登记于块 ${ep.identityRegisteredBlock}` }

@@ -1,7 +1,8 @@
-// The live layer against a fake chain (test/helpers/fake-chain.mjs, in process, no network): the draft's 73 resolution
-// vectors replayed through liveReads and the SDK's strict-agreement rpc client give the snapshot replay's result; the
-// optional log scan never turns a history it could not obtain into an empty one; the processor table hint is checked.
-// 实时层对假链（进程内、不联网）：草案 73 个解析向量经 liveReads 与 SDK 严格共识客户端回放，结果与快照回放一致；可选的日志扫描
+// The live layer against a fake chain (test/helpers/fake-chain.mjs, in process, no network): the draft's 97 resolution
+// vectors replayed through liveReads and the SDK's strict-agreement rpc client give the snapshot replay's result (the
+// listing's eth_getCode and isValidSignature reads included); the optional log scan never turns a history it could not
+// obtain into an empty one, and never changes a state word; the processor table hint is checked.
+// 实时层对假链（进程内、不联网）：草案 97 个解析向量经 liveReads 与 SDK 严格共识客户端回放，结果与快照回放一致；可选的日志扫描
 // 绝不把没拿到的历史当作空历史；处理器表的提示要经核对。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,20 +17,28 @@ const LOGS = { fromBlock: 40_000_000, chunk: 10_000_000, maxRequests: 64 }
 const pick = (r) => ({ state: r.state, reasons: r.reasons, warnings: r.warnings, display: r.display.en, agentId: r.agentId })
 const snapResult = async (snap) => pick(await P.resolve(P.snapshotReads(snap), snap.input, snap.config))
 
-test('T4: the 73 resolution vectors through liveReads (fake chain, strict agreement, log nodes given) match the snapshot replay', async () => {
-  let n = 0
+test('T4: the 97 resolution vectors through liveReads (fake chain, strict agreement, log nodes given) match the snapshot replay', async () => {
+  let n = 0, attempted = 0
   for (const c of V.resolution) {
     const snap = c.snapshot; const w = fakeChain(snap)
     const rd = await liveReads(w.rpc(), { config: snap.config, logs: logsClient({ rpc: w.rpc(), ...LOGS }) })
     const live = pick(await P.resolve(rd, snap.input, snap.config))
-    assert.deepEqual(live, await snapResult(snap), c.id)
+    const want = await snapResult(snap)
+    // A snapshot without the OperatorSet answer records a tool that did not attempt the optional check (§6.4 item 4);
+    // a live tool with log nodes attempts it, and the fake chain has nothing to give: operators-not-checked, nothing else.
+    // 快照里没有 OperatorSet 回答，记录的是没做这项可选检查的工具；有日志节点的在线工具会去做，假链没有可给的：只多一个 operators-not-checked。
+    if (live.state === 'CONFIRMED' && !Object.keys(snap.answers).some((k) => k.startsWith('logs.OperatorSet('))) {
+      assert.deepEqual(live.warnings, ['operators-not-checked', ...want.warnings], c.id)
+      assert.deepEqual({ ...live, warnings: want.warnings, display: want.display }, want, c.id)
+      attempted++
+    } else assert.deepEqual(live, want, c.id)
     assert.equal(live.state, c.expected.state, c.id)
     n++
   }
-  assert.equal(n, 73)
+  assert.equal(n, 97); assert.equal(attempted, 1, 'operators-check-not-attempted')
 })
 
-test('without log nodes (the default) P-8 and §7 are warnings, never a pass: every CONFIRMED says "site operators not checked" and "holder history not checked"', async () => {
+test('without log nodes (the default) the history tier is reported, never a pass: every CONFIRMED says "holder history not checked"; the operator check is not attempted', async () => {
   let confirmed = 0
   for (const c of V.resolution) {
     const snap = c.snapshot; const w = fakeChain(snap)
@@ -37,18 +46,24 @@ test('without log nodes (the default) P-8 and §7 are warnings, never a pass: ev
     assert.ok(!w.calls.some((x) => x.method === 'eth_getLogs'), 'no log request is sent without log nodes')
     if (r.state !== 'CONFIRMED') continue
     confirmed++
-    assert.ok(r.warnings.includes('operators-not-checked'), c.id)
+    // §6.4 item 2: a log-less tool makes no operator check and adds no warning for it / 无日志工具不做操作员检查、不加警告
+    assert.ok(!r.warnings.includes('operators-not-checked') && !r.warnings.includes('stale-operator'), c.id)
     assert.ok(r.warnings.includes('transfer-history-unavailable'), c.id)
     assert.equal(r.checked.siteOperators, false); assert.equal(r.checked.holderHistory, false); assert.equal(r.holderEpoch, null)
-    assert.match(r.display.en, /; site operators not checked; holder history not checked$/)
-    assert.match(r.display.zh, /站点操作员未检查；持有人历史未检查$/)
+    assert.match(r.display.en, /confirmed at block \d+; holder history not checked$/)
+    assert.match(r.display.zh, /于块 \d+ 读取；持有人历史未检查$/)
   }
-  assert.ok(confirmed >= 15, `${confirmed} CONFIRMED`)
-  // The stale-operator vector is BROKEN with the history and only a warning without it: what could not be checked is said.
-  // stale-operator 向量有历史时为 BROKEN，没有历史时只是警告：没查的就说没查。
+  assert.ok(confirmed >= 20, `${confirmed} CONFIRMED`)
+  // The stale-operator vector: a warning with the history (CONFIRMED either way), nothing without it.
+  // stale-operator 向量：有历史时是警告（两种情况都是 CONFIRMED），没有历史时什么也不加。
   const snap = V.resolution.find((c) => c.id === 'stale-operator').snapshot
-  const r = await P.resolve(await liveReads(fakeChain(snap).rpc(), { config: snap.config }), snap.input, snap.config)
-  assert.equal(r.state, 'CONFIRMED'); assert.ok(r.warnings.includes('operators-not-checked'))
+  let r = await P.resolve(await liveReads(fakeChain(snap).rpc(), { config: snap.config }), snap.input, snap.config)
+  assert.equal(r.state, 'CONFIRMED'); assert.deepEqual(r.warnings, ['transfer-history-unavailable'])
+  r = await P.resolve(await liveReads(fakeChain(snap).rpc(), { config: snap.config, logs: logsClient({ rpc: fakeChain(snap).rpc(), ...LOGS }) }), snap.input, snap.config)
+  assert.equal(r.state, 'CONFIRMED'); assert.ok(r.warnings.includes('stale-operator'))
+  // this implementation's own field (not in the vectors): which operators, for the fix text / 本实现自己的字段：哪些操作员
+  assert.ok(Array.isArray(r.staleOperators) && r.staleOperators.length >= 1 && r.staleOperators.every((a) => /^0x[0-9a-f]{40}$/.test(a)), JSON.stringify(r.staleOperators))
+  assert.match(r.display.zh, /有一位不是持有人设置的站点操作员仍然有效/)
 })
 
 const confirmed = V.resolution.find((c) => c.id === 'confirmed-by-agent').snapshot
@@ -68,16 +83,27 @@ test('logs: a log node without the pinned block, a refused chunk, or a scan over
   r = await P.resolve(await liveReads(w.rpc(), { config: confirmed.config, logs: logsClient({ rpc: lw.rpc(), fromBlock: 0, chunk: 5000, maxRequests: 64 }) }), confirmed.input, confirmed.config)
   assert.deepEqual(r.warnings, ['operators-not-checked', 'transfer-history-unavailable'])
   assert.ok(!lw.calls.some((x) => x.method === 'eth_getLogs')); k++
-  // 4. log nodes that disagree: UNAVAILABLE, as any read / 日志节点分歧：与任何读取一样为 UNAVAILABLE
+  // 4. log nodes that disagree: the history is not obtained, and since cbf4e03 that never changes the state word (§6.1
+  // item 4); it was UNAVAILABLE at cae25e6 / 日志节点分歧：历史没拿到；自 cbf4e03 起这不改变状态词（cae25e6 时为 UNAVAILABLE）
   lw = fakeChain(confirmed, { override: (op, m, p) => (m === 'eth_getLogs' && op === 'publicnode' && p[0].topics[0] === LOG_TOPICS.OperatorSet ? { result: [{ address: confirmed.config.siteRegistry, topics: [LOG_TOPICS.OperatorSet, p[0].topics[1]], data: '0x' + '00'.repeat(96), blockNumber: '0x2faf07f', logIndex: '0x0' }] } : undefined) })
   r = await P.resolve(await liveReads(w.rpc(), { config: confirmed.config, logs: logsClient({ rpc: lw.rpc(), ...LOGS }) }), confirmed.input, confirmed.config)
-  assert.deepEqual([r.state, r.reasons], ['UNAVAILABLE', ['node-disagreement']]); k++
+  assert.deepEqual([r.state, r.reasons], ['CONFIRMED', []]); assert.ok(r.warnings.includes('operators-not-checked')); k++
   // 5. with the history: checked, epoch known, display names the registration block / 有历史：已检查，纪元已知
   lw = fakeChain(confirmed)
   r = await P.resolve(await liveReads(w.rpc(), { config: confirmed.config, logs: logsClient({ rpc: lw.rpc(), ...LOGS }) }), confirmed.input, confirmed.config)
   assert.deepEqual(r.warnings, []); assert.equal(r.checked.siteOperators, true); assert.equal(r.checked.holderHistory, true)
   assert.equal(r.display.en, 'TapeOut passport 7.2.tape (container 0x2737ba45df033da7be7d329e13e0898ebeb1c97c) for agent 1001, confirmed at block 50000000; identity registered at block 49000000')
   assert.equal(k, 3)
+  // 6. the listing through EIP-1271 on a contract holder, live: eth_getCode and isValidSignature at the pinned block, and
+  // a disagreement on isValidSignature is UNAVAILABLE (§5.5 item 5) / EIP-1271 持有人：分歧为 UNAVAILABLE
+  for (const [id, want] of [['listing-eip1271-valid', 'CONFIRMED'], ['listing-eip1271-node-disagreement', 'UNAVAILABLE'], ['listing-eip1271-high-s-not-forwarded', 'BROKEN']]) {
+    const s = V.resolution.find((c) => c.id === id).snapshot; const f = fakeChain(s)
+    r = await P.resolve(await liveReads(f.rpc(), { config: s.config }), s.input, s.config)
+    assert.equal(r.state, want, id)
+    const forwarded = f.calls.some((x) => x.method === 'eth_call' && x.params[0].data.startsWith('0x1626ba7e'))
+    assert.equal(forwarded, id !== 'listing-eip1271-high-s-not-forwarded', `${id}: isValidSignature asked`)
+    if (want === 'CONFIRMED') assert.equal(r.listing.branch, 'eip1271')
+  }
   assert.throws(() => logsClient({ urls: ['https://a.example/'] }), /2 distinct operators/)
 })
 

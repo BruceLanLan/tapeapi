@@ -564,3 +564,4 @@ test('setupMissing: the structured setup field first, the old detail text as the
   assert.equal(setupMissing({ checks: [{ id: 'manifest-format', status: 'pass', detail: 'ok', setup: { missing: [], problem: null, signer: null } }] }), null)
   assert.equal(setupMissing({ checks: [] }), null)
 })
+// test-tier: integration (server, child process)

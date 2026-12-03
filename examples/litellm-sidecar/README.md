@@ -199,7 +199,7 @@ LITELLM_URL=http://127.0.0.1:4000 LITELLM_KEY=sk-... node examples/litellm-sidec
 | 文件 | 作用 |
 |---|---|
 | `docker-compose.yml` | LiteLLM（官方镜像 `ghcr.io/berriai/litellm:v1.103.0`）+ PostgreSQL 16 + 旁路；都只在回环地址上 |
-| `Dockerfile`、`.dockerignore` | 旁路镜像：`node:22-alpine`，`@tapeapi/sdk`、`@tapeapi/server` 与 new-api 包的 `server.mjs` 取自本次检出（compose 的命名构建上下文） |
+| `Dockerfile`、`.dockerignore` | 旁路镜像：`node:24-alpine`，`@tapeapi/sdk`、`@tapeapi/server` 与 new-api 包的 `server.mjs` 取自本次检出（compose 的命名构建上下文） |
 | `server.mjs` | 本包的入口：new-api 包的入口换上 LiteLLM 的配置（默认上游、日志标签、`litellmFormats`） |
 | `config.example.yaml` | 最小的 LiteLLM 配置：四个模型，密钥全部来自环境变量 |
 | `models.example.json` | 示例价目表，`id` 与 `config.example.yaml` 的 `model_name` 一一对应 |
@@ -406,7 +406,7 @@ checks the control: without `litellmFormats`, a strict client must refuse LiteLL
 ### Files
 
 `docker-compose.yml` (LiteLLM from `ghcr.io/berriai/litellm:v1.103.0`, PostgreSQL 16 and the sidecar, all on loopback),
-`Dockerfile` and `.dockerignore` (the sidecar image: `node:22-alpine`, `@tapeapi/sdk`, `@tapeapi/server` and the
+`Dockerfile` and `.dockerignore` (the sidecar image: `node:24-alpine`, `@tapeapi/sdk`, `@tapeapi/server` and the
 new-api package's `server.mjs` from this checkout through compose's named build contexts), `server.mjs` (the new-api
 package's entry with LiteLLM's profile: default upstream, log label, `litellmFormats`), `config.example.yaml`,
 `models.example.json` (its ids are the config's `model_name`s), `env.example` (placeholders only), `smoke.mjs` and

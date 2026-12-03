@@ -11,6 +11,7 @@ const sel = (sig) => hex(keccak_256(new TextEncoder().encode(sig)).subarray(0, 4
 const SIGS = {
   isCPU: ['address'], ownerOf: ['uint256'], accountOf: ['address', 'uint256'], isOpened: ['address', 'uint256'], cpuAt: ['uint256'],
   fileInfo: ['address', 'string'], read: ['address', 'string'], getMetadata: ['uint256', 'string'], getAgentWallet: ['uint256'], tokenURI: ['uint256'],
+  isValidSignature: ['bytes32', 'bytes'],
 }
 const BY_SELECTOR = Object.fromEntries(Object.entries(SIGS).map(([fn, types]) => [sel(`${fn}(${types.join(',')})`), [fn, types]]))
 const topic = (s) => hex(keccak_256(new TextEncoder().encode(s)))
@@ -27,8 +28,10 @@ export function keyOfCall(to, data) {
   const args = types.map((t, i) => {
     if (t === 'address') return '0x' + w(i).subarray(12).toString('hex')
     if (t === 'uint256') return BigInt('0x' + w(i).toString('hex')).toString()
+    if (t === 'bytes32') return '0x' + w(i).toString('hex')
     const off = Number(BigInt('0x' + w(i).toString('hex'))); const n = Number(BigInt('0x' + b.subarray(off, off + 32).toString('hex')))
-    return b.subarray(off + 32, off + 32 + n).toString('utf8')
+    const data = b.subarray(off + 32, off + 32 + n)
+    return t === 'bytes' ? '0x' + data.toString('hex') : data.toString('utf8')
   })
   return `${to.toLowerCase()}.${fn}(${args.join(',')})`
 }
@@ -69,6 +72,7 @@ export function fakeChain(snap, opts = {}) {
       return ok({ number: params[0], hash: block.hash, timestamp: '0x' + Number(block.timestamp).toString(16), parentHash: '0x' + '00'.repeat(32) })
     }
     if (method === 'eth_getStorageAt') return fromKey('implSlot:' + String(params[0]).toLowerCase())
+    if (method === 'eth_getCode') return fromKey('code:' + String(params[0]).toLowerCase())
     if (method === 'eth_call') {
       // cpuCount() for the SDK's processor table: the processors the snapshot records before the first revert.
       // SDK 处理器表要用的 cpuCount()：快照里第一次回滚之前记录的处理器数。

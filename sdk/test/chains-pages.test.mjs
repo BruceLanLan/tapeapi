@@ -172,3 +172,4 @@ test('sig: the same delegation is a different digest on each chain / 同一委�
   const ds = [56, 196, 8453].map((id) => Buffer.from(sig.delegationDigest(id, CHAINS[id].hub, d)).toString('hex'))
   assert.equal(new Set(ds).size, 3)
 })
+// test-tier: integration (child process)

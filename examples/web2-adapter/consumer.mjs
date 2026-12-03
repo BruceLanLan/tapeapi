@@ -9,7 +9,7 @@ import { createTapeAPI, parseUnits, formatUnits, BEM_DECIMALS, sig, abi } from '
 
 const base = (process.argv[2] || process.env.PROVIDER_URL || 'http://127.0.0.1:8788').replace(/\/+$/, '')
 // 1.x behaviour; 2.0 default is conform: 'tap10'
-const api = createTapeAPI({ dev: true, conform: false }) // dev: true 才允许 resolve({ dev }) 与 http 端点；不需要链 RPC / dev: true is required for { dev } targets and http endpoints
+const api = createTapeAPI({ dev: true }) // 3.3: dev: true alone (no deprecated conform: false; the same 1.x resolution) / dev: true 才允许 resolve({ dev }) 与 http 端点；不需要链 RPC / dev: true is required for { dev } targets and http endpoints
 
 // 1. 解析清单 / resolve the manifest
 const svc = await api.resolve({ dev: base })

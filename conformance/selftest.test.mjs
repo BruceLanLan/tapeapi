@@ -247,3 +247,4 @@ test('CLI: exit 0 + JUnit for a conformant provider, exit 1 for a broken one', a
 // Local helpers for the JSON.stringify-canon broken provider. / 供"JSON.stringify 规范化"坏实现使用的本地工具。
 import { canonicalJSON as canonical, safeParseJSON } from '../sdk/src/canon.js'
 function u64(n) { const b = new Uint8Array(8); let x = BigInt(n); for (let i = 7; i >= 0; i--) { b[i] = Number(x & 0xffn); x >>= 8n } return b }
+// test-tier: integration (server, child process)

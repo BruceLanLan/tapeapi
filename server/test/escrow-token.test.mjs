@@ -268,3 +268,4 @@ test('D6-16: a provider with only free methods (as api.tapeapi.fun and relay.tap
   assert.equal((await p.checkEscrowToken()).status, 'skipped')
   assert.equal(p.stats().escrowTokenRefused, 0)
 })
+// test-tier: integration (server)

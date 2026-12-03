@@ -203,3 +203,4 @@ test('reconcile: the web CSV export is another file: the preset does not match i
   assert.match(r.err, /the bill has no column model=model_name, prompt=prompt_tokens, completion=completion_tokens, time=created_at/)
   assert.match(r.err, /its header: Time, Model, Input Tokens, Output Tokens, Cost, request_id/)
 })
+// test-tier: integration (child process)

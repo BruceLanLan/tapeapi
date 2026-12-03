@@ -552,3 +552,4 @@ test('FIXED MR-8: the Worker takes MCP_ALLOWED_ORIGINS for /mcp and /mcp/pinned;
     assert.match(await r.text(), /MCP_ALLOWED_ORIGINS/)
   } finally { await p.close() }
 })
+// test-tier: integration (server)

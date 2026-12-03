@@ -431,3 +431,4 @@ test('FIXED GRP-15: format 1 stays the default: createGroup without `format` bui
   assert.equal(old.group.snapshot().v, 1); assert.equal('format' in old.group.snapshot(), false)
   await assert.rejects(G.createGroup({ format: 3, self: ms[0], identity: ms[0].identity, ...TRUST }), invalid(/format must be 1 or 2/))
 })
+// test-tier: integration (child process)

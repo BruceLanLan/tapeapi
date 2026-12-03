@@ -19,6 +19,7 @@ import { sha256 } from '@noble/hashes/sha256'
 import { toHex, hexToBytes, encodeCall, decodeReturn } from './abi.js'
 import { CONFORM_MODE } from './conform-sibling.js'
 import { PASSPORT_MISSING, passportCheck } from './passport-view.js'
+import { releasePackageArgs } from './release-url.js'
 
 export const DOCTOR_CHECKS = Object.freeze(['name', 'circuit', 'container', 'activation', 'manifest-file', 'manifest-format', 'delegation', 'ai-field', 'prices', 'endpoints', 'reach', 'cors', 'receipt', 'receipt-lookup'])
 /** A delegation with fewer days left than this is a warning (the sidecars log RENEW from the same point). 7 since 3.0:
@@ -34,8 +35,8 @@ const LOOPBACK = /^(127\.0\.0\.1|localhost|\[::1\])$/
 const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase()
 const T = (en, zh) => ({ en, zh })
 
-/** The release package of the SDK (it carries tapeapi-doctor since 1.2.0). / SDK 的发布包（1.2.0 起带 tapeapi-doctor）。 */
-export const releaseTgz = (version) => `https://github.com/BruceLanLan/tapeapi/releases/download/v${version}/tapeapi-sdk-${version}.tgz`
+// the release addresses live in release-url.js; re-exported here as before / 发布地址在 release-url.js，这里照旧再导出
+export { releaseTgz, releaseVerifyTgz, VERIFY_VERSION } from './release-url.js'
 const shellWord = (s) => (/[\s"'$`\\]/.test(s) ? JSON.stringify(s) : s)
 /**
  * The commands the hints name, written the way the doctor was run (ONB2-1): a checkout (a path relative to the working
@@ -44,7 +45,7 @@ const shellWord = (s) => (/[\s"'$`\\]/.test(s) ? JSON.stringify(s) : s)
  * @param {{ run?: 'checkout'|'npx'|'installed', bin?: string, trial?: string, version?: string }} [how]
  */
 export function doctorCommands({ run = 'checkout', bin = 'sdk/bin/tapeapi-doctor.js', trial = 'examples/relay-trial/trial.mjs', version = '' } = {}) {
-  const doctor = run === 'npx' && version ? `npx -y --package=${releaseTgz(version)} tapeapi-doctor`
+  const doctor = run === 'npx' && version ? `npx -y ${releasePackageArgs(version).join(' ')} tapeapi-doctor`
     : run === 'checkout' ? `node ${shellWord(bin)}` : 'npx tapeapi-doctor'
   return Object.freeze({
     run,

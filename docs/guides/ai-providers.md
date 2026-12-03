@@ -12,7 +12,7 @@ Start from nothing (no circuit, no container) and check every step before the ne
 and to run: TapeAPI hosts no one's sidecar and pays for no circuit, container or gas. `42.1013.tape` in this guide is an
 example name; no service is published under it. In the commands, put your own TapeOut name and your sidecar's address.
 
-Step 0 needs a checkout of this repository with its dependencies installed, once, at its root (Node.js 22 or later):
+Step 0 needs a checkout of this repository with its dependencies installed, once, at its root (Node.js 24 or later):
 
 ```sh
 git clone https://github.com/BruceLanLan/tapeapi.git && cd tapeapi
@@ -23,7 +23,7 @@ The checks of steps 1 to 7 are `tapeapi-doctor` (experimental), which ships in t
 Every `tapeapi-doctor` in the table stands for this, run from any directory, with nothing to clone:
 
 ```sh
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi-doctor <your name>
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi-doctor <your name>
 ```
 
 In a checkout, `node sdk/bin/tapeapi-doctor.js <your name>` at its root does the same. Either way the report writes
@@ -271,7 +271,7 @@ and point the client at it. `tapeapi-verify` keeps running in the foreground, so
 
 ```sh
 # Terminal 1. 42.1013.tape is an example name: put your service's TapeOut name here
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi-verify 42.1013.tape
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi-verify 42.1013.tape
 ```
 
 ```sh
@@ -296,7 +296,7 @@ Claude Code settings without `anthropic-messages`, no Codex settings without `op
 
 ```sh
 # any directory, no clone needed; 42.1013.tape is an example name
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi connect 42.1013.tape            # the service card and the settings
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi connect 42.1013.tape            # the service card and the settings
 # with the SDK installed, the command is tapeapi connect …
 tapeapi connect 42.1013.tape --proxy    # then runs tapeapi-verify for it
 ```
@@ -317,7 +317,7 @@ user's machine only: no network, no key.
 
 ```sh
 # any directory, no clone needed
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi receipts tail --receipts ~/.tapeapi/receipts.jsonl   # what tapeapi-verify --log wrote
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi receipts tail --receipts ~/.tapeapi/receipts.jsonl   # what tapeapi-verify --log wrote
 # with the SDK installed, the commands are tapeapi receipts … and tapeapi reconcile …
 tapeapi receipts show <id> --receipts ~/.tapeapi/receipts.jsonl         # one receipt, its checks replayed offline
 tapeapi reconcile --receipts ~/.tapeapi/receipts.jsonl --bill usage.csv # set against a bill file
@@ -500,9 +500,8 @@ sidecar that signs the receipt also produces the stream. Say it to your users as
 ## Fees
 
 There is no mandatory protocol fee, and today nothing is charged by the protocol: prices in the `ai` field are
-published, not settled, and the paid-call escrow is not deployed (it will be only after an independent audit). When paid
-calls do settle through the TapeAPI escrow, a default 1% maintenance contribution comes out of the provider's share
-(the user's price does not change); any provider can set it to 0 for its own service, and the operator has no fee switch.
+published, not settled, and the paid-call escrow is not deployed (it will be only after an independent audit). TapeAPI
+takes no contribution or fee of any kind, and the operator has no fee switch. The escrow contract in `contracts/src` (not audited, not deployed) still contains a contribution mechanism (`DEFAULT_CONTRIBUTION_BPS = 100`, `setContribution`, `treasuryAccrued`); it must be removed from the contract before any deployment.
 See [`docs/FEES.md`](../FEES.md).
 
 ## Limits

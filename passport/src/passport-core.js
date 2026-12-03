@@ -1,18 +1,22 @@
 // @tapeapi/passport, layer 1 (@experimental): the pure resolver of the Agent Passport draft (TapeOutProtocol/TAPs pull
-// request #83 at head cae25e6, OPEN, not merged), ported from its reference verifier passport.py. It never reads a node
+// request #83 at head cbf4e03, submitted (in review), not merged), ported from its reference verifier passport.py. It never reads a node
 // itself: resolve(reads, input, cfg) applies the draft's rules to `reads`, an object whose get(key) returns the answer
 // the nodes agreed on at one pinned block (or throws Unavailable). snapshotReads() replays a recorded snapshot
 // (tap-agent-passport-snapshot/1, the format of the draft's vectors); passport-live.js answers the same keys from nodes.
-// The order of the checks is the reference's, line for line: the vectors pin the FIRST failing reason.
+// The order of the checks is the reference's, line for line: the vectors pin the FIRST failing reason. Since cbf4e03 no
+// state word and no reason depends on a log query: P-8 is the holder's listing signature (§5.5), read at the pinned
+// block; the holder epoch and the optional site-operator check (§6.4) only add warnings.
 // Browser-safe: no `node:` import, no Buffer, no process.
-// @tapeapi/passport 第 1 层（实验性）：Agent Passport 草案（TAPs PR #83，头 cae25e6，未合并）的纯函数解析，移植自其参考验证器
+// @tapeapi/passport 第 1 层（实验性）：Agent Passport 草案（TAPs PR #83，头 cbf4e03，未合并）的纯函数解析，移植自其参考验证器
 // passport.py。它自己从不连节点：resolve(reads, input, cfg) 对 reads 套用草案规则，reads.get(key) 返回各节点在同一钉块上一致的
 // 回答（或抛 Unavailable）。snapshotReads() 回放快照（草案向量的格式）；passport-live.js 用节点回答同样的键。
-// 检查顺序与参考实现逐行一致：向量断言的是"第一个失败的原因"。浏览器可用：不引用 node:、不用 Buffer、不用 process。
+// 检查顺序与参考实现逐行一致：向量断言的是"第一个失败的原因"。自 cbf4e03 起任何状态词与原因都不依赖日志查询：P-8 是持有人的
+// listing 签名（§5.5），在钉块上读取；持有人纪元与可选的站点操作员检查（§6.4）只增加警告。浏览器可用：不引用 node:、不用 Buffer、不用 process。
 import { keccak_256 } from '@noble/hashes/sha3'
 import { sha256 } from '@noble/hashes/sha2'
 import { TapeAPIError } from '@tapeapi/sdk'
-import { toHex, hexToBytes, utf8ToBytes } from '@tapeapi/sdk/abi'
+import { toHex, hexToBytes, utf8ToBytes, concatBytes } from '@tapeapi/sdk/abi'
+import { recoverAddress } from '@tapeapi/sdk/sig'
 import { parseTapeName } from '@tapeapi/sdk/chains'
 import { displayOf } from './passport-text.js'
 
@@ -21,8 +25,8 @@ import { displayOf } from './passport-text.js'
  * 本版本所依据的草案，每个结果都带着它。PR 未合并：文字与向量都可能变。
  */
 export const DRAFT = Object.freeze({
-  repo: 'TapeOutProtocol/TAPs', pr: 83, head: 'cae25e6df54ad2e2e38e185304de55f92792966d', merged: false,
-  vectorsSha256: '7720772c05d60062f48daa7c1d2ab6f45affc3d05425126d9de9b00a4ff8fca4',
+  repo: 'TapeOutProtocol/TAPs', pr: 83, head: 'cbf4e03d2990d44bf3c8c6b0f4bc3da6e0a17a3d', merged: false,
+  vectorsSha256: 'a03e690d7ec7e0d96435d0bd71768829e114b324d792bbc2150c527f2c856066',
   mcpDraft: Object.freeze({ pr: 16, head: '13d1179f89b8c7037ebfb4e3ec3e574c1740e989' }),
   reviewsDraft: Object.freeze({ pr: 54, head: '703b2a91edf7545b3179a08b8041b49190fd4a0a', merged: false }),
   status: 'experimental',
@@ -59,16 +63,20 @@ export const PASSPORT_CONFIG = Object.freeze({
 })
 
 export const STATES = Object.freeze(['CONFIRMED', 'BROKEN', 'AMBIGUOUS', 'wallet-unset', 'stale-agent-wallet', 'UNAVAILABLE'])
-/** Every reason of §6.3 and the rule it reports. The draft only ever adds names. / §6.3 的全部原因及其规则；草案只增不减。 */
+/**
+ * Every reason of §6.3 and the rule it reports. The draft only ever adds names, with one exception it states:
+ * `stale-operator` was the reason of P-8 at cae25e6 and is a warning since cbf4e03 (P-8 is `listing-not-by-holder`).
+ * §6.3 的全部原因及其规则。草案只增不减，唯一的例外它自己写明：stale-operator 在 cae25e6 是 P-8 的原因，自 cbf4e03 起是警告。
+ */
 export const REASONS = Object.freeze({
   'wrong-chain': 'P-6', 'stale-block': 'P-6', 'node-disagreement': 'P-6', unavailable: 'P-6', 'registry-changed': 'P-6', 'store-changed': 'P-6',
   'no-such-agent': 'P-1', 'holder-mismatch': 'P-1', 'no-passport-key': 'P-2', 'bad-passport-key': 'P-2', 'chain-mismatch': 'P-3',
   'not-tapeout': 'P-4', 'no-such-token': 'P-4', 'not-opened': 'P-5',
   'registration-file-missing': 'P-7', 'registration-file-too-large': 'P-7', 'registration-file-incomplete': 'P-7', 'registration-file-no-hash': 'P-7',
   'registration-file-invalid': 'P-7', 'forbidden-name': 'P-7', 'file-chain-mismatch': 'P-7', 'tape-service-missing': 'P-7',
-  'stale-operator': 'P-8', 'wallet-unset': 'P-9', 'stale-agent-wallet': 'P-9', 'not-listed': 'P-10', 'several-listed': 'P-10', 'key-circuit-mismatch': 'P-11',
+  'listing-not-by-holder': 'P-8', 'wallet-unset': 'P-9', 'stale-agent-wallet': 'P-9', 'not-listed': 'P-10', 'several-listed': 'P-10', 'key-circuit-mismatch': 'P-11',
 })
-export const WARNINGS = Object.freeze(['operators-not-checked', 'agent-uri-not-canonical', 'manifest-hash-differs', 'holder-changed', 'transfer-history-unavailable'])
+export const WARNINGS = Object.freeze(['operators-not-checked', 'agent-uri-not-canonical', 'manifest-hash-differs', 'holder-changed', 'transfer-history-unavailable', 'stale-operator'])
 
 /** A read that could not be adopted (P-6): the result is UNAVAILABLE, never BROKEN. / 读取未达成共识：UNAVAILABLE，绝不 BROKEN。 */
 export class Unavailable extends Error { constructor(reason, key = '') { super(`${reason}${key ? ` (${key})` : ''}`); this.reason = reason; this.key = key } }
@@ -284,11 +292,17 @@ function* walkNames(v, path) {
 export function checkTapMember(tap) {
   if (!isObj(tap)) throw new Broken('registration-file-invalid', 'tap is not an object')
   for (const [p, k] of walkNames(tap, '/tap')) if (forbiddenName(k)) throw new Broken('forbidden-name', p)
-  for (const k of ['v', 'chainId', 'processor', 'tokenId', 'container']) if (!(k in tap)) throw new Broken('registration-file-invalid', `tap.${k} missing`)
+  for (const k of ['v', 'chainId', 'processor', 'tokenId', 'container', 'listing']) if (!(k in tap)) throw new Broken('registration-file-invalid', `tap.${k} missing`)
   if (typeof tap.v === 'boolean' || !numEq(tap.v, 1)) throw new Broken('registration-file-invalid', 'tap.v is not 1')
   const c = tap.chainId; if (!isInt(c) || !(c >= 1 && c <= MAX_SAFE)) throw new Broken('registration-file-invalid', 'tap.chainId is not an integer from 1 to 2^53-1')
   for (const k of ['processor', 'container']) if (typeof tap[k] !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(tap[k])) throw new Broken('registration-file-invalid', `tap.${k}`)
   const t = tap.tokenId; if (typeof t !== 'string' || !/^[1-9][0-9]{0,18}$/.test(t) || BigInt(t) > MAX_TOKEN_ID) throw new Broken('registration-file-invalid', 'tap.tokenId')
+  // §5.3 item 4: the listing's form; whether it is the holder's is P-8 (§5.5) / listing 的形式；是否为持有人所签由 P-8 判定
+  const lst = tap.listing
+  if (!isObj(lst) || !('issued' in lst) || !('sig' in lst)) throw new Broken('registration-file-invalid', 'tap.listing')
+  if (!isInt(lst.issued) || !(lst.issued >= 0 && lst.issued <= MAX_SAFE)) throw new Broken('registration-file-invalid', 'tap.listing.issued')
+  const sg = lst.sig
+  if (typeof sg !== 'string' || !/^0x(?:[0-9a-f]{2})+$/.test(sg) || (sg.length - 2) / 2 > MAX_LISTING_SIG_BYTES) throw new Broken('registration-file-invalid', 'tap.listing.sig')
   if ('manifest' in tap) {
     const m = tap.manifest
     if (!isObj(m) || m.path !== '/' + MANIFEST_KEY || typeof m.sha256 !== 'string' || !/^0x[0-9a-f]{64}$/.test(m.sha256)) throw new Broken('registration-file-invalid', 'tap.manifest')
@@ -321,6 +335,78 @@ export function listedAgentIds(doc, chainId, registry) {
   }
   return out
 }
+// ── §5.5 the listing signature / listing 签名 ─────────────────────────────
+/** §5.5 item 2. / PassportListing 类型。 */
+export const LISTING_TYPE = 'PassportListing(uint256 agentId,address registry,address container,uint64 issued)'
+export const LISTING_TYPEHASH = hx(keccak_256(utf8ToBytes(LISTING_TYPE)))
+/** §5.3: sig is at most 4,096 bytes. / sig 至多 4,096 字节。 */
+export const MAX_LISTING_SIG_BYTES = 4096
+/** TAP-11 §4.4 item 2: what isValidSignature returns for a valid signature, as a 32-byte word. / EIP-1271 魔数。 */
+export const ERC1271_MAGIC = '0x1626ba7e' + '00'.repeat(28)
+/** The DeWEB hub, the verifyingContract of TAP-11 §4.1 (never called). / TAP-11 §4.1 的 verifyingContract（从不调用）。 */
+export const LISTING_HUB = '0xe61a9c7213a6aa616c246a2b569e555b417b25ee'
+const SECP256K1_N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n
+const EIP712_DOMAIN_TYPE = 'EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)'
+const u256 = (v) => { const o = new Uint8Array(32); let x = BigInt(v); for (let i = 31; i >= 0; i--) { o[i] = Number(x & 0xffn); x >>= 8n } return o }
+const addrWord = (a) => concatBytes(new Uint8Array(12), unhex(addr(a)))
+/** TAP-11 §4.1 on `chainId`: name "TapeAPI", version "1", the hub. / TAP-11 的域分隔符。 */
+export function listingDomainSeparator(chainId) {
+  return keccak_256(concatBytes(keccak_256(utf8ToBytes(EIP712_DOMAIN_TYPE)), keccak_256(utf8ToBytes('TapeAPI')), keccak_256(utf8ToBytes('1')), u256(chainId), addrWord(LISTING_HUB)))
+}
+export function listingStructHash(agentId, registry, container, issued) {
+  return keccak_256(concatBytes(unhex(LISTING_TYPEHASH), u256(agentId), addrWord(registry), addrWord(container), u256(issued)))
+}
+/** §5.5: keccak256(0x19 0x01 ‖ DOMAIN_SEPARATOR ‖ structHash). / listing 摘要。 */
+export function listingDigest(chainId, agentId, registry, container, issued) {
+  return keccak_256(concatBytes(Uint8Array.of(0x19, 0x01), listingDomainSeparator(chainId), listingStructHash(agentId, registry, container, issued)))
+}
+/** TAP-11 §4.4 item 1 range checks of a 65-byte signature (v 0, 1, 27 or 28; 1 <= r < n; 1 <= s <= n/2). / 范围检查。 */
+export function ecdsaRangeOk(sig) {
+  const r = BigInt(hx(sig.subarray(0, 32))), s = BigInt(hx(sig.subarray(32, 64))), v = sig[64]
+  return [0, 1, 27, 28].includes(v) && r >= 1n && r < SECP256K1_N && s >= 1n && s <= SECP256K1_N / 2n
+}
+/**
+ * P-8 (§5.5 item 5): the listing is accepted for `owner` (ownerOf(agentId) at the pinned block) over agentId, the
+ * identity registry and the container taken from the chain and the input, never from the file; only `issued` and
+ * `sig` come from the file. A 65-byte sig is tried as ECDSA first and one that fails the range checks is rejected
+ * without EIP-1271; otherwise EIP-1271 on an owner with code at the pinned block, a branch a tool may not decline. Its
+ * reads (eth_getCode, isValidSignature) are under strict agreement like every other: a disagreement is UNAVAILABLE, never BROKEN.
+ * P-8：listing 必须对 owner 成立；agentId、注册表、容器取自链与输入，绝不取自文件，只有 issued 与 sig 来自文件。65 字节先按
+ * ECDSA，范围检查不过直接拒绝、不走 EIP-1271；否则对在钉块上有代码的 owner 走 EIP-1271（工具不得拒绝这一分支）。
+ */
+export async function checkListing(rd, chain, registry, agentId, owner, container, listing) {
+  const issued = listing.issued; const sig = unhex(listing.sig)
+  const digest = listingDigest(chain, agentId, registry, container, issued)
+  const out = { digest: hx(digest), issued }
+  if (sig.length === 65) {
+    if (!ecdsaRangeOk(sig)) throw new Broken('listing-not-by-holder', '65-byte signature fails the TAP-11 §4.4 range checks')
+    let who = null; try { who = recoverAddress(digest, sig).toLowerCase() } catch { who = null }
+    if (who === owner) return { ...out, branch: 'ecdsa' }
+  }
+  const ck = 'code:' + owner
+  const code = await rd.get(ck)                      // eth_getCode at the pinned block / 钉块上的 eth_getCode
+  if (typeof code !== 'string' || decoded(ck, () => unhex(code)).length === 0) throw new Broken('listing-not-by-holder', `the signature does not recover to ${owner}, which has no code`)
+  const r = await call(rd, `${owner}.isValidSignature(${hx(digest)},${hx(sig)})`)
+  if (isRevert(r) || r.length < 32 || hx(r.subarray(0, 32)) !== ERC1271_MAGIC) throw new Broken('listing-not-by-holder', `isValidSignature on ${owner} did not return the magic value`)
+  return { ...out, branch: 'eip1271' }
+}
+/**
+ * The eth_signTypedData_v4 payload of a listing (§5.5 item 6), for the holder's own wallet: agentId from the register
+ * receipt or the chain, the registry of §2, the container from accountOf, issued from the asking tool's clock (W-5).
+ * agentId is a decimal string (a uint256). / 交给持有人钱包的 eth_signTypedData_v4 数据（W-5）。
+ */
+export function listingTypedData({ agentId, registry = PASSPORT_CONFIG.identityRegistry, container, issued, chainId = PASSPORT_CONFIG.chainId }) {
+  return {
+    domain: { name: 'TapeAPI', version: '1', chainId, verifyingContract: LISTING_HUB },
+    types: {
+      EIP712Domain: [{ name: 'name', type: 'string' }, { name: 'version', type: 'string' }, { name: 'chainId', type: 'uint256' }, { name: 'verifyingContract', type: 'address' }],
+      PassportListing: [{ name: 'agentId', type: 'uint256' }, { name: 'registry', type: 'address' }, { name: 'container', type: 'address' }, { name: 'issued', type: 'uint64' }],
+    },
+    primaryType: 'PassportListing',
+    message: { agentId: String(BigInt(agentId)), registry: addr(registry), container: addr(container), issued: Number(issued) },
+  }
+}
+
 export const onChainName = (tokenId, number) => `${tokenId}.${number}.tape`
 export const gatewayLabel = (tokenId, number) => `${tokenId}-${number}`
 
@@ -343,6 +429,8 @@ export function snapshotReads(snap) {
     pinnedBlock: snap.pinnedBlock,
     heads: names.map((n) => ops[n].head).filter((h) => Number.isInteger(h)),
     used,
+    // §6.4 item 4: a snapshot without the log key means the optional check was not attempted / 快照里没有该键：没有尝试
+    has(key) { return Object.hasOwn(common, key) || names.some((n) => Object.hasOwn(ops[n].answers || {}, key)) },
     async get(key) {
       used.push(key)
       const answers = []
@@ -428,21 +516,39 @@ async function readFile(rd, cfg, container, key, missing, maxBytes) {
   return { data, info }
 }
 const notObtained = (x) => isObj(x) && x.unavailable === true
-async function operators(rd, container, holder, ts, warnings, checked) {
+// The history tier (§6.4) never changes the state word: a log read that fails or is malformed is a history not
+// obtained, never UNAVAILABLE. / 历史层绝不改变状态词：日志读取失败或格式不对，算作"没拿到历史"，绝不是 UNAVAILABLE。
+async function logGet(rd, key) {
+  try { return await rd.get(key) } catch (e) { if (e instanceof Unavailable) return { unavailable: true }; throw e }
+}
+/**
+ * §6.4 item 4, optional and informative: is a site operator active that the current holder did not set? Only a warning
+ * (stale-operator), never a reason: the listing (P-8) does not depend on who can write the site. Reads that do not
+ * offer the log key (a log-less tool, rd.has(key) false) do not attempt it and add nothing.
+ * §6.4 第 4 项（可选、资料性）：只给警告 stale-operator，绝不是原因。读取方不提供该日志键（无日志工具）时不检查、不加任何警告。
+ */
+// The stale operators found go to res.staleOperators (this implementation's own field, for the fix text; not in the
+// draft's vectors): the holder clears each with setOperator(container, operator, 0). / 找到的过期操作员记在 res.staleOperators
+// （本实现自己的字段，不进草案向量比较）：持有人逐个用 setOperator(container, operator, 0) 清除。
+async function operators(rd, container, holder, ts, warnings, checked, res) {
   const key = `logs.OperatorSet(${container})`
-  const recs = await rd.get(key)
+  if (typeof rd.has === 'function' && !rd.has(key)) return
+  const recs = await logGet(rd, key)
   if (notObtained(recs)) { warnings.push('operators-not-checked'); return }
-  const latest = decoded(key, () => { const m = new Map(); for (const r of recs) m.set(addr(r.operator), { until: Number(r.until), setBy: addr(r.setBy) }); return m })
+  let latest
+  try { latest = new Map(); for (const r of recs) latest.set(addr(r.operator), { until: Number(r.until), setBy: addr(r.setBy) }) } catch { warnings.push('operators-not-checked'); return }
   checked.siteOperators = true
-  for (const [op, r] of latest) { if (op === ZERO_ADDRESS || r.until < ts) continue; if (r.setBy !== holder) throw new Broken('stale-operator', op) }
+  const stale = []
+  for (const [op, r] of latest) { if (op === ZERO_ADDRESS || r.until < ts) continue; if (r.setBy !== holder) stale.push(op) }
+  if (stale.length) { warnings.push('stale-operator'); res.staleOperators = stale }
 }
 async function epoch(rd, agentId, processor, tokenId, holder, warnings) {
   const ki = `logs.Transfer.identity(${agentId})`, kc = `logs.Transfer.circuit(${processor},${tokenId})`
-  const ti = await rd.get(ki)
-  const tc = await rd.get(kc)
+  const ti = await logGet(rd, ki)
+  const tc = notObtained(ti) ? ti : await logGet(rd, kc)
   if (notObtained(ti) || notObtained(tc)) { warnings.push('transfer-history-unavailable'); return null }
-  decoded(ki, () => { for (const t of ti) { addr(t.from); addr(t.to); if (!Number.isSafeInteger(Number(t.block))) throw new Error('block') } })
-  decoded(kc, () => { for (const t of tc) { addr(t.from); addr(t.to); if (!Number.isSafeInteger(Number(t.block))) throw new Error('block') } })
+  const wellFormed = (lst) => { try { if (!Array.isArray(lst)) return false; for (const t of lst) { addr(t.from); addr(t.to); if (!Number.isSafeInteger(Number(t.block))) return false } return true } catch { return false } }
+  if (!wellFormed(ti) || !wellFormed(tc)) { warnings.push('transfer-history-unavailable'); return null }
   const last = []; let changed = false
   for (const lst of [ti, tc]) {
     if (!lst.length || addr(lst[lst.length - 1].to) !== holder) { warnings.push('transfer-history-unavailable'); return null }
@@ -549,10 +655,11 @@ async function byAgent(rd, cfg, agentId, res, fixed, inputCircuit) {
   if (tap.chainId !== chain || addr(tap.processor) !== processor || BigInt(tap.tokenId) !== tokenId || addr(tap.container) !== c.container) throw new Broken('file-chain-mismatch', 'tap member differs from the chain')
   const want = 'tape://' + c.name
   if (!doc.services.some((s) => isObj(s) && s.name === 'tape' && s.endpoint === want)) throw new Broken('tape-service-missing', want)
-  await operators(rd, c.container, c.holder, fixed.timestamp, warnings, res.checked)
-  const ids = listedAgentIds(doc, chain, registry)
+  const ids = listedAgentIds(doc, chain, registry)                     // P-10 (§6.2 step 6)
   if (!ids.includes(agentId)) throw new Broken('not-listed', `the holder's file does not list agent ${agentId}`)
   if (ids.length > 1) { res.agentId = ids.map(String); throw new Broken('several-listed') }
+  res.listing = await checkListing(rd, chain, registry, agentId, owner, c.container, tap.listing)   // P-8 (§6.2 step 7)
+  await operators(rd, c.container, c.holder, fixed.timestamp, warnings, res.checked, res)                // §6.4, informative
   const label = gatewayLabel(tokenId, c.processorNumber).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   if (agentUri === null || !new RegExp(`^https://${label}\\.[A-Za-z0-9.-]+/\\.well-known/agent-registration\\.json$`).test(agentUri)) warnings.push('agent-uri-not-canonical')
   if ('manifest' in tap) {

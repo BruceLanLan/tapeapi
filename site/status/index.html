@@ -32,6 +32,7 @@
       <a href="../playground/"><span lang="zh">调试台</span><span lang="en">Playground</span></a>
       <a href="../dashboard/"><span lang="zh">我的服务</span><span lang="en">Dashboard</span></a>
       <a href="./" aria-current="page"><span lang="zh">状态</span><span lang="en">Status</span></a>
+      <a href="../passport/"><span lang="zh">查护照</span><span lang="en">Passport</span></a>
       <a href="https://github.com/BruceLanLan/tapeapi">GitHub</a>
     </nav>
     <div class="hd-tools"><button class="hd-btn" id="lang-btn" type="button">中文</button><button class="hd-btn" id="theme-btn" type="button">Theme</button></div>
@@ -64,8 +65,8 @@
       <span lang="en">Your browser asks each service's health endpoint directly and shows whether it answers, the round-trip time, the address it signs answers with (signer), and when the holder's delegation expires. Once a delegation lapses, clients reject every answer from that service, so fewer than 14 days left is flagged here.</span>
     </p>
     <p>
-      <span lang="zh">更深的检查在仓库的监控任务里定时运行，大约每 30 分钟一次（GitHub 可能推迟定时任务）：像客户端一样从 BNB Chain 解析服务（circuit 11 与 12，处理器 1013），核对链上清单里的 signer 与服务实际使用的一致，并做一次经过验签的真实调用。</span>
-      <span lang="en">A deeper check runs in the repository's monitor, scheduled about every 30 minutes (GitHub may delay scheduled runs): it resolves each service from BNB Chain exactly as a client does (circuits 11 and 12 of processor 1013), checks that the signer in the on-chain manifest is the one the service uses, and makes one real call whose signed answer is verified.</span>
+      <span lang="zh">更深的检查在仓库的监控任务里定时运行。任务排的是每 30 分钟一次，但 GitHub 对这个仓库的定时任务实际每几个小时才触发一次（实测约每 3 到 7 小时）：像客户端一样从 BNB Chain 解析服务（circuit 11 与 12，处理器 1013），核对链上清单里的 signer 与服务实际使用的一致，并做一次经过验签的真实调用。</span>
+      <span lang="en">A deeper check runs in the repository's monitor, scheduled every 30 minutes, but GitHub in practice triggers scheduled runs for this repository only every few hours (measured: about every 3 to 7 hours): it resolves each service from BNB Chain exactly as a client does (circuits 11 and 12 of processor 1013), checks that the signer in the on-chain manifest is the one the service uses, and makes one real call whose signed answer is verified.</span>
     </p>
   </section>
 

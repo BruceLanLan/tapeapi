@@ -8,6 +8,7 @@ import { snippetsFor, SNIPPET_TOOLS, MANIFEST_FIELD, FORMATS } from './ai.js'
 import { chainById } from './chains.js'
 import { manifestToTools } from './webmcp.js'
 import { passportLines } from './passport-view.js'
+import { releasePackageArgs } from './release-url.js'
 
 export { snippetsFor, SNIPPET_TOOLS }
 
@@ -180,7 +181,7 @@ export function mcpSnippetsFor(manifest, { target = '<name>', dev = null, versio
   if (manifest?.[MANIFEST_FIELD] !== undefined || mcpFieldProblem(m, dev)) return []
   const endpoint = m.endpoint
   const srv = serverNameOf(target, dev)
-  const args = ['-y', `--package=https://github.com/BruceLanLan/tapeapi/releases/download/v${version}/tapeapi-sdk-${version}.tgz`, 'tapeapi-mcp', ...(dev ? ['--dev', dev] : [target])]
+  const args = ['-y', ...releasePackageArgs(version), 'tapeapi-mcp', ...(dev ? ['--dev', dev] : [target])]
   const out = []
   const add = (t, via, en, zh, text) => out.push({ tool: t, format: 'mcp', via, verifies: via !== 'direct', title: { en, zh }, text })
   add('claude-code', 'stdio', 'Claude Code, through tapeapi-mcp (stdio: every answer checked on this machine, the tools pinned)', 'Claude Code，经 tapeapi-mcp（stdio：每个回答在本机核验，工具钉住）',

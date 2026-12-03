@@ -30,6 +30,7 @@ import { hmac } from '@noble/hashes/hmac'
 import { sha256 } from '@noble/hashes/sha256'
 import { randomBytes } from '@noble/hashes/utils'
 import { TapeAPIError } from './errors.js'
+import { deprecated } from './deprecation.js'
 import { canonicalJSON, safeParseJSON } from './canon.js'
 import { encodeCall, decodeParams, hexToBytes, isAddress } from './abi.js'
 import { RPC_BODY_LIMIT } from './rpc.js'
@@ -100,8 +101,15 @@ export const DEFAULT_LABELS = 'v2'
 export function checkLabels(labels, name = 'labels') {
   if (labels === undefined) return DEFAULT_LABELS
   if (labels !== 'v1' && labels !== 'v2') throw new TapeAPIError('INVALID_ARGUMENT', `${name} must be 'v2' (TAPI-26/27 version 2, labels tape-channel/ and tape-group/, the default) or 'v1' (TAPI-26/27 version 1, labels TAP-26/ and TAP-27/, deprecated)`)
+  if (labels === 'v1' && quiet === 0) deprecated('labels-v1')
   return labels
 }
+// 3.3: the SDK itself computes the other label version only to name a mismatch in an error (otherConfirms, the other
+// inbox room in openFromInbox); that is no use of v1 by the caller, so it writes no deprecation notice. Synchronous only.
+// 3.3：SDK 只为在错误里点明版本不一致才计算另一标签版本（otherConfirms、openFromInbox 的另一收件房间）；这不是调用方在用 v1，
+// 所以不发弃用提示。只用于同步代码。
+let quiet = 0
+const quietly = (f) => { quiet++; try { return f() } finally { quiet-- } }
 // The message a version mismatch gets, wherever one is detected / 版本不一致时的统一说明
 export const labelsMismatch = (what, mine, theirs) => `${what} was made under ${theirs === 'v2' ? 'TAPI-26/27 v2 labels (tape-channel/, tape-group/)' : 'TAPI-26/27 v1 labels (TAP-26/, TAP-27/)'}, and this side uses ${mine === 'v2' ? 'v2' : 'v1'}: both sides must pass the same \`labels\` ('${theirs}' here would match). The SDK never switches versions on its own.`
 
@@ -221,7 +229,7 @@ export function _keySchedule({ cid, epA, epB, SA, SB, EA, EB, exp, ih, dh1, dh2,
 // mismatch in an error (never to accept anything). Keys derived on the way are wiped.
 // 同一次握手在**另一**标签版本下会带的确认标签，只用于在错误里点明版本不一致（绝不用来接受任何东西）；途中派生的密钥随即清零。
 function otherConfirms(args, labels) {
-  const ks = _keySchedule({ ...args, labels: otherLabels(labels) })
+  const ks = quietly(() => _keySchedule({ ...args, labels: otherLabels(labels) }))
   ks.kAB.fill(0); ks.kBA.fill(0)
   return { confirmA: ks.confirmA, confirmB: ks.confirmB }
 }
@@ -1825,7 +1833,7 @@ export function openFromInbox(wire, { self, labels }) {
     content = tryOpen(lv)
     // Only to name the failure: a wire that opens under the other version is refused all the same, and its content is
     // dropped unread. / 只为说明失败原因：能按另一版本打开的消息同样被拒绝，其内容不读即弃。
-    if (content === null) { other = tryOpen(otherLabels(lv)); other?.fill(0) }
+    if (content === null) { other = quietly(() => tryOpen(otherLabels(lv))); other?.fill(0) }
   } finally { ss.fill(0) }
   // Anyone can seal to an inbox, so this only says how the wire was sealed, not that its sender is genuine: no wording
   // here suggests the other version would be the right one. / 任何人都能往收件房间密封投递，所以这里只说明消息是怎样密封的，

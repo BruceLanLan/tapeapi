@@ -31,7 +31,7 @@ new-api:3000            渠道、令牌、额度、倍率、计费全部照旧
 
 还没准备好花钱？先在本机跑一遍本地试跑（不需要密钥、电路，也不花钱）：先在仓库根目录运行 `npm ci --no-audit --no-fund`，再运行
 `node examples/relay-trial/trial.mjs`。下面每一步做完都可以用 `tapeapi-doctor`（实验性）检查，它会说清缺什么、去哪做、下一条命令。
-它随 SDK 发布包提供，在任何目录都能运行：`npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi-doctor <你的名字或旁路地址>`；
+它随 SDK 发布包提供，在任何目录都能运行：`npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi-doctor <你的名字或旁路地址>`；
 在本目录（`examples/new-api-sidecar`）里也可以用检出自带的 `node ../../sdk/bin/tapeapi-doctor.js`。逐步清单见 [AI 服务方指南 · 从零到上线](../../docs/guides/zh-CN/ai-providers.md#从零到上线)。
 
 前提：一台装了 Docker 与 Docker Compose 2.17 或更高版本的服务器；一个域名和你已有的 HTTPS 反向代理（Nginx、Caddy、1Panel、宝塔都行）；
@@ -130,7 +130,7 @@ compose 文件，放在同一个网络里，`UPSTREAM_BASE_URL` 指向你的 new
 
 ```sh
 # 终端 1。42.1013.tape 是示例名：换成你的 TapeOut 名字（即 .env 里的 TAPE_NAME）
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi-verify 42.1013.tape
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi-verify 42.1013.tape
 ```
 
 ```sh
@@ -259,7 +259,7 @@ node --test examples/new-api-sidecar/new-api-sidecar.test.mjs
 | 文件 | 作用 |
 |---|---|
 | `docker-compose.yml` | new-api（官方镜像 `calciumion/new-api:v1.0.0-rc.40`）+ 旁路；两者都只发布在回环地址 |
-| `Dockerfile`、`.dockerignore` | 旁路镜像：`node:22-alpine`，`@tapeapi/sdk` 与 `@tapeapi/server` 取自本次检出（compose 的命名构建上下文），按仓库的 npm 工作区布局安装 |
+| `Dockerfile`、`.dockerignore` | 旁路镜像：`node:24-alpine`，`@tapeapi/sdk` 与 `@tapeapi/server` 取自本次检出（compose 的命名构建上下文），按仓库的 npm 工作区布局安装 |
 | `server.mjs` | 旁路入口：读环境变量、设置模式、价目表检查、Node HTTP 与旁路之间的流式桥接 |
 | `models.example.json` | 示例价目表 |
 | `env.example` | `.env` 模板，只有占位符（文件名不带前导点，是为了能随示例公开） |
@@ -307,7 +307,7 @@ Not ready to pay for anything yet? Run the local trial on your machine first (no
 `npm ci --no-audit --no-fund` at the repository root, then `node examples/relay-trial/trial.mjs`. After each step below,
 `tapeapi-doctor` (experimental) checks it and says what is missing, where to fix it and the next command. It ships in
 the SDK's release package and runs from any directory:
-`npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi-doctor <your name or sidecar URL>`; in this directory (`examples/new-api-sidecar`)
+`npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi-doctor <your name or sidecar URL>`; in this directory (`examples/new-api-sidecar`)
 the checkout's own is `node ../../sdk/bin/tapeapi-doctor.js`. The step-by-step checklist is [AI providers · From zero to live](../../docs/guides/ai-providers.md#from-zero-to-live).
 
 You need a server with Docker and Docker Compose 2.17 or later; a domain and your existing HTTPS reverse proxy (Nginx,
@@ -530,7 +530,7 @@ not checked against a real instance: [Reconcile your receipts · With new-api](.
 ### Files
 
 `docker-compose.yml` (new-api from the official image `calciumion/new-api:v1.0.0-rc.40`, and the sidecar; both published
-on loopback only), `Dockerfile` and `.dockerignore` (the sidecar image: `node:22-alpine`, `@tapeapi/sdk` and
+on loopback only), `Dockerfile` and `.dockerignore` (the sidecar image: `node:24-alpine`, `@tapeapi/sdk` and
 `@tapeapi/server` from this checkout through compose's named build contexts, installed as the repository's own npm
 workspace), `server.mjs` (the sidecar entry: environment, setup mode, price-table checks, the streaming bridge between
 Node's HTTP server and the sidecar), `models.example.json`, `env.example` (placeholders only; named without the leading

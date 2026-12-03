@@ -83,3 +83,4 @@ test('x402-batch fork: the SDK\'s digests equal the deployed contract\'s views; 
   assert.equal(await bal(PAYER) - p0, amount - 3_000_000n)
   assert.ok(eqAddr(config.payerAuthorizer, SESSION))
 })
+// test-tier: integration (socket)

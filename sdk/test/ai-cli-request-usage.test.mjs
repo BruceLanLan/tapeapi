@@ -191,3 +191,4 @@ test('tapeapi-verify --help lists --request-usage, in English and Chinese', () =
   assert.match(out, /--request-usage +ask for the usage of a streamed OpenAI Chat request/)
   assert.match(out, /替未要用量的流式 OpenAI Chat 请求在字节里要用量/)
 })
+// test-tier: integration (server, child process)

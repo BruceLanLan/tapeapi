@@ -55,6 +55,12 @@ export const SITE = 'site'                     // every output path below is rel
 export const OUT = 'playground'
 export const VENDOR = 'playground/vendor'
 export const ENTRY = 'sdk/src/index.js'
+// A second entry: the passport resolver's live layer (and so its pure core and texts), for the passport page
+// (site/passport/). It imports the SDK by its package name (`@tapeapi/sdk`, `@tapeapi/sdk/rpc`, ...); the import map
+// points those names at the same vendored SDK files the pages import by path, so each module has one URL.
+// 第二个入口：护照解析器的在线层（连同纯函数核心与文字），给护照页（site/passport/）用。它按包名导入 SDK；import map 把这些名字
+// 指向页面按路径导入的同一批 vendor SDK 文件，每个模块只有一个网址。
+export const ENTRIES = Object.freeze([ENTRY, 'passport/src/passport-live.js'])
 export const PAGE = 'playground/index.html'
 export const MAP_BEGIN = '<!-- importmap:begin'
 export const MAP_END = '<!-- importmap:end -->'
@@ -94,7 +100,7 @@ export function resolveBare(spec) {
   const m = /^(@[^/]+\/[^/]+)(?:\/(.+))?$/.exec(spec)
   if (!m) throw new Error(`unsupported bare specifier ${spec}`)
   const [, pkg, sub] = m
-  const exp = readPkg(pkg).exports
+  const exp = (Object.hasOwn(WORKSPACE, pkg) ? JSON.parse(readRepo(`${WORKSPACE[pkg]}/package.json`)) : readPkg(pkg)).exports
   if (!exp) throw new Error(`${pkg} has no exports map`)
   const key = sub ? `./${sub}` : '.'
   const entry = exp[key] ?? (key.endsWith('.js') ? exp[key.slice(0, -3)] : exp[`${key}.js`])
@@ -106,11 +112,17 @@ export function resolveBare(spec) {
 // Where each source lands under vendor/<hash>/: one directory per package (three of them ship a utils.js).
 // 每个包在 vendor/<hash>/ 下放一个目录（三个包都有 utils.js）。
 export const SDK_DIR = 'tapeapi-sdk'
+export const PASSPORT_DIR = 'tapeapi-passport'
+// 3.2: the SDK imports @tapeapi/verify (canon, abi, sig, errors) by name. / 3.2：SDK 按包名导入 @tapeapi/verify。
+export const VERIFY_DIR = 'tapeapi-verify'
+// The workspace packages a vendored file may import by name, and where their sources are. / 可按包名导入的工作区包及其源码目录。
+const WORKSPACE = Object.freeze({ '@tapeapi/sdk': 'sdk', '@tapeapi/verify': 'verify' })
 const dirOf = (pkg) => pkg.replace(/^@/, '').replace('/', '-')   // @noble/hashes -> noble-hashes
 
 /**
- * Walk the import graph from sdk/src/index.js. Paths in `files` and `specs` are relative to vendor/<hash>/.
- * `read(repoPath)` reads a source (a test passes a changed copy). / 从 sdk/src/index.js 遍历导入图；路径相对 vendor/<hash>/。
+ * Walk the import graph from sdk/src/index.js and passport/src/passport-live.js (ENTRIES). Paths in `files` and `specs`
+ * are relative to vendor/<hash>/. `read(repoPath)` reads a source (a test passes a changed copy).
+ * 从 ENTRIES 遍历导入图；路径相对 vendor/<hash>/。
  */
 export function graph(read = readRepo) {
   const files = new Map()   // repo path -> path under vendor/<hash>/
@@ -118,6 +130,8 @@ export function graph(read = readRepo) {
   const pkgs = new Set()
   const vendoredPath = (repoPath) => {
     if (repoPath.startsWith('sdk/src/')) return `${SDK_DIR}/${repoPath.slice('sdk/src/'.length)}`
+    if (repoPath.startsWith('passport/src/')) return `${PASSPORT_DIR}/${repoPath.slice('passport/src/'.length)}`
+    if (repoPath.startsWith('verify/src/')) return `${VERIFY_DIR}/${repoPath.slice('verify/src/'.length)}`
     const m = /^node_modules\/(@[^/]+\/[^/]+)\/(.+)$/.exec(repoPath)
     if (!m) throw new Error(`cannot vendor ${repoPath}`)
     const [, pkg, rest] = m
@@ -127,7 +141,7 @@ export function graph(read = readRepo) {
     pkgs.add(pkg)
     return `${dirOf(pkg)}/${rest.slice('esm/'.length)}`
   }
-  const queue = [ENTRY]
+  const queue = [...ENTRIES]
   while (queue.length) {
     const file = queue.shift()
     if (files.has(file)) continue
@@ -142,7 +156,7 @@ export function graph(read = readRepo) {
       if (isRelative(spec)) target = posix.normalize(posix.join(posix.dirname(file), spec))
       else {
         const { pkg, file: inPkg } = resolveBare(spec)
-        target = `node_modules/${pkg}/${inPkg}`
+        target = Object.hasOwn(WORKSPACE, pkg) ? `${WORKSPACE[pkg]}/${inPkg}` : `node_modules/${pkg}/${inPkg}`
         specs.set(spec, vendoredPath(target))
       }
       queue.push(target)
@@ -158,6 +172,8 @@ export function vendorTree(g, read = readRepo) {
   const out = new Map()
   for (const [src, dest] of g.files) out.set(dest, read(src).replace(SOURCE_MAP_RE, '\n'))
   out.set(`${SDK_DIR}/LICENSE`, read('LICENSE'))
+  if ([...g.files.keys()].some((p) => p.startsWith('passport/src/'))) out.set(`${PASSPORT_DIR}/LICENSE`, read('passport/LICENSE'))
+  if ([...g.files.keys()].some((p) => p.startsWith('verify/src/'))) out.set(`${VERIFY_DIR}/LICENSE`, read('verify/LICENSE'))
   for (const pkg of g.pkgs) out.set(`${dirOf(pkg)}/LICENSE`, read(`node_modules/${pkg}/LICENSE`))
   return new Map(sortedEntries(out))
 }
@@ -180,7 +196,7 @@ export const importsFor = (specs, hash) => Object.fromEntries(sortedEntries(spec
 
 /** The import map block that sits between the markers in index.html. / index.html 标记之间的 import map 块。 */
 export function importMapBlock({ specs, pkgs }, hash, read = readRepo) {
-  const versions = [`@tapeapi/sdk ${JSON.parse(read('sdk/package.json')).version}`, ...pkgs.map((p) => `${p} ${readPkg(p).version}`)]
+  const versions = [`@tapeapi/sdk ${JSON.parse(read('sdk/package.json')).version}`, `@tapeapi/passport ${JSON.parse(read('passport/package.json')).version}`, `@tapeapi/verify ${JSON.parse(read('verify/package.json')).version}`, ...pkgs.map((p) => `${p} ${readPkg(p).version}`)]
   return `${MAP_BEGIN}: generated by scripts/build-playground.mjs (${versions.join(', ')}); do not edit by hand -->\n`
     + `<script type="importmap">${mapBody(importsFor(specs, hash))}</script>\n${MAP_END}`
 }
@@ -198,7 +214,7 @@ export function withImportMap(html, block) {
 // A path into the vendored tree, with or without an (old) hash directory: `vendor/tapeapi-sdk/`, `vendor/0123456789/noble-hashes/`.
 // Only a path that names a package directory matches, so prose like "vendored under vendor/." is left alone.
 // 指向 vendor 树的路径，带不带（旧的）哈希目录都算；只有后面跟着包目录才匹配，正文里的 "vendor/." 不动。
-export const VENDOR_REF = new RegExp(`\\bvendor/(?:[0-9a-f]{${HASH_LEN}}/)?(?=(?:${SDK_DIR}|noble-[a-z]+)/)`, 'g')
+export const VENDOR_REF = new RegExp(`\\bvendor/(?:[0-9a-f]{${HASH_LEN}}/)?(?=(?:${SDK_DIR}|${PASSPORT_DIR}|${VERIFY_DIR}|noble-[a-z]+)/)`, 'g')
 
 /** Point every vendor path in a page or script at vendor/<hash>/. / 把页面或脚本里的 vendor 路径都指向 vendor/<hash>/。 */
 export const retarget = (text, hash) => text.replace(VENDOR_REF, `vendor/${hash}/`)

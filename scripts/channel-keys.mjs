@@ -16,6 +16,9 @@
 // 身份文件里是私钥；记录与交易里都没有私钥。
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { createTapeAPI, sig, channel, MAINNET, CHAINS } from '../sdk/src/index.js'
+// 3.3: the v1 room is listed for 1.x peers, not used by this tool, so the labels-v1 deprecation notice is switched off for that one call
+// 3.3：列出 v1 房间只是给 1.x 对端看，本工具并不用它，所以这一次调用关掉 labels-v1 弃用提示
+const withoutDeprecation = (f) => { const was = process.env.TAPEAPI_NO_DEPRECATION; process.env.TAPEAPI_NO_DEPRECATION = '1'; try { return f() } finally { if (was === undefined) delete process.env.TAPEAPI_NO_DEPRECATION; else process.env.TAPEAPI_NO_DEPRECATION = was } }
 
 const [cmd, ...rest] = process.argv.slice(2)
 const args = {}
@@ -80,7 +83,7 @@ if (cmd === 'new') {
       : 'No ECDSA signer: valid only if the holder is a contract that accepts it under EIP-1271.',
     record, size, sha256Hash, publish: txs,
     inboxRoom: channel.inboxRoom(id.container, id.chainId),                        // TAPI-26 v2, the default from 2.0
-    inboxRoomV1: channel.inboxRoom(id.container, id.chainId, { labels: 'v1' }),    // where 1.x peers post / 1.x 对端投递之处
+    inboxRoomV1: withoutDeprecation(() => channel.inboxRoom(id.container, id.chainId, { labels: 'v1' })),    // where 1.x peers post / 1.x 对端投递之处
   }, null, 2))
 } else {
   die('usage: channel-keys.mjs new --container 0x.. | record --identity file --sig 0x..')

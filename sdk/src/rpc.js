@@ -150,7 +150,8 @@ export function networkFailure(e) {
   return e instanceof TypeError && /fetch failed|failed to fetch|networkerror|load failed/i.test(String(e.message))
 }
 // Set (non-enumerable, never serialized) on an RPC_UNAVAILABLE from round() when every node that failed failed by
-// networkFailure and the whole round took less than rpcRetryFastMs. / round() 的 RPC_UNAVAILABLE 中，每个失败节点都属网络类故障、
+// networkFailure, or (3.0.2) said it does not have the block of a pinned read yet (blockMissing), and the whole round took
+// less than rpcRetryFastMs. / round() 的 RPC_UNAVAILABLE 中，每个失败节点都属网络类故障、或（3.0.2）在钉块读取中说自己还没有该块，
 // 且整轮用时少于 rpcRetryFastMs 时设置（不可枚举，绝不序列化）。
 const TRANSIENT = Symbol('tapeapi.rpc.transient')
 // The waits before each extra attempt (2.3, @experimental): exponential from `baseMs` (400, 800, ...) with equal jitter
@@ -432,13 +433,21 @@ export function createRpc({ urls, quorum = 2, timeoutMs: timeoutMsOld, rpcTimeou
     const needHere = opts?.strict ? strictNeed : need
     settled.forEach((s, i) => {
       if (s.status === 'rejected') { if (!networkFailure(s.reason)) transient = false; failures.push(`${describeUrl(urls[i], i)}: ${s.reason?.message || s.reason}`); if (s.reason?.refusal) refusals.push(s.reason.refusal); if (s.reason?.data?.tooLarge) tooLarge++; return }
-      if (tap10Answers && s.value.kind === 'error' && !revertShaped(s.value.value)) { transient = false; failures.push(`${describeUrl(urls[i], i)}: not an answer (${s.value.value.code}: ${s.value.value.message.slice(0, 80)})`); return }
+      // A node behind the pinned block is not an answer here either (TAP-10 §1), but it may be asked again (3.0.2, below).
+      // 落后于钉块的节点在这里同样不是回答（TAP-10 §1），但可以再问（3.0.2，见下）。
+      if (tap10Answers && s.value.kind === 'error' && !revertShaped(s.value.value)) { if (!(pinned && blockMissing(s.value.value))) transient = false; failures.push(`${describeUrl(urls[i], i)}: not an answer (${s.value.value.code}: ${s.value.value.message.slice(0, 80)})`); return }
       // A pinned read that a node answers with "no such block" (it has not reached the pinned block yet): that node did
       // not answer, as a timeout would not (FIXED SECR-3). Nodes that have the block still all have to agree, and at least
       // `need` operators still have to answer. Not a refusal: channel.js reads `refusals` as what a node will not do.
       // 钉块读取中节点答"没有该区块"（尚未到达所钉区块）：该节点没有作答，与超时相同（FIXED SECR-3）。持有该块的节点仍须全体一致，
       // 作答的运营方仍须 ≥ need。不记为 refusal：channel.js 把 `refusals` 读作节点不肯做的事。
-      if (pinned && s.value.kind === 'error' && blockMissing(s.value.value)) { transient = false; failures.push(`${describeUrl(urls[i], i)}: does not have the pinned block (${s.value.value.code}: ${s.value.value.message.slice(0, 80)})`); return }
+      // 3.0.2: such a node has not reached the block YET, which is "not now", like a network failure: it keeps
+      // the round eligible for the whole-read retry below, at the same pinned block, to the same nodes, with the same need
+      // (TAP-10 §5.2 strict agreement collects answers "within a deadline"; §5.3's pinned block is unchanged). A node that
+      // stays behind fails the last round with the same error as before.
+      // 3.0.2：这样的节点只是**还没**到达该块，属于"现在不行"，与网络类故障相同：本轮仍可按下面的整次重试再问，
+      // 钉块不变、节点不变、need 不变（TAP-10 §5.2 严格共识在"期限内"收集回答；§5.3 的钉块不变）。一直落后的节点让最后一轮照旧以原错误失败。
+      if (pinned && s.value.kind === 'error' && blockMissing(s.value.value)) { failures.push(`${describeUrl(urls[i], i)}: does not have the pinned block (${s.value.value.code}: ${s.value.value.message.slice(0, 80)})`); return }
       // 错误按 code 与是否回滚形态分桶，不按原文（各实现 revert 文本不同，M-12；R3-4）/ errors bucket by code and revert
       // shape, never by text: revert texts differ per client (review M-12, R3-4)
       // `project` keeps only the fields that are facts about the chain: nodes decorate some answers differently
@@ -492,17 +501,19 @@ export function createRpc({ urls, quorum = 2, timeoutMs: timeoutMsOld, rpcTimeou
 
   // One read: a round, the one re-ask after a disagreement (disagreeRetryMs, as since 1.x), and (2.3, @experimental) up to
   // `rpcRetries` (default 2) more rounds when a round found too few answers, every node that failed failed by
-  // networkFailure, and the round took less than `rpcRetryFastMs` (default 2000), after the waits of retryDelays (their
-  // sum at most `rpcRetryMaxMs`, default 2000). Each extra round asks
-  // every node again and is judged exactly as the first: the same `need` (strict: every configured node), never a smaller
-  // number. A disagreement, a JSON-RPC error and a refusal are never retried; the re-ask after a disagreement happens at most
+  // networkFailure (3.0.2: or, on a read pinned to a block, said it does not have that block yet), and the round took less
+  // than `rpcRetryFastMs` (default 2000), after the waits of retryDelays (their sum at most `rpcRetryMaxMs`, default 2000).
+  // Each extra round asks every node again, at the same block, and is judged exactly as the first: the same `need` (strict:
+  // every configured node), never a smaller number. A disagreement, any other JSON-RPC error and a refusal are never
+  // retried; the re-ask after a disagreement happens at most
   // once per read. So one read is at most 2 + rpcRetries rounds. When the last round fails, its error is thrown as it is:
   // the code, message and data are those of a client without retries. rpcRetries: 0 is the client of 2.2 exactly. Time:
   // the retries add to what the read takes without them at most rpcRetries x rpcRetryFastMs plus the waits; with the
   // defaults, less than 2 x 2 s + 1.2 s = 5.2 s, whatever rpcTimeoutMs is.
-  // 一次读取：一轮、分歧后的一次重问（disagreeRetryMs，1.x 起就有），以及（2.3，实验性）某轮作答太少、每个失败节点都属网络类故障、
-  // 且该轮用时少于 rpcRetryFastMs（默认 2000）时，按 retryDelays 等待（总和至多 rpcRetryMaxMs，默认 2000）后最多再来 rpcRetries（默认 2）轮。每一轮都重新问全部节点，判定与第一轮
-  // 完全相同：同一个 need（严格共识：每个配置节点），绝不降低。分歧、JSON-RPC 错误与拒绝绝不重试；分歧后的重问每次读取至多一次。
+  // 一次读取：一轮、分歧后的一次重问（disagreeRetryMs，1.x 起就有），以及（2.3，实验性）某轮作答太少、每个失败节点都属网络类故障
+  // （3.0.2：或在钉块读取中说自己还没有该块）、且该轮用时少于 rpcRetryFastMs（默认 2000）时，按 retryDelays 等待（总和至多 rpcRetryMaxMs，
+  // 默认 2000）后最多再来 rpcRetries（默认 2）轮。每一轮都在同一个块上重新问全部节点，判定与第一轮
+  // 完全相同：同一个 need（严格共识：每个配置节点），绝不降低。分歧、其它 JSON-RPC 错误与拒绝绝不重试；分歧后的重问每次读取至多一次。
   // 因此一次读取至多 2 + rpcRetries 轮。最后一轮失败时原样抛出其错误：错误码、信息与 data 与不重试的客户端相同。rpcRetries: 0 即 2.2 的客户端。
   // 时间：重试在不重试所需的时间之上至多增加 rpcRetries × rpcRetryFastMs 加上等待；默认少于 2 × 2 秒 + 1.2 秒 = 5.2 秒，与 rpcTimeoutMs 无关。
   async function call(method, params = [], { project, answers, strict } = {}) {

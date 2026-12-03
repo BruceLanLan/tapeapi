@@ -92,3 +92,4 @@ test('the folder names no person and no internal file (it sits under examples/, 
   const internal = new RegExp(['\\bBru' + 'ce\\b', '\\/Us' + 'ers\\/', 'road' + 'map-', '01-inter' + 'op', 'interop' + '-plan', 'final' + '-design', '\\bwi' + 'p\\/', 'DESI' + 'GN-[\\w-]+', '\\bBl' + 'on'].join('|'))
   for (const f of readdirSync(new URL('.', import.meta.url))) assert.doesNotMatch(read(f), internal, f)
 })
+// test-tier: integration (server)

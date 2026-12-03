@@ -1,7 +1,9 @@
 // Evidence-backed reviews (@experimental, draft TAPs #54): the SDK reproduces every case and every summary of the draft's
-// test vectors (spec/vectors/tap-draft-container-reviews.json, a byte-for-byte copy of the draft's reviews.json), through
-// the public subpath @tapeapi/sdk/review (the rules here are the SDK's, in review-verify.js, not the draft's prototype).
-// 评价记录（实验，草稿 TAPs #54）：SDK 经公开子路径复现草稿向量的全部用例与汇总；这里跑的是 SDK 自己的规则，不是草稿原型。
+// test vectors (spec/vectors/tap-draft-container-reviews.json, a byte-for-byte copy of the draft's reviews.json at the
+// draft head c7f9d0d, 64 cases; the same bytes as vectors/files/taps/pr54/), through the public subpath
+// @tapeapi/sdk/review (the rules here are the SDK's, in review-verify.js, not the draft's prototype).
+// 评价记录（实验，草稿 TAPs #54）：SDK 经公开子路径复现草稿向量的全部用例与汇总（副本与草稿头 c7f9d0d 的 reviews.json 逐字节相同，
+// 64 例）；这里跑的是 SDK 自己的规则，不是草稿原型。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -13,8 +15,10 @@ const V = JSON.parse(readFileSync(new URL('../../spec/vectors/tap-draft-containe
 const factsFor = (c) => ({ holders: { ...V.facts.holders, ...(c.facts?.holders ?? {}) }, signers: { ...V.facts.signers, ...(c.facts?.signers ?? {}) }, contracts: V.facts.contracts })
 const resultOf = (c) => R.checkReview(c.record, factsFor(c), { now: V.now })
 
-test('the vectors are the draft\'s: 59 cases (10 counted, 14 rejected) and 6 summaries, at every level', () => {
-  assert.equal(V.cases.length, 59)
+test('the vectors are the draft\'s at c7f9d0d: 64 cases (10 counted, 14 rejected) and 6 summaries, at every level', () => {
+  assert.equal(V.cases.length, 64)
+  const pr54 = readFileSync(new URL('../../vectors/files/taps/pr54/assets/tap-draft-container-reviews/reviews.json', import.meta.url))
+  assert.ok(readFileSync(new URL('../../spec/vectors/tap-draft-container-reviews.json', import.meta.url)).equals(pr54), 'byte for byte the draft head\'s reviews.json')
   assert.equal(V.cases.filter((c) => c.expect.counted).length, 10)
   assert.equal(V.cases.filter((c) => !c.expect.valid).length, 14)
   assert.equal(V.summaries.scenarios.length, 6)
@@ -66,7 +70,7 @@ test('signing with the SDK gives the vectors\' signatures byte for byte (RFC 697
     assert.equal(R.reviewHashOf(c.record.review), c.expect.hash, c.name)
     n++
   }
-  assert.equal(n, 39, "39 cases are signed by the holder or the delegate")
+  assert.equal(n, 44, "44 cases are signed by the holder or the delegate (39 before c7f9d0d added 5)")
 })
 
 test('makeReview rebuilds the counted records\' fields from their parts (subject, evidenceHash and textHash computed here)', () => {

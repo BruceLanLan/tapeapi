@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { validateDirectory, nextStatus, recheck, rpcMeter, newlyFailing, directoryApi, directoryDefaultApi, defaultModeStatus, SITE_STATUSES, STALE_AFTER, PROVIDERS_FILE, STATUS_FILE, RPC_BUDGET_PER_NAME, FLAGS } from './recheck.mjs'
+import { validateDirectory, nextStatus, recheck, rpcMeter, newlyFailing, directoryApi, directoryDefaultApi, recheckWarnings, defaultModeStatus, SITE_STATUSES, STALE_AFTER, PROVIDERS_FILE, STATUS_FILE, RPC_BUDGET_PER_NAME, FLAGS } from './recheck.mjs'
 import { createTapeAPI, sig, CHAINS, TapeAPIError, rpcUrlsFor } from '../sdk/src/index.js'
 import { CONFORM_MODE } from '../sdk/src/conform-sibling.js'
 import { createConformChain } from '../sdk/test/helpers/conform-chain.mjs'
@@ -157,6 +157,18 @@ test('2.0: the recheck client is the 1.x one (conform: false): one DEPRECATED wa
   const metered = directoryApi(m.fetch, { onWarning: () => {} })
   await metered.rpc.call('eth_chainId', []).catch(() => {})
   assert.ok(m.used >= 1, 'the client sent its requests through the meter')
+})
+
+test('3.3: the daily recheck drops the D-3 DEPRECATED warning of conform: false explicitly, and prints every other warning as the console warning does, once', () => {
+  const lines = []
+  const onWarning = recheckWarnings((l) => lines.push(l))
+  directoryApi(async () => new Response('{}'), { onWarning })
+  directoryApi(async () => new Response('{}'), { onWarning })
+  assert.deepEqual(lines, [])
+  onWarning({ code: 'DEPRECATED', option: 'conform', message: 'x' })
+  onWarning({ code: 'MANIFEST_DRIFT', message: 'one' }); onWarning({ code: 'MANIFEST_DRIFT', message: 'one' })
+  onWarning({ code: 'DEPRECATED', option: 'other', message: 'two' })
+  assert.deepEqual(lines, ['[tapeapi] MANIFEST_DRIFT: one', '[tapeapi] DEPRECATED: two'])
 })
 
 // ── 2.0 (E20): the default-mode conclusion beside the flag / 标记旁边的默认模式结论 ───────────────────────────────────
@@ -310,3 +322,4 @@ test('RPC-RETRY: the recheck clients do not retry a read after network failures 
   await assert.rejects(plain.rpc.call('eth_chainId', [], { strict: true }), (e) => e.code === 'RPC_UNAVAILABLE')
   assert.equal(m.used, 2 * plain.rpc.urls.length, 'rpcRetryMaxMs 10 leaves room for one extra round')
 })
+// test-tier: integration (child process)

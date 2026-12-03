@@ -142,7 +142,7 @@ tapeapi-mcp --upstream-negotiation legacy
 - **`sentinel` 仍是 `'warn'`。** SDK 没有列出的 hub 实现只报告、不拒绝。站点存储与付款合约在默认模式下本来就失败关闭（`store-changed`）。
 - **没有任何 TAP 收紧成为默认。** 2.x 承诺过：TAP-10 或 TAP-11 的收紧先作为可选 profile 提供，到 3.0 才成为默认。3.0.0 之前没有出现
   收紧：`CONFORM_PROFILE` 仍是 `'tap10@1.1+tap11@draft'`，解析结果与 2.x 完全一样。3.x 沿用同一条规则：放宽与新增状态名在次版本里生效，
-  收紧先作为可选 profile，到 4.0 才成为默认。
+  收紧先作为可选 profile，不会在 3.x 里成为默认。
 - **线路格式与冻结常量。** TAPI-20 至 TAPI-27 的线路格式与冻结常量一个字节都不变：3.0 客户端照样核验 1.x、2.x 的每份清单、委托、
   签名响应与回执，以及它们的向量。
 - **同样不变的：** `parseUnits` / `formatUnits` 仍默认 8 位小数（BEM）；`createAIProxy` 仍默认转发客户端的会话头（`forwardSessionHeaders`）。
@@ -153,7 +153,7 @@ tapeapi-mcp --upstream-negotiation legacy
 **不在兼容承诺之内**：可能在任何一次发布中改变或撤下，上面的稳定承诺不覆盖它们。每个包都要与 SDK 从同一次发布安装。
 
 - **`@tapeapi/interop`**：应用之间的访客授权，一个原型（不涉及付款，不是 TAP）。[应用与容器互通](interop.md)
-- **`@tapeapi/passport`**：Agent Passport 的只读解析器，跟随一份未合并的草稿（TAPs pull request #83，已提交、评审中；本包实现的是它在头 `cae25e6` 时的文字，草稿此后已有更新）。[Agent 护照](passport.md)
+- **`@tapeapi/passport`**：Agent Passport 的只读解析器，跟随一份未合并的草稿（TAPs pull request #83，已提交、评审中；3.0.0 带的 0.1.0 实现的是它在头 `cae25e6` 时的文字，0.2.0 依据 `cbf4e03`）。[Agent 护照](passport.md)
 - **`@tapeapi/policy-circuit`**：重跑写成 `tapnet/1` 电路的支出规则，跟随一份未合并的草稿（TAPs pull request #84，已提交，目前转为 draft PR）；
   它是链下核查，只约束去核查它的一方。[策略电路](policy-circuit.md)
 
@@ -177,9 +177,11 @@ tapeapi-mcp --upstream-negotiation legacy
 
 | 版本 | 安全修复 |
 |---|---|
-| 3.x | 是：当前的大版本。 |
+| 3.x | 是：当前的大版本。4.0 发布之后，只再有 3 个月的安全修复。 |
 | 0.x 包（interop、passport、policy-circuit） | 没有支持期：实验性的；修复只出现在新的 0.x 版本里，旧的 0.x 版本不打补丁。 |
 | 2.x | 只修安全问题，期限为 3.0.0 发布日（2026-11-06）之后 6 个月，即到 2027-05-06。 |
 | 1.x | 只修安全问题，到 2027-04-12（2.0.0 之后 6 个月）。不因 3.0 缩短。 |
+
+4.0 发布之后，3.x 只再获得 3 个月的安全修复。这不追溯：2.x 仍到 2027-05-06，1.x 仍到 2027-04-12，照已承诺的。4.0 没有日期；不早于 2027-05-07。4.0 是什么见[路线图](../../ROADMAP.md)。
 
 完整的策略见 [SECURITY.md](../../../SECURITY.md)。

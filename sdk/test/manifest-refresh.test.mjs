@@ -229,3 +229,4 @@ test('TAPI-21 §3.2: an oversize request is a signed BAD_REQUEST bound to id "" 
   await assert.rejects(api.call(svc, 'quote', { n: 2 ** 60 }, { manifestTtlMs: 0 }), (e) => e.code === 'BAD_REQUEST' && /canonical/.test(e.message) && e.signed === undefined)
   await restart(CHEAP)
 })
+// test-tier: integration (server)

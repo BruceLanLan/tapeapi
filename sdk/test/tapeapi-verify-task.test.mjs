@@ -358,3 +358,4 @@ test('the thread is judged at the injected clock, never the wall clock: a delive
   const later = await at(() => NOW + 2 * 3600)
   assert.match(later.stdout, /^unaccepted: {2}yes/m)
 })
+// test-tier: integration (child process)

@@ -477,3 +477,4 @@ test('reconcile checks: no network, no network module; no verdict wording in the
   for (const text of seen) assert.doesNotMatch(text, FORBIDDEN)
   for (const p of ['../src/reconcile-checks.js']) assert.doesNotMatch(readFileSync(new URL(p, import.meta.url), 'utf8'), FORBIDDEN, p)
 })
+// test-tier: integration (child process)

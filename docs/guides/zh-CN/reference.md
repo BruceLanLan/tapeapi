@@ -12,7 +12,7 @@
 
 2.0 只有一个主题：我们向 TapeOut 官方 TAP 流程提交的规则，以及 TapeOut 自己规定的规则，就是你什么都不传时 SDK 的行为。1.4 起这些规则以可选的 `conform: 'tap10'` 提供；2.0 把它变成默认。**线上格式一个字节都不变：**2.0 的客户端照样核验所有 1.x 的清单、委托、签名回答和回执。TAP-10 与 TAP-11 还是 Draft，默认按一条规则跟随它们的文本：放宽与新增状态名在 2.x 次版本里生效，收紧先作为可选 profile、默认到 3.0 才切。**一个已知例外：**不开 `allChains` 时，形如 `0x…#4246` 的"处理器合约#ID"会被拒绝（`data.status: 'unsupported'`，这是 TapeAPI 自己的名字），而 TAP-11 §2.1 要求接受它；传 `allChains: true` 即按 TAP-10 §4.1 读遍所有链解析（会同时访问 Base 与 X Layer 的节点）。
 
-TAP-11（服务清单与持有人委托）和 TAP-13（签名响应）是我们起草、提交的草稿，编辑已把两份合并进官方仓库，状态是 Draft；合并为 Draft 不等于被采纳。另有 5 份草稿在 2026-11-03 合并为 Draft（TAP-14 至 TAP-18），7 份已提交（评审中）。要 1.x 的行为，传 `conform: false`（已弃用，整个 3.x 保留，最早 4.0 才移除）。
+TAP-11（服务清单与持有人委托）和 TAP-13（签名响应）是我们起草、提交的草稿，编辑已把两份合并进官方仓库，状态是 Draft；合并为 Draft 不等于被采纳。另有 5 份草稿在 2026-11-03 合并为 Draft（TAP-14 至 TAP-18），2 份在 2026-11-10 合并为 Draft（TAP-19、TAP-21），另 5 份中，1 份已提交（评审中），3 份已提交、目前转为 draft PR，1 份已关闭（另有 1 份已关闭的 Information 草稿）。要 1.x 的行为，传 `conform: false`（已弃用，整个 3.x 保留，最早 4.0 才移除）。
 
 ```js
 const api = createTapeAPI({ rpcUrls: rpcUrlsFor(56) })                  // 2.0：TAP-10 / TAP-11 §2
@@ -51,7 +51,7 @@ const local = createTapeAPI({ rpcUrls: ['http://127.0.0.1:8545'], allowSingleNod
 
 ### 2.0 的其它变化
 
-- **私密通道与群聊用新标签**：默认使用 TAPI-26 v2 与 TAPI-27 v2：标签以 `tape-channel/`、`tape-group/` 开头，这是 TAPs 编辑在评审草稿 #12（现为 TAP-14）、#20 时提出的要求。`labels: 'v1'` 选用第 1 版（2.x 内弃用、不删除）。两版不互通，不一致时超时或报出明确的版本不一致，绝不失败放行。
+- **私密通道与群聊用新标签**：默认使用 TAPI-26 v2 与 TAPI-27 v2：标签以 `tape-channel/`、`tape-group/` 开头，这是 TAPs 编辑在评审草稿 #12（现为 TAP-14）、#20（现为 TAP-19）时提出的要求。`labels: 'v1'` 选用第 1 版（2.x 内弃用、不删除）。两版不互通，不一致时超时或报出明确的版本不一致，绝不失败放行。
 - **命令行跟着变**：`tapeapi-verify`、`tapeapi-mcp`、`tapeapi-doctor` 写明用了哪种解析，加 `--no-conform` 回到 1.x；默认下 doctor 对未激活的名字判为失败。
 - **代理工具包按 TAP-11 §2 解析**：不给 `resolve` 时，`createAgentKit`（实验性）按 TAP-11 §2 解析代理与服务方。
 - **清理 1.0 的遗留**：`TapeAPIError` 去掉弃用的顶层别名（读 `e.data.*`）；通道模块把调用方自己的参数错误报为 `INVALID_ARGUMENT`。
@@ -87,7 +87,7 @@ node --test examples/agent-service/agent-service-spend.test.mjs
 cd contracts && forge test --match-path 'test/Phase1*'
 ```
 
-**如实说明。**它依赖的托管合约（TAPI-22）未经审计、未在任何链上部署，SDK 内置的可信托管合约列表是空的，所以在主网上不可用，今天也不收费。阶段 1 的 TAP 草稿已提交为 TapeOutProtocol/TAPs#60（已提交，目前转为 draft PR），规定托管接口的 Standards 草稿已提交为 #59（评审中）。
+**如实说明。**它依赖的托管合约（TAPI-22）未经审计、未在任何链上部署，SDK 内置的可信托管合约列表是空的，所以在主网上不可用，今天也不收费。阶段 1 的 TAP 草稿已提交为 TapeOutProtocol/TAPs#60（已提交，目前转为 draft PR），规定托管接口的 Standards 草稿已提交为 #59（已提交，目前转为 draft PR）。
 
 ### 美元报价、BEM 结算
 
@@ -99,7 +99,7 @@ TAP 草稿 #52（已提交，评审中）的参考实现。清单可以用美元
 
 `@tapeapi/sdk/review` · 实验性，边界同上：托管合约未审计、未部署，主网不可用，只在本地链与测试中可以验证；今天不收费；不受兼容承诺约束。
 
-TAP 草稿 #54（已提交，评审中）的参考实现。评价由评价方的持有人或其委托的密钥签名，有证据才计入：评价方收到过的签名回答，或两个容器之间的任务线程。汇总只数不同的评价方与持有人，从不按金额加权；`tapeapi-verify review <名字>` 打印出来。
+TAP 草稿 #54（已提交，目前转为 draft PR）的参考实现。评价由评价方的持有人或其委托的密钥签名，有证据才计入：评价方收到过的签名回答，或两个容器之间的任务线程。汇总只数不同的评价方与持有人，从不按金额加权；`tapeapi-verify review <名字>` 打印出来。
 
 ## 每一版加了什么
 
@@ -222,10 +222,10 @@ console.log(r.result.bnbUsd, r.agreed)
 | 解析身份、读清单、验签、核验回执 | 无 | 0 |
 | TapeAPI 强制协议费 | 无 | 0 |
 | AI 调用 | 服务方，照旧在链下收费 | 服务方自定 |
-| 维护贡献（仅付费通道，未部署） | 服务方自设 | 默认 1%，可关闭 |
+| 给 TapeAPI 的贡献或费用 | 无 | 0 |
 | 开通一个容器 | TapeOut | 0.012 BNB |
 
-**无强制协议费；默认 1% 维护贡献，任何服务方都可以关闭；运营方没有费率开关。**这 1% 只在付费通道结算时从服务方所得中扣，用户的价格不变；付费托管合约尚未部署，所以今天所有调用都不收费。TapeAPI 不发币。
+**TapeAPI 不收任何贡献或费用；运营方没有费率开关。**`contracts/src` 里的托管合约（未经审计、未部署）仍带一个贡献机制（`DEFAULT_CONTRIBUTION_BPS = 100`、`setContribution`、`treasuryAccrued`）；任何部署之前，必须先把它从合约里删掉。付费托管合约尚未部署，所以今天所有调用都不收费。TapeAPI 不发币。
 
 ## 实验性：付费通道
 
@@ -241,7 +241,7 @@ gas 为本地实测；法币按 BNB 753 美元、BSC 0.05 gwei 换算。
 | `t_SES` | 会话密钥最长有效期 | 30 d | 按通道授权，无撤销，泄露损失以一个通道为上限 |
 | `G_SET` | 一次链上结算 | 88 998 gas ≈ $0.0034 | 覆盖此前任意多次调用 |
 | `G_CALL` | 单次调用 gas | 0 | 凭证在链下签发 |
-| `MAX_CONTRIBUTION` | 维护贡献比例上限 | 2000 bps | 默认 100 bps，服务方可设 0 |
+| `MAX_CONTRIBUTION` | 未部署合约里仍有的贡献比例上限 | 2000 bps | 任何部署之前随整个机制删掉；TapeAPI 不收贡献 |
 
 **关于摊销。**一次结算 0.0034 美元。若每 1000 次调用结算一次，单价 0.001 BEM 时 gas 占收入 3.35%，0.01 BEM 时占 0.34%。gas 不是定价的约束，服务方的边际成本才是。
 
@@ -257,8 +257,8 @@ gas 为本地实测；法币按 BNB 753 美元、BSC 0.05 gwei 换算。
 | DONE | 1.4–1.6：对齐官方 TAP，核验收紧 | 可选的 TAP-10 一致模式；规范改名 TAPI，向官方 TAP 流程提交草稿；修了 1.0 至 1.4 里流式 AI 回执核验可被截断绕过的缺陷（AI 辅助的对抗式审查，不是第三方审计）；流式用量可核验。 |
 | DONE | 1.7–1.8：容器代理，阶段 0 | 实验性的 `@tapeapi/sdk/agent`、`tapeapi-verify task` 与 `examples/agent-service`，不强制执行、不需要新合约；1.8 按草稿 #47（现为 TAP-18）收紧核验；1.8.1 把通道与群聊的新标签作为选项提供。 |
 | DONE | 2.0：标准即默认 | 不传选项就按 TAP-10 与 TAP-11 §2 解析；通道与群聊默认用 `tape-channel/`、`tape-group/` 标签；`conform: false` 与 `labels: 'v1'` 整个 2.x 保留（`conform: false` 整个 3.x 也保留）。同一版首次公开有界代理、美元报价与评价（都是实验性的：托管合约未审计、未部署，主网不可用，只在本地链与测试中可用，今天不收费）。 |
-| NEXT | 官方 TAP 评审 | 7 份草稿已合并为 Draft（TAP-11、TAP-13、TAP-14 至 TAP-18；合并为 Draft 不等于被采纳），7 份已提交（评审中：#20、#28、#49、#52、#54、#59、#60，#60 目前转为 draft PR），后续修改 #51、#53、#55（TAP-11）与 #56（TAP-13）已于 2026-11-03 合并，另有 13 份小修改（#89 至 #101）已提交（评审中）。拿到编号的草稿按编号称呼，其余仍按拉取请求号称呼，直到编辑给它们编号。 |
-| NEXT | 托管接口的 Standards TAP 与有界代理草稿 | 两份都已提交：规定托管接口的 Standards 草稿为 TapeOutProtocol/TAPs#59，有界代理（阶段 1）的草稿为 #60，均已提交，#60 目前转为 draft PR。 |
+| NEXT | 官方 TAP 评审 | 9 份草稿已合并为 Draft（TAP-11、TAP-13 至 TAP-19、TAP-21；合并为 Draft 不等于被采纳），另 5 份中，1 份已提交（评审中：#52），3 份已提交、目前转为 draft PR（#54、#59、#60），#49 已关闭；Information 草稿 #61 已关闭；后续修改 #51、#53、#55（TAP-11）与 #56（TAP-13）已于 2026-11-03 合并，另有 13 份小修改（#89 至 #101）已提交，目前转为 draft PR。拿到编号的草稿按编号称呼，其余仍按拉取请求号称呼，直到编辑给它们编号。 |
+| NEXT | 托管接口的 Standards TAP 与有界代理草稿 | 两份都已提交：规定托管接口的 Standards 草稿为 TapeOutProtocol/TAPs#59，有界代理（阶段 1）的草稿为 #60，均已提交，目前转为 draft PR。 |
 | NEXT | npm 包 | `@tapeapi/sdk` 与 `@tapeapi/server`。今天 SDK 与服务端包都从 GitHub Release 安装。 |
 | AFTER AUDIT | 有界代理与付费调用上主网 | 两者都依赖托管合约（TAPI-22）。托管合约要先完成独立审计才会部署，首个实例计划托管 BEM。在此之前所有调用都免费，有界代理只在本地链与测试中可用。 |
 | LATER | 容器代理阶段 2：支出金库 | 让代理在限额内调用白名单上的合约，并能立即撤销。需要新合约和独立审计。 |
@@ -280,7 +280,7 @@ gas 为本地实测；法币按 BNB 753 美元、BSC 0.05 gwei 换算。
 | [TAPI-27](../../../spec/TAPI-27.md) | 私密群聊第 1 版，冻结的 `TAP-27/` 标签；2.x 中用 `labels: 'v1'` | Stable (v1) |
 | [TAPI-28](../../../spec/TAPI-28.md) | 容器应用之间的访客授权：互通原型的格式，供独立实现被调用方一侧；不是 TAP，不在兼容承诺之内，不在已发布的包里 | Experimental |
 
-**这些是 TapeAPI 自己的规范，不是 TAP。**TAPI-1 与 TAPI-20 至 TAPI-28 是 TapeAPI 自己的文档名；TAP 由 [TapeOutProtocol/TAPs](https://github.com/TapeOutProtocol/TAPs) 的编辑按 TAP-01 编号。我们就其中部分内容提交了 14 份 TAP 草稿。7 份已合并为 Draft（合并不等于被采纳）：服务身份与清单 [TAP-11](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-11.md)（[#8](https://github.com/TapeOutProtocol/TAPs/pull/8)）、签名响应 [TAP-13](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-13.md)（[#10](https://github.com/TapeOutProtocol/TAPs/pull/10)），以及 2026-11-03 合并的私密通道 [TAP-14](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-14.md)（[#12](https://github.com/TapeOutProtocol/TAPs/pull/12)）、MCP 工具绑定 [TAP-15](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-15.md)（[#16](https://github.com/TapeOutProtocol/TAPs/pull/16)）、多家交叉验证读取 [TAP-16](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-16.md)（[#18](https://github.com/TapeOutProtocol/TAPs/pull/18)）、AI 用量回执 [TAP-17](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-17.md)（[#26](https://github.com/TapeOutProtocol/TAPs/pull/26)）、容器代理阶段 0 [TAP-18](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-18.md)（[#47](https://github.com/TapeOutProtocol/TAPs/pull/47)）。其余 7 份已提交（评审中）：私密群聊 [#20](https://github.com/TapeOutProtocol/TAPs/pull/20)、证明核验读取 [#28](https://github.com/TapeOutProtocol/TAPs/pull/28)、清单里的代理成员 [#49](https://github.com/TapeOutProtocol/TAPs/pull/49)、付费凭证 [#52](https://github.com/TapeOutProtocol/TAPs/pull/52)、容器间评价 [#54](https://github.com/TapeOutProtocol/TAPs/pull/54)、托管通道 [#59](https://github.com/TapeOutProtocol/TAPs/pull/59)、容器代理阶段 1 [#60](https://github.com/TapeOutProtocol/TAPs/pull/60)（目前转为 draft PR）。另有 1 份 Information 草稿 [#61](https://github.com/TapeOutProtocol/TAPs/pull/61)（隐私地图），已提交（评审中）。后续修改已于 2026-11-03 合并：对 TAP-11 的 [#51](https://github.com/TapeOutProtocol/TAPs/pull/51)（删去对 `TAP-26/` 标签的提及）、[#53](https://github.com/TapeOutProtocol/TAPs/pull/53)（两句澄清）、[#55](https://github.com/TapeOutProtocol/TAPs/pull/55)（参考实现更新，加一条以 `resolved` 结束的主网向量），对 TAP-13 的 [#56](https://github.com/TapeOutProtocol/TAPs/pull/56)（参考实现一节里一句过时的话）。另有 13 份小修改 [#89](https://github.com/TapeOutProtocol/TAPs/pull/89) 至 [#101](https://github.com/TapeOutProtocol/TAPs/pull/101) 已提交（评审中）。编辑审的是格式而不是方案本身。TAPI-20 至 TAPI-27（含 TAPI-26、TAPI-27 的第 2 版）仍是兼容承诺的依据。规范中英双语，以英文为准。
+**这些是 TapeAPI 自己的规范，不是 TAP。**TAPI-1 与 TAPI-20 至 TAPI-28 是 TapeAPI 自己的文档名；TAP 由 [TapeOutProtocol/TAPs](https://github.com/TapeOutProtocol/TAPs) 的编辑按 TAP-01 编号。我们就其中部分内容提交了 14 份 TAP 草稿。9 份已合并为 Draft（合并不等于被采纳）：服务身份与清单 [TAP-11](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-11.md)（[#8](https://github.com/TapeOutProtocol/TAPs/pull/8)）、签名响应 [TAP-13](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-13.md)（[#10](https://github.com/TapeOutProtocol/TAPs/pull/10)），以及 2026-11-03 合并的私密通道 [TAP-14](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-14.md)（[#12](https://github.com/TapeOutProtocol/TAPs/pull/12)）、MCP 工具绑定 [TAP-15](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-15.md)（[#16](https://github.com/TapeOutProtocol/TAPs/pull/16)）、多家交叉验证读取 [TAP-16](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-16.md)（[#18](https://github.com/TapeOutProtocol/TAPs/pull/18)）、AI 用量回执 [TAP-17](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-17.md)（[#26](https://github.com/TapeOutProtocol/TAPs/pull/26)）、容器代理阶段 0 [TAP-18](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-18.md)（[#47](https://github.com/TapeOutProtocol/TAPs/pull/47)），以及 2026-11-10 合并的私密群聊 [TAP-19](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-19.md)（[#20](https://github.com/TapeOutProtocol/TAPs/pull/20)）、证明核验读取 [TAP-21](https://github.com/TapeOutProtocol/TAPs/blob/main/TAPs/TAP-21.md)（[#28](https://github.com/TapeOutProtocol/TAPs/pull/28)）。其余 5 份中，1 份已提交（评审中）：付费凭证 [#52](https://github.com/TapeOutProtocol/TAPs/pull/52)；3 份已提交、目前转为 draft PR：容器间评价 [#54](https://github.com/TapeOutProtocol/TAPs/pull/54)、托管通道 [#59](https://github.com/TapeOutProtocol/TAPs/pull/59)、容器代理阶段 1 [#60](https://github.com/TapeOutProtocol/TAPs/pull/60)；清单里的代理成员 [#49](https://github.com/TapeOutProtocol/TAPs/pull/49) 已关闭。另有 1 份 Information 草稿 [#61](https://github.com/TapeOutProtocol/TAPs/pull/61)（隐私地图），已关闭。后续修改已于 2026-11-03 合并：对 TAP-11 的 [#51](https://github.com/TapeOutProtocol/TAPs/pull/51)（删去对 `TAP-26/` 标签的提及）、[#53](https://github.com/TapeOutProtocol/TAPs/pull/53)（两句澄清）、[#55](https://github.com/TapeOutProtocol/TAPs/pull/55)（参考实现更新，加一条以 `resolved` 结束的主网向量），对 TAP-13 的 [#56](https://github.com/TapeOutProtocol/TAPs/pull/56)（参考实现一节里一句过时的话）。另有 13 份小修改 [#89](https://github.com/TapeOutProtocol/TAPs/pull/89) 至 [#101](https://github.com/TapeOutProtocol/TAPs/pull/101) 已提交，目前转为 draft PR。编辑审的是格式而不是方案本身。TAPI-20 至 TAPI-27（含 TAPI-26、TAPI-27 的第 2 版）仍是兼容承诺的依据。规范中英双语，以英文为准。
 
 ## 状态
 

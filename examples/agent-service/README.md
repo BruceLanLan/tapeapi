@@ -40,8 +40,8 @@
 
 ## 运行 / Run
 
-在仓库根目录（先 `npm install --no-audit --no-fund` 一次），Node 22+。不联网、不花钱、不碰真实钱包：全部发生在 SDK 的**假链**上（测试辅助），密钥是假链夹具；假链有自己的日历（时钟固定在夹具的 NOW，不读墙钟）。
-From the repository root (`npm install --no-audit --no-fund` once), Node 22+. No network, no cost, no real wallet: everything happens on the SDK's **fake chain** (a test helper) with the fake chain's fixture keys; the fake chain has its own calendar (its clock is fixed at the fixture's NOW, never the wall clock).
+在仓库根目录（先 `npm install --no-audit --no-fund` 一次），Node 24+。不联网、不花钱、不碰真实钱包：全部发生在 SDK 的**假链**上（测试辅助），密钥是假链夹具；假链有自己的日历（时钟固定在夹具的 NOW，不读墙钟）。
+From the repository root (`npm install --no-audit --no-fund` once), Node 24+. No network, no cost, no real wallet: everything happens on the SDK's **fake chain** (a test helper) with the fake chain's fixture keys; the fake chain has its own calendar (its clock is fixed at the fixture's NOW, never the wall clock).
 
 ```bash
 node examples/agent-service/hire.mjs                 # the whole job: offer, accept, mandate, delivery, thread check, verdict

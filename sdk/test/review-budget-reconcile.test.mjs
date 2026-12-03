@@ -436,3 +436,4 @@ test('FIXED BR-2 (message): the refusal names the unknown model and the rule\'s 
   const vf = AI.createVerifyingFetch({ service: sc.service, fetch: sc.fetch, policy: total([{ model: 'quirk-small', period: 'day', maxAmount: '1', currency: 'USD' }]) })
   await assert.rejects(call(vf, sc, hi({ model: 'QUIRK-SMALL' })), (e) => /model "QUIRK-SMALL" is not in the service's price table, so it cannot be told apart from the rule's model "quirk-small"/.test(e.message))
 })
+// test-tier: integration (server, child process)

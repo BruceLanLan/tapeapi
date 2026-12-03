@@ -1,6 +1,6 @@
 // `tapeapi passport` and the passport lines of `tapeapi-doctor --passport`, `tapeapi connect --passport` and `tapeapi init
 // --passport` (@experimental, 3.0; outside the compatibility promise). The resolver is the separate package
-// @tapeapi/passport, which follows an open TAP draft (TAPs pull request #83 at cae25e6, not merged); this module never
+// @tapeapi/passport, which follows an open TAP draft (TAPs pull request #83 at cbf4e03, submitted (in review), not merged); this module never
 // imports it: sdk/bin passes the loaded module as io.passport (null when it is not installed). Read-only: no
 // transaction, no key, no signature. Like every module under src/, it imports nothing Node-only.
 // tapeapi passport 以及 doctor / connect / init 的护照部分（实验性，3.0）。解析器是独立包 @tapeapi/passport（依据未合并的
@@ -11,8 +11,8 @@ import { parseOptions, commonOptions, usage, usageExit, clean } from './receipts
 import { PASSPORT_MISSING, passportExit, passportLines } from './passport-view.js'
 
 export function passportUsage(cmd = 'tapeapi') {
-  return `${cmd} passport (experimental / 实验性): resolve an Agent Passport, read-only, as the open draft TAPs #83 (head cae25e6, not merged) says.
-按未合并的草案 TAPs #83（头 cae25e6）只读地解析 Agent 护照。
+  return `${cmd} passport (experimental / 实验性): resolve an Agent Passport, read-only, as the open draft TAPs #83 (head cbf4e03, submitted (in review), not merged) says.
+按未合并的草案 TAPs #83（头 cbf4e03，已提交、评审中）只读地解析 Agent 护照。
 
 Usage: ${cmd} passport <agentId | name | processor#ID> [--json] [--lang en|zh|both] [--rpc <urls>]
                         [--logs-rpc <urls> --logs-from <block> [--logs-chunk <n>] [--logs-max <n>]]
@@ -21,9 +21,11 @@ Usage: ${cmd} passport <agentId | name | processor#ID> [--json] [--lang en|zh|bo
   <name>               a TapeOut name on BNB Smart Chain, 4246.0.tape (an example)
   <processor#ID>       a processor contract and a circuit #ID, 0x...#4246
   --rpc <urls>         BNB Chain nodes, at least 2 operators (default: ${rpcUrlsFor(56).length} public nodes of distinct operators)
-  --logs-rpc <urls>    log-capable nodes of at least 2 operators, for site operators (P-8) and the holder history (§7).
-                       Without them both are reported as not checked, never as passed
-                       能查日志的节点（至少 2 家）；没有它们时这两项报"未检查"，绝不当作已检查
+  --logs-rpc <urls>    log-capable nodes of at least 2 operators, for the history tier (§6.4): the holder history (§7)
+                       and the optional site-operator check. No state depends on them; without them the holder history
+                       is reported as not checked, never as passed, and the operator check is not made
+                       能查日志的节点（至少 2 家），用于历史层：持有人历史与可选的站点操作员检查。任何状态都不依赖它们；
+                       没有它们时持有人历史报"未检查"，绝不当作已检查，站点操作员检查不做
   --logs-from <block>  where the log scan starts (default 0: complete, but far over the request budget on BNB Chain)
   --logs-chunk <n>     blocks per eth_getLogs (default 5000)      --logs-max <n>  requests at most (default 64)
   --json               one JSON object on stdout                  --help

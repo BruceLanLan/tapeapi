@@ -2,17 +2,20 @@
 // resolution is made at ONE TAP-10 pinned block (rpc.tap10Block, pinned by hash, EIP-1898) and adopted under strict
 // agreement (TAP-10 §5.2: every configured node agrees, from at least max(2, min(3, operators)) distinct operators;
 // rpc.call(..., { answers: 'tap10', strict: true })). Chain first, files last, as §6.2 says. Read-only: no transaction,
-// no signature, no key.
-// Site operators (P-8) and holder epochs (§7) need eth_getLogs history, which public nodes do not serve over long ranges.
-// Without log-capable nodes (`logs` not given, the default) both are reported as warnings, operators-not-checked and
-// transfer-history-unavailable, and NEVER as an empty history: a CONFIRMED result then says "site operators not
-// checked" and "holder history not checked". With `logs: { urls, fromBlock }` the history is scanned in chunks, under
-// strict agreement among those nodes, within a request budget; any chunk that is refused or over budget makes the
-// whole history "not obtained" again.
+// no signature, no key. The listing signature (P-8) is checked from state at the pinned block: eth_getCode of the owner
+// and its isValidSignature (EIP-1271) when the signature is not the owner's ECDSA one, read like every other read.
+// The history tier (§6.4: holder epochs, and the optional site-operator check) needs eth_getLogs history, which public
+// nodes do not serve over long ranges; no state word depends on it. Without log-capable nodes (`logs` not given, the
+// default) the holder epoch is reported as unknown (transfer-history-unavailable, "holder history not checked"),
+// NEVER as an empty history, and the operator check is not attempted (no warning, as §6.4 item 2 says). With
+// `logs: { urls, fromBlock }` the history is scanned in chunks, under strict agreement among those nodes, within a
+// request budget; any chunk that is refused or over budget makes the whole history "not obtained" again.
 // 第 2 层（实验性）：用节点回答第 1 层的读取键。一次解析的全部读取钉在一个 TAP-10 钉块上（按哈希钉住），并按严格共识接受；先链后文件。
-// 只读：不发交易、不签名、不要密钥。站点操作员（P-8）与持有人纪元（§7）需要 eth_getLogs 历史，公共节点不提供长区间。没有能查日志的
-// 节点（默认）时两者都报警告，绝不当作空历史；给了 logs: { urls, fromBlock } 才分块扫描，在这些节点间同样严格共识、有请求预算，
-// 任何一块被拒或超预算，整段历史都算"没拿到"。
+// 只读：不发交易、不签名、不要密钥。listing 签名（P-8）按钉块上的状态检查：签名不是 owner 的 ECDSA 签名时，读 owner 的 eth_getCode
+// 与 isValidSignature（EIP-1271），和其它读取一样严格。历史层（§6.4：持有人纪元与可选的站点操作员检查）需要 eth_getLogs 历史，
+// 公共节点不提供长区间；任何状态词都不依赖它。没有能查日志的节点（默认）时，持有人纪元报为未知（transfer-history-unavailable），
+// 绝不当作空历史；站点操作员检查不做（不加警告，§6.4 第 2 项）。给了 logs: { urls, fromBlock } 才分块扫描，在这些节点间同样严格共识、
+// 有请求预算，任何一块被拒或超预算，整段历史都算"没拿到"。
 import { TapeAPIError, createTapeAPI, rpcUrlsFor, operatorOf } from '@tapeapi/sdk'
 import { createRpc } from '@tapeapi/sdk/rpc'
 import { encodeParams, toHex, eqAddr } from '@tapeapi/sdk/abi'
@@ -23,6 +26,7 @@ const STRICT = Object.freeze({ answers: 'tap10', strict: true })
 const SIGS = Object.freeze({
   isCPU: ['address'], ownerOf: ['uint256'], accountOf: ['address', 'uint256'], isOpened: ['address', 'uint256'], cpuAt: ['uint256'],
   fileInfo: ['address', 'string'], read: ['address', 'string'], getMetadata: ['uint256', 'string'], getAgentWallet: ['uint256'], tokenURI: ['uint256'],
+  isValidSignature: ['bytes32', 'bytes'],
 })
 const topicOf = (sig) => toHex(keccak256(new TextEncoder().encode(sig)))
 /** The two events the live layer scans. / 实时层扫描的两种事件。 */
@@ -85,8 +89,12 @@ export async function liveReads(rpc, opts = {}) {
   const rd = {
     pinnedBlock: pin.number, heads: Object.values(pin.heads ?? {}), pin, used, answers, processorNumbers: hints,
     maxProcessorScan: Number.isSafeInteger(opts.maxProcessorScan) ? opts.maxProcessorScan : MAX_PROCESSOR_SCAN,
+    // The log keys exist only with a logs client: without one the optional operator check is not attempted (§6.4).
+    // 只有给了日志客户端才有日志键：没有时不做可选的站点操作员检查。
+    has(key) { return !key.startsWith('logs.') || logs !== null },
     async get(key) {
       if (key === 'eth_chainId') return read(key, () => rpc.call('eth_chainId', [], STRICT))
+      if (key.startsWith('code:')) return read(key, () => rpc.call('eth_getCode', [addr(key.slice(5)), at], STRICT))
       if (key === 'block') { used.push(key); return keep(key, { hash: pin.hash, timestamp: pin.timestamp }) }
       if (key.startsWith('implSlot:')) return read(key, () => rpc.call('eth_getStorageAt', [key.slice(9), IMPL_SLOT, at], STRICT))
       if (key.startsWith('logs.')) { used.push(key); return keep(key, logs ? await logRead(logs, logState, cfg, pin, key) : { unavailable: true }) }

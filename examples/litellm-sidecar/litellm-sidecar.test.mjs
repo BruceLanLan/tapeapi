@@ -246,3 +246,4 @@ test('litellm-sidecar: e2e.mjs without LiteLLM says what it needs and exits 2', 
   assert.equal(r.status, 2, r.stdout + r.stderr)
   assert.match(r.stderr, /set LITELLM_BIN .* or LITELLM_URL and LITELLM_KEY/)
 })
+// test-tier: integration (server, child process)

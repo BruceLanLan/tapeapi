@@ -23,11 +23,13 @@ import * as reviews from '@tapeapi/sdk/review'
 import { createReviewKit, makeReview, signReview, summarizeReviews, type ReviewResult, type ReviewSummary, type ReviewRecord } from '@tapeapi/sdk/review'
 import * as interop from '@tapeapi/interop'
 import type { VisitorGrant, GrantReason, SignedGrant } from '@tapeapi/interop'
-import * as passport from '@tapeapi/passport'   // 3.0 candidate, experimental (TAPs #83 draft at cae25e6)
-import type { PassportResult, PassportState, PassportSnapshot } from '@tapeapi/passport'
+import * as passport from '@tapeapi/passport'   // 3.0 candidate, experimental (TAPs #83 draft at cbf4e03)
+import type { PassportResult, PassportState, PassportSnapshot, ListingTypedData } from '@tapeapi/passport'
 import { summariseFeedback, feedbackParams, FEEDBACK_DRAFT, type FeedbackSummary } from '@tapeapi/passport/feedback'
 import * as policyCircuit from '@tapeapi/policy-circuit'   // 3.0 candidate, experimental (0.1.0)
 import type { PolicyBinding, PolicyBindingResult, PolicyGateDecision, PolicyTables } from '@tapeapi/policy-circuit'
+import * as verify from '@tapeapi/verify'   // 3.2 candidate, experimental (0.1.0)
+import type { EIP712Domain as VerifyDomain, Delegation as VerifyDelegation } from '@tapeapi/verify'
 import { snippetsFor, mcpSnippetsFor, connectReport, renderConnect, NOTES, MCP_NOTES, SNIPPET_TOOLS, MCP_SNIPPET_TOOLS, FORMAT_NAMES, type Snippet, type ConnectReport } from '@tapeapi/sdk/connect'
 import { voucherDigest } from '@tapeapi/sdk/sig'
 import { encodeCall } from '@tapeapi/sdk/abi'
@@ -731,13 +733,41 @@ async function passportSample() {
   const s: PassportState = r.state
   const snap: PassportSnapshot | undefined = r.snapshot
   const again = snap ? await passport.resolveFromSnapshot(snap) : r
-  const f = passport.buildRegistrationFile({ agentId: 1n, processor: '0x' + '50'.repeat(20), tokenId: 4246n, container: '0x' + '86'.repeat(20), name: '4246.0.tape', gatewayDomain: 'gateway.example' })
+  const f = passport.buildRegistrationFile({ agentId: 1n, processor: '0x' + '50'.repeat(20), tokenId: 4246n, container: '0x' + '86'.repeat(20), name: '4246.0.tape', gatewayDomain: 'gateway.example', listing: { issued: 1799999000, sig: '0x' + '00'.repeat(65) } })
   const ok: boolean = passport.checkRegistrationFile(f.bytes, { agentId: 1n }).ok
   const plan = await passport.preparePassportRegistration({ api, agentId: '1', name: '4246.0.tape' })
+  const td: ListingTypedData = passport.listingTypedData({ agentId: 1n, container: '0x' + '86'.repeat(20), issued: 1799999000 })
+  const ls = passport.checkListingSignature({ agentId: 1n, container: '0x' + '86'.repeat(20), issued: 1799999000, sig: { r: '0x' + '11'.repeat(32), s: '0x' + '22'.repeat(32), yParity: 1 }, owner: '0x' + '19'.repeat(20) })
+  const signed = await passport.preparePassportRegistration({ api, agentId: '1', name: '4246.0.tape', listing: { issued: td.message.issued, sig: passport.listingSignatureHex('0x' + '00'.repeat(65)) } })
+  const branch: 'ecdsa' | 'eip1271' | undefined = signed.listing?.branch ?? r.listing?.branch
   const card = passport.agentCardFromPassport({ result: r, manifest: {}, manifestSha256: '0x' + '00'.repeat(32), a2aEndpoints: [] })
   const key = passport.decodePassportKey(passport.encodePassportKey(56, '0x' + '50'.repeat(20), 4246n))
   const fb: FeedbackSummary = await summariseFeedback(passport.snapshotReads(snap!), r, { clientAddresses: ['0x' + '11'.repeat(20)] })
   const fp = feedbackParams({ review: { reviewer: '0x', reviewee: '0x', kind: 1, score: 5, subject: '0x', evidenceHash: '0x', textHash: '0x', issued: 1 } }, 1, '1.0.tape', 'gateway.example', 1)
-  void [n, s, again.display.en, again.draft.head, ok, plan.status, plan.steps?.[0]?.zh, card.card, key.tokenId, fb.computed, fp.tag2, FEEDBACK_DRAFT.pr, passport.DRAFT.vectorsSha256, passport.checkDelegationProposal(0, 1, true, true).ok]
+  void [n, s, again.display.en, again.draft.head, ok, plan.status, plan.status === 'sign' && plan.listing?.digest, ls.ok, branch, passport.LISTING_TYPEHASH, passport.listingSteps('4246.0.tape')[0]?.en, plan.steps?.[0]?.zh, card.card, key.tokenId, fb.computed, fp.tag2, FEEDBACK_DRAFT.pr, passport.DRAFT.vectorsSha256, passport.checkDelegationProposal(0, 1, true, true).ok]
 }
 void passportSample
+
+// 3.2 candidate: @tapeapi/verify 0.1.0, and the SDK's re-exports are the same declarations' values.
+// 3.2 候选：@tapeapi/verify 0.1.0；SDK 转发的是同一批值。
+function verifySample(): void {
+  const d: VerifyDelegation = { container: '0x' + '11'.repeat(20), signer: '0x' + '22'.repeat(20), expires: 1800000000n }
+  const dom: VerifyDomain = verify.delegationDomain(56, '0x' + '33'.repeat(20))
+  const digest: Uint8Array = verify.delegationDigest(56, dom.verifyingContract, d)
+  const who: string = verify.recoverAddress(digest, '0x' + '00'.repeat(65))
+  const c: string = verify.canonicalJSON({ a: 1 })
+  const e: verify.TapeAPIError = new verify.TapeAPIError('X')
+  const same: typeof sig.recoverAddress = verify.recoverAddress
+  const h: string = verify.responseBodyHash({ ok: true })
+  void [who, c, e.code, same, h, verify.RESPONSE_DIGEST_PREFIX, verify.MANIFEST_CONTENT_FIELD, verify.toHex(verify.keccak256('x')), verify.DELEGATION_TYPEHASH]
+}
+void verifySample
+
+// 3.3: the payment implementations the three implicit payment paths take / 3.3：三条隐式付款路径接受的付款实现
+import { escrowPlan, closeOutPlan, closeOutNext } from '@tapeapi/sdk/agent'
+export function paymentInjectionSample(api: ReturnType<typeof createTapeAPI>): void {
+  createTapeAPI({ payment: { usdPricing } })
+  createAgentKit(api, { payment: { escrowPlan, closeOutPlan, closeOutNext } })
+  createAgentKit(api, { payment: { closeOutNext } })
+  createReviewKit(api, { payment: { createPaymentKit } })
+}

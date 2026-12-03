@@ -11,8 +11,10 @@ import { concatBytes, utf8ToBytes } from '@tapeapi/sdk/abi'
 import { addr, hx, unhex, strictJson, canonicalJson, snapshotReads, Unavailable, NoCanonicalForm, PASSPORT_CONFIG, internal } from './passport-core.js'
 
 /** What this subpath follows: #54 at 703b2a9, unmerged. / 本子路径依据 #54@703b2a9，未合并。 */
-export const FEEDBACK_DRAFT = Object.freeze({ pr: 54, head: '703b2a91edf7545b3179a08b8041b49190fd4a0a', merged: false, section: '§10 of TAPs #83 at cae25e6', status: 'experimental, conditional' })
+export const FEEDBACK_DRAFT = Object.freeze({ pr: 54, head: '703b2a91edf7545b3179a08b8041b49190fd4a0a', merged: false, section: '§10 of TAPs #83 at cbf4e03', status: 'experimental, conditional' })
 const HUB = '0xe61a9c7213a6aa616c246a2b569e555b417b25ee'
+/** Why a §10 summary was not computed (§10.3 F-0, F-7), as the reference names it. / 没有计算汇总的原因。 */
+export const SUMMARY_NOT_COMPUTED = Object.freeze(['passport not confirmed', 'no-client-set', 'epoch-unknown', 'registry-changed', 'history-unavailable', 'summary-truncated', 'node-disagreement', 'unavailable'])
 export const REVIEW_TYPEHASH = '0xb9c66a727a6fba79714dcc4f0dfdbaf876840b1a35de576ed8fe3eef1f1b9a0b'
 const DOMAIN_TYPE = 'EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)'
 const TAG2 = { 'level-1': 1, 'level-2': 2 }
@@ -59,13 +61,17 @@ export async function summariseFeedback(reads, res, opts = {}) {
   const named = new Set((opts.clientAddresses || []).map(addr))
   if (!named.size) return { computed: false, why: 'no-client-set', draft: FEEDBACK_DRAFT }
   const cap = opts.maxEntries ?? null
-  let items
+  // F-7 (cbf4e03): without a holder epoch nothing can be attributed to the current holder, so no summary at all, never
+  // zeros or an empty one, which would read as "no reputation" (§6.4). / 没有持有人纪元就不计算汇总，绝不显示零或空汇总。
+  if (epoch === null || epoch === undefined) return { computed: false, why: 'epoch-unknown', draft: FEEDBACK_DRAFT }
   try {
     const impl = '0x' + String(await rd.get('implSlot:' + addr(cfg.reputationRegistry))).slice(-40).toLowerCase()
     if (!cfg.reputationImplementations.map(addr).includes(impl)) return { computed: false, why: 'registry-changed', draft: FEEDBACK_DRAFT }
-    items = opts.feedback ?? await rd.get(`logs.NewFeedback(${agentId})`)
-    if (items && typeof items === 'object' && !Array.isArray(items) && items.unavailable) return { computed: false, why: 'unavailable', draft: FEEDBACK_DRAFT }
   } catch (e) { if (e instanceof Unavailable) return { computed: false, why: e.reason, draft: FEEDBACK_DRAFT }; throw e }
+  // The feedback events are the history tier: not obtained is history-unavailable (F-0, F-7). / 反馈事件属于历史层。
+  let items
+  try { items = opts.feedback ?? await rd.get(`logs.NewFeedback(${agentId})`) } catch (e) { if (e instanceof Unavailable) items = { unavailable: true }; else throw e }
+  if (!Array.isArray(items)) return { computed: false, why: 'history-unavailable', draft: FEEDBACK_DRAFT }
   const excluded = []; const candidates = []; let outside = 0, examined = 0
   const uriRe = /^(?:https:\/\/([0-9-]+)\.[A-Za-z0-9.-]+|tape:\/\/([0-9.]+\.tape))\/(\.well-known\/tapeapi-reviews\/(0x[0-9a-f]{64})\.json)$/
   for (const fb of items) {
@@ -105,7 +111,6 @@ export async function summariseFeedback(reads, res, opts = {}) {
       const v = verdicts[rh]; if (!v || !v.counted) { out('not-counted'); continue }             // F-5
       if (v.level !== TAG2[fb.tag2]) { out('level-mismatch'); continue }
       if (addr(fb.client) !== rHolder) { out('client-not-reviewer-holder'); continue }           // F-6
-      if (epoch === null) { out('epoch-unknown'); continue }                                     // F-7
       // a record whose block is not a whole number cannot be placed in the epoch: never counted (FIXED R30-P4: NaN < n
       // is false, so it was) / 块号不是整数的记录无法放进持有人纪元：绝不计入（原先 NaN < n 为假，会被计入）
       const at = Number.isSafeInteger(fb.block) ? fb.block : typeof fb.block === 'string' && /^(0|[1-9][0-9]{0,15})$/.test(fb.block) ? Number(fb.block) : NaN

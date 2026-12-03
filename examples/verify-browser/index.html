@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TapeAPI verify in the browser</title>
+<!-- No build step: the import map points at the repository's own files (verify/src and the @noble ESM files it reaches,
+     resolved with the browser conditions). Serve the repository root over http; module scripts do not load from file://.
+     verify-browser.test.mjs checks that this map lists exactly the closure's bare specifiers and the files a browser loads.
+     不需要构建：import map 指向仓库自己的文件（verify/src 及其用到的 @noble ESM 文件，按浏览器条件解析）。用 http 托管仓库根目录；
+     模块脚本不能从 file:// 加载。verify-browser.test.mjs 核对这张表恰好列出闭包的裸说明符和浏览器加载的文件。 -->
+<script type="importmap">
+{
+  "imports": {
+    "@tapeapi/verify": "../../verify/src/index.js",
+    "@noble/curves/secp256k1": "../../node_modules/@noble/curves/esm/secp256k1.js",
+    "@noble/hashes/crypto": "../../node_modules/@noble/hashes/esm/crypto.js",
+    "@noble/hashes/hmac.js": "../../node_modules/@noble/hashes/esm/hmac.js",
+    "@noble/hashes/sha2.js": "../../node_modules/@noble/hashes/esm/sha2.js",
+    "@noble/hashes/sha3": "../../node_modules/@noble/hashes/esm/sha3.js",
+    "@noble/hashes/utils": "../../node_modules/@noble/hashes/esm/utils.js",
+    "@noble/hashes/utils.js": "../../node_modules/@noble/hashes/esm/utils.js"
+  }
+}
+</script>
+<style>
+  :root { --bg: #f6f7f4; --fg: #1d2320; --muted: #5d665f; --line: #d5dbd3; --good: #2f6f4e; --bad: #a2352b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141816; --fg: #e4e9e3; --muted: #97a198; --line: #2c3530; --good: #7fc39c; --bad: #e8877c; } }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 24px 16px; }
+  main { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
+  h1 { font-size: 22px; margin: 0; }
+  p { margin: 0; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid var(--line); }
+  th { font-weight: 600; width: 34%; }
+  code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  .yes { color: var(--good); font-weight: 600; }
+  .no { color: var(--bad); font-weight: 600; }
+  #status { font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>@tapeapi/verify in the browser</h1>
+  <p>Checks one ready-made TAPI-20 delegation vector offline: the page loads only local files, reads no chain and signs
+     nothing. 离线核对一条现成的 TAPI-20 委托向量：页面只加载本地文件，不读链，也不签名。</p>
+  <p>A recovered address says only who signed; whether it holds the circuit today is a chain read this page does not do.
+     恢复出的地址只说明谁签了名；它今天是否持有电路要读链，本页不做。</p>
+  <div id="status">Loading… / 加载中…</div>
+  <table id="out"></table>
+</main>
+<script type="module">
+import { checkDelegation } from './check.mjs'
+import { VECTOR } from './vector.mjs'
+
+const out = document.getElementById('out')
+const status = document.getElementById('status')
+const row = (label, value, cls) => {
+  const tr = out.insertRow()
+  const th = document.createElement('th'); th.textContent = label; tr.append(th)
+  const td = tr.insertCell()
+  const code = document.createElement('code'); code.textContent = String(value); if (cls) code.className = cls
+  td.append(code)
+}
+const yn = (ok) => [ok ? 'yes / 是' : 'no / 否', ok ? 'yes' : 'no']
+try {
+  const r = checkDelegation()
+  row('vector / 向量', VECTOR.source)
+  row('digest / 摘要', r.digest)
+  row('digest equals the vector / 摘要与向量相同', ...yn(r.digestMatchesVector))
+  row('recovered signer / 恢复出的签名者', r.recovered)
+  row('signed by the holder / 由持有人签名', ...yn(r.signedByHolder))
+  row(`expires + 1 s: recovered / 到期加一秒后恢复出`, r.tampered.recovered)
+  row('expires + 1 s: signed by the holder / 到期加一秒后仍由持有人签名', ...yn(r.tampered.signedByHolder))
+  row('cut signature / 截短的签名', r.cutSignature.thrown ? `${r.cutSignature.isTapeAPIError ? 'TapeAPIError' : 'Error'} ${r.cutSignature.code}` : 'not thrown / 没有抛出')
+  const ok = r.digestMatchesVector && r.signedByHolder && !r.tampered.signedByHolder && r.cutSignature.code === 'BAD_SIGNATURE'
+  status.textContent = ok ? 'All checks match the vector. / 全部与向量一致。' : 'A check does not match the vector. / 有一项与向量不一致。'
+  status.className = ok ? 'yes' : 'no'
+} catch (e) {
+  status.textContent = `${e.name}: ${e.message}`
+  status.className = 'no'
+}
+</script>
+</body>
+</html>

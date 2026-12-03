@@ -63,3 +63,4 @@ for (const name of entries) {
     }
   })
 }
+// test-tier: integration (child process)

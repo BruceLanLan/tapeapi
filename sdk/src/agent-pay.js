@@ -12,10 +12,8 @@
 // not serve logs (as on bsc-dataseed), from eth_getBlockReceipts of the entry's block (TAP-10 §18.3), which public nodes
 // still answer months later; the cost is bandwidth (a block's receipts), so reads are cached per block.
 // Not covered by the compatibility promise. Designed in internal notes (container agents, phase 0).
-import { keccak_256 } from '@noble/hashes/sha3'
 import { TapeAPIError } from './errors.js'
-import { findDuplicateKey } from './canon.js'
-import { selector, encodeParams, decodeParams, encodeCall, decodeReturn, hexToBytes, toHex, bytesToHex, concatBytes, isAddress, eqAddr, checksumAddress, ZERO_ADDRESS } from './abi.js'
+import { selector, encodeParams, decodeParams, encodeCall, decodeReturn, hexToBytes, toHex, bytesToHex, isAddress, eqAddr, checksumAddress, ZERO_ADDRESS } from './abi.js'
 import { chainById, parseTapeName, AUDITED_ESCROWS, PAYMENT_TOKENS } from './chains.js'
 import { fromUnits8 } from './policy.js'
 import { normalizeMandate, phase1Problems, mandateNamesFunds, mandateHashOf, DEFAULT_FUNDING_PATH, FUNDING_PATHS, withdrawRequestLive, WITHDRAW_COOLDOWN_S, WITHDRAW_WINDOW_S } from './agent-sig.js'
@@ -24,21 +22,21 @@ import { endpoint as endpointOf, open as openPayload, messageId } from './tapese
 import { privateKeyToAddress } from './sig.js'
 import { spendKeyContext } from './agent-vault.js'
 import { enforcementBackend } from './enforcement.js'
+// 3.3: the names the SDK core reads live in pay-facts-agent.js (moved there verbatim); imported and re-exported here,
+// the same objects / 3.3：SDK 核心读取的名字在 pay-facts-agent.js（原样移去）；这里导入并转发，对象相同
+import { MAX_ATTACHMENTS, INBOX_PAGE_MAX, EXECUTE_SELECTOR, checkAssetAttachment, decodeContent, PAY_INTERNALS, paymentKitInternals, MAX_SESSION_S, EXECUTE_FEE_SELECTOR, sessionEntry, mandateChannelsElsewhere, requireHistory, planApplied, spendEvidence } from './pay-facts-agent.js'
+export { MAX_ATTACHMENTS, INBOX_PAGE_MAX, EXECUTE_SELECTOR, checkAssetAttachment, decodeContent, paymentKitInternals, MAX_SESSION_S, EXECUTE_FEE_SELECTOR, sessionEntry, mandateChannelsElsewhere, requireHistory, planApplied, spendEvidence }
+// 3.3: the inbox reader lives in inbox-reader.js (moved there verbatim, with SENT_TOPIC, TRANSFER_TOPIC and
+// PENDING_WINDOW_BLOCKS, re-exported here); each kit builds one / 收件箱读取器在 inbox-reader.js（原样移去），每个工具建一个
+import { SENT_TOPIC, TRANSFER_TOPIC, PENDING_WINDOW_BLOCKS, createInboxReader } from './inbox-reader.js'
+export { SENT_TOPIC, TRANSFER_TOPIC, PENDING_WINDOW_BLOCKS }
 
-export const SENT_TOPIC = '0xd75bb8082dd3ae8bb88682115ee1412a8e8051cc81d0e4c01dc3b06c0cf61020'
-export const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 export const ATTACHMENT_STALE_S = 3600          // TAP-10 §19 step 12
 export const ATTACHMENT_CROWDED = 60            // TAP-10 §19 step 13
-export const MAX_ATTACHMENTS = 4                // TAP-10 §16
-export const INBOX_PAGE_MAX = 200               // TAP-10 §13.6
-export const PENDING_WINDOW_BLOCKS = 30         // TAP-10 §17, a `finalized` chain without F
 export const ATTACHMENT_RESULTS = Object.freeze(['pending', 'mismatch', 'unavailable', 'unverifiable', 'late', 'indirect', 'third-party', 'stale', 'crowded', 'not-first', 'ok', 'other-chain', 'repeat'])
 export const TRANSFER_SELECTOR = selector('transfer(address,uint256)')
-// ERC-6551 account execute(to, value, data, operation); operation 0 = CALL
-export const EXECUTE_SELECTOR = selector('execute(address,uint256,bytes,uint8)')
 
 const STRICT = Object.freeze({ answers: 'tap10', strict: true })
-const ANSWERS = Object.freeze({ answers: 'tap10' })
 const HEX32 = /^0x[0-9a-fA-F]{64}$/
 const AMOUNT_RE = /^[1-9][0-9]{0,77}$/
 const TOKEN_ID_RE = /^(0|[1-9][0-9]{0,77})$/
@@ -49,19 +47,6 @@ const lower = (x) => (typeof x === 'string' ? x.toLowerCase() : x)
 const bad = (msg, reason) => { throw new TapeAPIError('INVALID_ARGUMENT', msg, reason ? { reason } : undefined) }
 
 // ---------- TAP-10 §16 content, §16.1 asset attachments ----------
-/** §16.1 for the three asset types; returns the attachment with hex in lowercase, or null when it fails. Images are not
- *  asset attachments and are not checked here. / 只核对三种资产附件 */
-export function checkAssetAttachment(a) {
-  if (!a || typeof a !== 'object' || Array.isArray(a)) return null
-  if (!['native', 'erc20', 'erc721'].includes(a.type)) return null
-  if (!Number.isSafeInteger(a.chainId) || a.chainId <= 0) return null
-  if (typeof a.tx !== 'string' || !HEX32.test(a.tx)) return null
-  const out = { type: a.type, chainId: a.chainId, tx: a.tx.toLowerCase() }
-  if (a.type !== 'native') { if (!isAddress(a.token)) return null; out.token = a.token.toLowerCase() }
-  if (a.type === 'erc721') { if (typeof a.tokenId !== 'string' || !TOKEN_ID_RE.test(a.tokenId)) return null; out.tokenId = a.tokenId }
-  else { if (typeof a.amount !== 'string' || !AMOUNT_RE.test(a.amount)) return null; out.amount = a.amount }
-  return out
-}
 
 /** The §16 content object as UTF-8 bytes, ready for tapesend.encodePublic or tapesend.seal. Only asset attachments are
  *  built here (native, erc20, erc721); each must pass §16.1. / §16 内容，只构造资产附件 */
@@ -82,51 +67,6 @@ export function encodeContent({ subject, body = '', ts, attachments = [] } = {})
   return new TextEncoder().encode(JSON.stringify(obj))
 }
 
-function depthOver(v, max, d = 1) {
-  if (d > max) return true
-  if (v && typeof v === 'object') for (const x of Object.values(v)) if (depthOver(x, max, d + 1)) return true
-  return false
-}
-function loneSurrogate(v) {
-  const s = (x) => typeof x === 'string' && /(?:[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF])/.test(x)
-  if (s(v)) return true
-  if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (s(k) || loneSurrogate(x)) return true
-  return false
-}
-/**
- * TAP-10 §16 decoding, in its order: { status: 'ok' | 'damaged' | 'unsupported', message?, attachments, dropped, images }.
- * Attachments never make a message damaged: each asset attachment that fails §16.1 is dropped and counted, elements
- * beyond the fourth count as dropped, a non-array `attachments` counts as one. `images` counts image attachments, which
- * this SDK neither checks nor drops. Subject and body are plain text (TAP-10 §16 rendering is the caller's).
- */
-export function decodeContent(bytes) {
-  const out = (status, extra = {}) => ({ status, attachments: [], dropped: 0, images: 0, ...extra })
-  if (!(bytes instanceof Uint8Array)) bad('content must be bytes')
-  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return out('damaged', { reason: 'byte order mark' })
-  let text, v
-  try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { return out('damaged', { reason: 'not UTF-8' }) }
-  try { v = JSON.parse(text) } catch { return out('damaged', { reason: 'not JSON' }) }
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return out('damaged', { reason: 'not a JSON object' })
-  if (depthOver(v, 32)) return out('damaged', { reason: 'nested deeper than 32 levels' })
-  if (findDuplicateKey(text) !== null) return out('damaged', { reason: 'duplicate member name' })
-  if (loneSurrogate(v)) return out('damaged', { reason: 'unpaired surrogate' })
-  if (typeof v.v === 'number' && v.v !== 1) return out('unsupported', { reason: `v ${v.v}` })
-  if (typeof v.kind === 'string' && v.kind !== 'message') return out('unsupported', { reason: `kind ${v.kind.slice(0, 40)}` })
-  if (v.v !== 1 || v.kind !== 'message' || typeof v.body !== 'string' || (v.subject !== undefined && typeof v.subject !== 'string')) return out('damaged', { reason: 'v, kind, body or subject missing or of another type' })
-  const message = { v: 1, kind: 'message', body: v.body }
-  if (v.subject !== undefined) message.subject = [...v.subject].slice(0, 200).join('')
-  if (Number.isSafeInteger(v.ts) && v.ts >= 0) message.ts = v.ts
-  const res = out('ok', { message })
-  if (v.attachments === undefined) return res
-  if (!Array.isArray(v.attachments)) { res.dropped = 1; return res }
-  res.dropped = Math.max(0, v.attachments.length - MAX_ATTACHMENTS)
-  for (const a of v.attachments.slice(0, MAX_ATTACHMENTS)) {
-    if (a && a.type === 'image') { res.images++; continue }
-    const c = checkAssetAttachment(a)
-    if (c) res.attachments.push(c); else res.dropped++
-  }
-  return res
-}
 
 /**
  * @experimental (1.7) Phase-0 payment tools bound to one client (rpcUrls required; every decision read is strict).
@@ -140,123 +80,16 @@ export function createPaymentKit(api, opts = {}) {
   const chainId = Number(api.chainId)
   const { hub, factory } = api.addresses
   const tokenAllowed = opts.tokenAllowed ?? (() => false)
-  const needRpc = () => {
-    if (!api.rpc) throw new TapeAPIError('INVALID_ARGUMENT', 'payment checks read the chain: create the client with rpcUrls')
-    if (api.rpc.degraded || (api.rpc.operators?.length ?? 0) < 2) throw new TapeAPIError('INVALID_ARGUMENT', 'payment checks need nodes of at least two operators (strict agreement); a single-node client cannot make them')
-    return api.rpc
-  }
+  const { needRpc, strictRaw, inboxCount, inboxPage, sentOf, receiptOf, txOf, sendingWallet, isPending } = createInboxReader(api)
   const strictCall = async (to, name, args) => decodeReturn(name, await needRpc().ethCall(to, encodeCall(name, args), 'latest', STRICT))
-  const strictRaw = async (to, sig, types, args) => String(await needRpc().ethCall(to, selector(sig) + bytesToHex(encodeParams(types, args)), 'latest', STRICT))
-
-  // ---- hub reads (TAP-10 §13.5, §13.6) ----
-  async function inboxCount(to) { return BigInt(decodeParams(['uint256'], await strictRaw(hub, 'inboxCount(bytes32)', ['bytes32'], [to]))[0]) }
-  // inboxPage returns offset (0x20) ‖ length ‖ length × 4 words; reject a length over 200, a byte length that does not
-  // match, or a field wider than its type (address 160 bits, blockNumber 56, timestamp 40) (§13.6)
-  async function inboxPage(to, start, n) {
-    const raw = hexToBytes(await strictRaw(hub, 'inboxPage(bytes32,uint256,uint256)', ['bytes32', 'uint256', 'uint256'], [to, BigInt(start), BigInt(n)]))
-    const word = (i) => BigInt('0x' + bytesToHex(raw.subarray(i * 32, i * 32 + 32)))
-    const malformed = (why) => { throw new TapeAPIError('RPC_ERROR', `inboxPage answer is malformed: ${why}`) }
-    if (raw.length < 64 || word(0) !== 32n) malformed('bad offset')
-    const len = word(1)
-    if (len > BigInt(INBOX_PAGE_MAX)) malformed(`length ${len} over ${INBOX_PAGE_MAX}`)
-    if (raw.length !== 64 + Number(len) * 128) malformed('byte length does not match')
-    const out = []
-    for (let k = 0; k < Number(len); k++) {
-      const [from, block, time, digest] = [0, 1, 2, 3].map((j) => word(2 + k * 4 + j))
-      if (from >> 160n || block >> 56n || time >> 40n) malformed('a field exceeds its width')
-      out.push({ index: Number(start) + k, from: checksumAddress('0x' + from.toString(16).padStart(40, '0')), blockNumber: Number(block), timestamp: Number(time), digest: '0x' + digest.toString(16).padStart(64, '0') })
-    }
-    return out
-  }
   async function entryAt(to, index) {
     const [e] = await inboxPage(to, index, 1)
     if (!e) throw new TapeAPIError('NOT_FOUND', `no inbox entry ${index}`)
     return e
   }
 
-  // ---- logs of one block (TAP-10 §18.3): eth_getLogs, or eth_getBlockReceipts when the nodes do not serve logs ----
-  const blockLogs = new Map()
-  const SENT_FACTS = (l) => ({ tx: lower(l.transactionHash), topics: (l.topics || []).map(lower), data: lower(l.data) })
-  function sentLogsOf(block) {
-    if (blockLogs.has(block)) return blockLogs.get(block)
-    const hexB = '0x' + block.toString(16)
-    const fromHub = (l) => l && eqAddr(l.address, hub) && lower(l.topics?.[0]) === SENT_TOPIC
-    const p = (async () => {
-      try {
-        return await needRpc().call('eth_getLogs', [{ fromBlock: hexB, toBlock: hexB, address: hub, topics: [SENT_TOPIC] }], { ...ANSWERS, project: (ls) => { if (!Array.isArray(ls)) throw new Error('not an array'); return ls.filter(fromHub).map(SENT_FACTS) } })
-      } catch (e) {
-        if (!chainFailure(e)) throw e
-        return needRpc().call('eth_getBlockReceipts', [hexB], { ...ANSWERS, project: (rs) => { if (!Array.isArray(rs)) throw new Error('not an array'); return rs.flatMap((r) => (Array.isArray(r?.logs) ? r.logs : []).filter(fromHub).map((l) => SENT_FACTS({ ...l, transactionHash: l.transactionHash ?? r.transactionHash }))) } })
-      }
-    })()
-    blockLogs.set(block, p)
-    p.catch(() => blockLogs.delete(block))
-    if (blockLogs.size > 256) blockLogs.delete(blockLogs.keys().next().value)
-    return p
-  }
-  const decodeSent = (l) => {
-    if (l.topics.length !== 4) return null
-    try {
-      const [inboxIndex, , payload] = decodeParams(['uint256', 'uint256', 'bytes'], l.data)
-      return { to: l.topics[1], from: '0x' + l.topics[2].slice(26), ref: l.topics[3], inboxIndex: Number(inboxIndex), payload: hexToBytes(payload), tx: l.tx, data: l.data }
-    } catch { return null }
-  }
-  const digestOf = (ref, payload) => toHex(keccak_256(concatBytes(hexToBytes(ref), keccak_256(payload))))
-  // The payload, ref and hint of one entry; null when no node gave a log matching the entry (unavailable)
-  async function sentOf(to, entry) {
-    let logs
-    try { logs = await sentLogsOf(entry.blockNumber) } catch (e) { if (chainFailure(e)) return null; throw e }
-    for (const l of logs) {
-      const s = decodeSent(l)
-      if (s && s.to === lower(to) && eqAddr(s.from, entry.from) && s.inboxIndex === entry.index && digestOf(s.ref, s.payload) === lower(entry.digest)) return s
-    }
-    return null
-  }
-
   const sentOfMessage = new WeakMap()   // a readMessage result -> its Sent log (not a field: a caller cannot supply one)
-  // ---- strict transaction reads, reduced to facts before agreement ----
-  const receipts = new Map()
-  function receiptOf(tx) {
-    if (!receipts.has(tx)) {
-      const p = needRpc().call('eth_getTransactionReceipt', [tx], { ...STRICT, project: (r) => (r == null ? null : { status: Number(BigInt(r.status)), blockNumber: Number(BigInt(r.blockNumber)), logs: (r.logs || []).map((l) => ({ address: lower(l.address), topics: (l.topics || []).map(lower), data: lower(l.data) })) }) })
-      receipts.set(tx, p); p.catch(() => receipts.delete(tx))
-      if (receipts.size > 512) receipts.delete(receipts.keys().next().value)
-    }
-    return receipts.get(tx)
-  }
-  const txOf = (tx) => needRpc().call('eth_getTransactionByHash', [tx], { ...STRICT, project: (t) => (t == null ? null : { from: lower(t.from), to: t.to == null ? null : lower(t.to), value: BigInt(t.value ?? 0).toString() }) })
   const blockTime = (n) => needRpc().call('eth_getBlockByNumber', ['0x' + n.toString(16), false], { ...STRICT, project: (b) => (b == null ? null : Number(BigInt(b.timestamp))) })
-
-  /** TAP-10 §18.5: { wallet } | { indirect: true } | { unavailable: reason }, from the message's own transaction. */
-  async function sendingWallet(to, entry, sent) {
-    sent ??= await sentOf(to, entry)
-    if (!sent) return { unavailable: 'no node returned a payload matching the entry' }
-    let r, t
-    try { r = await receiptOf(sent.tx) } catch (e) { if (chainFailure(e)) return { unavailable: e.message }; throw e }
-    if (!r || r.status !== 1 || r.blockNumber !== entry.blockNumber) return { unavailable: 'the hint\'s receipt does not confirm the entry' }
-    const confirms = r.logs.some((l) => l.address === lower(hub) && l.topics[0] === SENT_TOPIC && l.topics[1] === lower(to) && l.topics[2] === '0x' + '00'.repeat(12) + lower(entry.from).slice(2) && l.topics[3] === lower(sent.ref) && l.data === sent.data)
-    if (!confirms) return { unavailable: 'the hint\'s receipt has no matching Sent log' }
-    if (r.logs.some((l) => l.topics[0] === TRANSFER_TOPIC && l.topics.length === 4)) return { indirect: true, reason: 'an ERC-721 transfer in the same transaction' }
-    try { t = await txOf(sent.tx) } catch (e) { if (chainFailure(e)) return { unavailable: e.message }; throw e }
-    if (!t) return { unavailable: 'the transaction could not be read' }
-    if (t.to === lower(hub) || (t.to !== null && t.to === t.from)) return { wallet: checksumAddress(t.from) }
-    return { indirect: true, reason: `the transaction went to ${t.to}, not the hub` }
-  }
-
-  // TAP-10 §17 finality: F = the smallest block at the chain's finality tag among nodes of at least min(3, operators)
-  // operators (strict); without F, a `finalized` chain counts the 30 blocks below the head as pending, a `safe` chain all.
-  async function isPending(block) {
-    const tag = chainById(chainId)?.finality ?? 'safe'
-    const seen = []
-    try {
-      await needRpc().call('eth_getBlockByNumber', [tag, false], { ...STRICT, project: (b) => { seen.push(Number(BigInt(b.number))); return 0 } })
-      return block > Math.min(...seen)
-    } catch (e) {
-      if (!chainFailure(e)) throw e
-      if (tag !== 'finalized') return true
-      return block > (await needRpc().blockNumber()) - PENDING_WINDOW_BLOCKS
-    }
-  }
 
   /**
    * One inbox message with its content: { recipient, to, inboxIndex, messageId, entry, ref, txHint, status, message,
@@ -469,9 +302,6 @@ export function createPaymentKit(api, opts = {}) {
   return kit
 }
 
-const PAY_INTERNALS = new WeakMap()
-/** @internal The inbox readers of a createPaymentKit() result (review-verify.js only); null for anything else. */
-export function paymentKitInternals(kit) { return PAY_INTERNALS.get(kit) ?? null }
 
 // execute's outer value 0: said in the summary, never silently / execute 外层 value 为 0 时，摘要必须明说
 const FEE_NOTICE = "WARNING: outer value is 0, but the container's execute may require the TapeOut fee in the chain's native coin (0.0002 BNB on BNB Smart Chain at the time of writing; it cannot be read from the chain with a getter: simulate the transaction, a revert of `0xafd49700(paid, required)` states it). A call without it reverts. Pass `value` to viaContainer to attach it."
@@ -572,11 +402,7 @@ export function paymentOrder({ clock = () => Math.floor(Date.now() / 1000) } = {
 // rules over them. Nothing in this library writes a fee in.
 // 阶段 1（实验）：持有人交易计划、收尾计划与会话历史。纯函数：不读链、不签名、不发送。链上才知道的事实作为参数传入；
 // createAgentKit(api).holderPlan / closeOut 在同一个钉块上严格读取它们再调用这里。库内不写死任何费用。
-export const MAX_SESSION_S = 30 * 86400   // the escrow's MAX_SESSION / 托管的 MAX_SESSION
 export const ESCROW_PLAN_PATHS = FUNDING_PATHS
-// The container's execute reverts with this selector and (paid, required) when the TapeOut fee is short (read on BNB
-// Smart Chain mainnet by simulation; no getter) / 容器 execute 费用不足时以此选择器与 (paid, required) 回滚
-export const EXECUTE_FEE_SELECTOR = '0xafd49700'
 const planFail = (msg, reason, extra) => { throw new TapeAPIError('INVALID_ARGUMENT', msg, { reason, ...extra }) }
 const uintOf = (v, name) => {
   let n
@@ -643,26 +469,6 @@ function feeTotal(chainId, fee, count) {
 // ---- the session history (S4b): what the holder's console authorised / 会话历史：持有人控制台授权过的会话 ----
 const HASH_RE = /^0x[0-9a-f]{64}$/
 /**
- * @experimental (phase 1) One session the console authorised (or found in SessionAuthorized logs): { chainId, escrow,
- * consumer, provider, key, expires, mandateHash } with addresses checksummed, expires Unix seconds and mandateHash the
- * mandate it was authorised for, or null when not known (an entry read from the logs). claimedAtPlan (review p1m3 B1):
- * the channel's claimedOf when this mandate's plan first funded it (a decimal string), carried forward by every re-run;
- * null when not known (an entry read from the logs, or a plan made without the claimedOf fact). block (review p1m3
- * recheck 3): the block the plan's facts were read at (the kit's holderPlan writes its pin into `record`), or for a log
- * entry the block of its SessionAuthorized log; null when not known. Throws INVALID_ARGUMENT.
- * 一条会话记录；mandateHash 未知（取自日志）时为 null。claimedAtPlan：本授权书的计划第一次为该通道充值时的 claimedOf，重跑沿用；未知为 null。
- */
-export function sessionEntry(e) {
-  if (!e || typeof e !== 'object') bad('a session entry is an object')
-  if (!Number.isSafeInteger(e.chainId) || e.chainId <= 0) bad('session entry: chainId must be a positive integer')
-  for (const k of ['escrow', 'consumer', 'provider', 'key']) if (!isAddress(e[k]) || eqAddr(e[k], ZERO_ADDRESS)) bad(`session entry: ${k} must be a non-zero address`)
-  if (!Number.isSafeInteger(e.expires) || e.expires <= 0) bad('session entry: expires must be Unix seconds')
-  if (e.mandateHash != null && (typeof e.mandateHash !== 'string' || !HASH_RE.test(e.mandateHash.toLowerCase()))) bad('session entry: mandateHash must be a bytes32 or null')
-  const claimedAtPlan = e.claimedAtPlan == null ? null : uintOf(e.claimedAtPlan, 'session entry: claimedAtPlan').toString()
-  if (e.block != null && (!Number.isSafeInteger(e.block) || e.block < 0)) bad('session entry: block must be a block number or null')
-  return { chainId: e.chainId, escrow: checksumAddress(e.escrow), consumer: checksumAddress(e.consumer), provider: checksumAddress(e.provider), key: checksumAddress(e.key), expires: e.expires, mandateHash: e.mandateHash == null ? null : e.mandateHash.toLowerCase(), claimedAtPlan, block: e.block ?? null }
-}
-/**
  * @experimental (phase 1) The console's session history (draft §2.4, §2.3 rules 1 and 3, §3b.1: MUST keep every session
  * it authorised). record(entries) after the holder sent a plan's authorizeSession (plan.record), or the entries read from
  * SessionAuthorized logs (kit.sessionLogs). One entry per session: a later record of a recorded session only fills a
@@ -703,35 +509,6 @@ export function sessionHistory(initial = []) {
 function belongsTo(m, mandateHash, consumer) {
   const cappedSet = new Set(m.scope.filter((s) => s.cap !== '0').map((s) => s.provider.toLowerCase()))
   return (e) => (e.mandateHash !== null ? e.mandateHash === mandateHash : eqAddr(e.consumer, consumer) && e.expires === m.expires && cappedSet.has(e.provider.toLowerCase()))
-}
-/**
- * Review p1m3 recheck (CE-3, CE-4): the channels (escrow, consumer) to `provider` other than (escrow, consumer) on which
- * the session history records this mandate's agent key: a provider that moved its escrow, a holder that changed (or a
- * second wallet), the other funding path. The kit reads each at its pinned block and passes them to escrowPlan as the
- * provider's `elsewhere` fact. Internal (not exported by @tapeapi/sdk/agent).
- * 复核 CE-3、CE-4：会话历史里本授权书的钥匙出现过、而不是 (escrow, consumer) 的通道；kit 在钉块上逐一读取，作为 `elsewhere` 事实交给 escrowPlan。
- */
-export function mandateChannelsElsewhere(mandate, { chainId, hub, consumer, provider, escrow, history }) {
-  const m = normalizeMandate(mandate)
-  const belongs = belongsTo(m, mandateHashOf(chainId, hub, m), consumer)
-  const out = new Map()
-  for (const h of history.map(sessionEntry)) {
-    if (h.chainId !== chainId || !eqAddr(h.provider, provider) || !eqAddr(h.key, m.agentKey) || !belongs(h)) continue
-    if (escrow && eqAddr(h.escrow, escrow) && eqAddr(h.consumer, consumer)) continue
-    out.set(`${h.escrow}:${h.consumer}`.toLowerCase(), { escrow: h.escrow, consumer: h.consumer })
-  }
-  return [...out.values()]
-}
-/**
- * Review p1m3 recheck 3 (N1): the kit's holderPlan and closeOut never run without a session history. It is the only thing
- * that makes the cap hold over several channels (another escrow, another consumer); left out, key-reused, funded-elsewhere
- * and channel-session-live were skipped in silence. [] is the console saying it has no record. Returns the history;
- * INVALID_ARGUMENT otherwise. Internal (not exported by @tapeapi/sdk/agent).
- * 复核 3（N1）：kit 的 holderPlan 与 closeOut 必须给会话历史；[] 表示控制台确认没有记录。内部函数。
- */
-export function requireHistory(o, what) {
-  if (!Array.isArray(o?.history)) bad(`${what} needs history: the console's session history (sessionHistory().entries(), with every plan's record), or [] when the console confirms it has none. Without it a channel this mandate's key was authorised on elsewhere (another escrow, another consumer) cannot be seen, and the cap could be funded twice (review p1m3 recheck 3; draft §10.5)`)
-  return o.history
 }
 /**
  * @experimental (phase 1) The holder's unsigned transactions that set up the channels of a mandate that names funds
@@ -1357,65 +1134,6 @@ export function closeOutNext(mandate, { state = null, pinBlock, resendAfterS = C
   return { phase, send, waitUntil: phase === 'wait' ? Math.min(...waits) : null, items, state: nextState, log, ...(plan?.fees ? { fees: plan.fees } : {}), checked: plan?.checked ?? { history: o.history !== undefined }, notes }
 }
 
-/**
- * @experimental (phase 1) After the holder sent a plan: the readings at a block after it (createAgentKit(api).afterPlan
- * reads them) compared with the plan, draft §2.5 step 4 and M3: for each check, allowance(consumer, escrow) must be 0
- * (allowance-not-zero, with the plan's approve(escrow, 0) to send); for each capped item, the channel plus what the
- * agent key has spent since the plan must be exactly the cap (channel-not-at-cap), and the agent key's session exactly
- * expires (session-not-set). What the key spent is claimed − the record's claimedAtPlan (review p1m3 B1: a channel the
- * key legitimately spent is not short); when the record has no claimedAtPlan (a plan made without the claimed fact) the
- * channel alone is compared with the cap, and a channel below it may have been spent: never top it up from this alone.
- *   readings  { allowances: [{ escrow, allowance }], channels: [{ provider, channel, session, claimed }] } (claimed is
- *             required for an item whose record has claimedAtPlan; the kit's afterPlan reads it)
- * Returns { ok, problems: [{ code, message, escrow?, provider?, cause? }], approveZero: [steps] }. A channel-not-at-cap
- * has a cause (review p1m3 recheck): 'excess' (above the target), 'fund-failed' (below, and its escrow's allowance is not
- * 0), 'withdrawn-or-not-sent' (below with the allowance at 0: withdrawn by the holder, or a step never sent; nothing to
- * top up unless the holder wants it), 'spent-unknown' (below, and the record has no claimedAtPlan).
- * The target is cap − the record's spentElsewhere (review p1m3 recheck), the cap when it has none.
- * 计划发出后的读回：额度为 0、通道恰为 cap、会话恰为 expires；额度不为 0 时给出 approve(escrow, 0)。
- */
-export function planApplied(plan, mandate, readings = {}) {
-  if (!plan || !Array.isArray(plan.checks) || !Array.isArray(plan.totals)) bad('plan must be an escrowPlan result')
-  const m = normalizeMandate(mandate)
-  const problems = [], approveZero = []
-  const allowances = new Map((readings.allowances ?? []).map((a) => [String(a.escrow).toLowerCase(), uintOf(a.allowance ?? 0n, 'allowance')]))
-  const channels = new Map((readings.channels ?? []).map((c) => [String(c.provider).toLowerCase(), c]))
-  for (const k of plan.checks) {
-    const a = allowances.get(k.escrow.toLowerCase())
-    if (a === undefined) bad(`readings: no allowance for escrow ${k.escrow}`)
-    if (a !== 0n) { problems.push({ code: 'allowance-not-zero', escrow: k.escrow, message: `${k.owner} still lets ${k.escrow} pull ${a} of ${k.token}: a fund failed midway; send the approve(escrow, 0)` }); approveZero.push(k.ifNot) }
-  }
-  for (const s of m.scope.filter((x) => x.cap !== '0')) {
-    const c = channels.get(s.provider.toLowerCase())
-    if (!c) bad(`readings: no channel for ${s.provider}`)
-    const ch = uintOf(c.channel ?? 0n, 'channel'), se = uintOf(c.session ?? 0n, 'session')
-    const rec = (Array.isArray(plan.record) ? plan.record : []).find((r) => eqAddr(r.provider, s.provider))
-    const start = rec?.claimedAtPlan == null ? null : uintOf(rec.claimedAtPlan, 'record claimedAtPlan')
-    // review p1m3 recheck: what the key spent on the mandate's earlier channels to this provider is part of the cap
-    // 复核：钥匙在本授权书到该 provider 的早先通道上花掉的也占 cap
-    const elsewhere = rec?.spentElsewhere == null ? 0n : uintOf(rec.spentElsewhere, 'record spentElsewhere')
-    const target = elsewhere >= BigInt(s.cap) ? 0n : BigInt(s.cap) - elsewhere
-    const ofTarget = elsewhere ? `cap ${s.cap} minus the ${elsewhere} the key spent on this mandate's earlier channels: ${target}` : `the cap is ${s.cap}`
-    if (start !== null) {
-      // review p1m3 B1: what the key spent since the plan counts toward the cap / 审查 p1m3 B1：钥匙自计划以来花掉的计入 cap
-      if (c.claimed === undefined || c.claimed === null) bad(`readings: no claimed (claimedOf) for ${s.provider}: the plan recorded claimedAtPlan, and without it a spent channel cannot be told from a short one`)
-      const claimed = uintOf(c.claimed, 'claimed')
-      if (claimed < start) bad(`readings: claimedOf of ${s.provider} is ${claimed}, below the plan's claimedAtPlan ${start}: not this plan's channel`)
-      const spent = claimed - start
-      // review p1m3 recheck (3): short of the target, a fund that failed midway leaves its allowance; with the allowance
-      // back to 0 the channel was withdrawn from (or a fund step was never sent), which needs nothing
-      // 复核建议 3：低于目标时，中途失败的 fund 会留下额度；额度已为 0 即通道被取回过（或某笔 fund 没发），不需要补
-      const funded = Array.isArray(plan.steps) && plan.steps.some((st) => st.kind === 'fund' && eqAddr(st.provider, s.provider))
-      const left = funded && rec?.escrow ? allowances.get(String(rec.escrow).toLowerCase()) : undefined
-      const short = ch + spent < target
-      const cause = !short ? 'excess' : left !== undefined && left !== 0n ? 'fund-failed' : 'withdrawn-or-not-sent'
-      const what = { excess: ': withdraw the excess', 'fund-failed': `: a fund failed midway (the allowance is still ${left}): send the approve(escrow, 0), then run the plan again with the session history`, 'withdrawn-or-not-sent': ': no allowance is left over, so no fund failed with its approve outstanding: either the channel was withdrawn from since the plan (requestWithdraw + withdraw: expected, nothing to send), or a fund step was never sent; run the plan again with the session history only to fund it back (it funds only what the key has not spent)' }[cause]
-      if (ch + spent !== target) problems.push({ code: 'channel-not-at-cap', cause, provider: s.provider, message: `the channel (${plan.consumer}, ${s.provider}) holds ${ch} and the agent key spent ${spent} on it since the plan: ${ch + spent} in all, ${ofTarget}${what}` })
-    } else if (ch !== target) problems.push({ code: 'channel-not-at-cap', cause: ch > target ? 'excess' : 'spent-unknown', provider: s.provider, message: `the channel (${plan.consumer}, ${s.provider}) holds ${ch}, ${ofTarget}${ch < target ? ' (if the agent key has spent on it since, this is expected: never top it up from this reading alone; read claimedOf)' : ''}` })
-    if (se !== BigInt(m.expires)) problems.push({ code: 'session-not-set', provider: s.provider, message: `the agent key's session on (${plan.consumer}, ${s.provider}) ends at ${se}, the mandate at ${m.expires}` })
-  }
-  return { ok: problems.length === 0, problems, approveZero }
-}
 
 // ---- phase 1, M4 (experimental): the agent runtime's spend limiter (draft §3b.2 last paragraph, §6.1 S5, §10.7) ----
 // What the agent key signs is bounded by the channel on chain whatever happens (G1); this bounds it again outside the
@@ -2102,89 +1820,5 @@ export function spendStatement(record, check) {
     if (at < base) continue
     out.push({ provider: p.provider, escrow: p.escrow, claimedAtStart: p.base, claimedAtDelivery: at.toString(), spent: (at - base).toString() })
   }
-  return out
-}
-/**
- * @experimental (phase 1, M7) A delivery's spend statement reconciled (draft §6.1 S8, R16). Inputs:
- *   spend      the deliver result's `spend` member
- *   mandate    the thread's mandate (its capped scope items)
- *   calls      the delivery's receipts that verified, as [{ provider, method, ok }]; only ok ones count
- *   readings   the verifier's own channel readings at its pinned block, [{ provider, escrow, claimedAtCheck }] (the
- *              phase-1 check's `scope`), or null: no comparison with the chain
- *   prices     { [provider, lower case]: { [method]: price } } (decimal strings, the manifest's priceBEM in base units),
- *              or null: no reconciliation with the receipts
- * Problems, in this order: spend-evidence-malformed (not an array, or more entries than capped providers: nothing else is
- * checked; an entry that is not an object with a provider and a non-zero escrow address and the three amounts as decimal
- * strings, or a provider named twice); spend-provider-out-of-scope (not a capped scope item); spend-evidence-inconsistent
- * (claimedAtDelivery below claimedAtStart, or spent not their difference). Warnings, per entry left: spend-escrow-changed
- * (the verifier reads the provider on another escrow: no comparison), spend-above-chain (the verifier's claimedOf on the
- * same escrow is below claimedAtDelivery: the statement is not on chain at the verifier's block), spend-above-cap (the
- * amount measured, spentNow when it is known, else spent, above the cap: someone else settled on the channel too), then
- * spend-exceeds-receipts or spend-below-receipts (the amount
- * compared, spentNow = the verifier's claimedOf − claimedAtStart when it reads the same escrow at or above the start, else
- * spent, against expected = the sum of the prices of the provider's ok calls, when every such call's method has a price);
- * last, spend-evidence-incomplete for each capped provider no entry names. Items: { provider, escrow, claimedAtStart,
- * claimedAtDelivery, spent, claimedNow, spentNow, calls, expected, reconciled: 'equal' | 'above' | 'below' | null }.
- * ok when there is no problem. Pure.
- * 交付花费说明的对账。问题：格式错、写了不带金额的 provider、算不平；其余不符一律是警告（换了托管、链上读数低于说明、超过 cap、
- * 多于或少于回执 × 单价、漏写带金额的 provider）。纯函数。
- */
-export function spendEvidence(spend, { mandate, calls = [], readings = null, prices = null } = {}) {
-  const m = normalizeMandate(mandate)
-  const capped = m.scope.filter((s) => s.cap !== '0')
-  const problems = [], warnings = [], items = []
-  const out = { ok: false, problems, warnings, items }
-  if (!Array.isArray(spend) || spend.length > capped.length) {
-    problems.push({ code: 'spend-evidence-malformed', message: `spend must be an array of at most ${capped.length} entries, one per capped provider` })
-    return out
-  }
-  const named = new Set()
-  const seen = new Set()
-  for (const [i, e] of spend.entries()) {
-    const at = `spend[${i}]`
-    const pv = e && typeof e === 'object' && isAddress(e.provider) ? e.provider.toLowerCase() : null
-    if (pv) named.add(pv)
-    if (!pv || !isAddress(e.escrow) || eqAddr(e.escrow, ZERO_ADDRESS) || !u256Str(e.claimedAtStart) || !u256Str(e.claimedAtDelivery) || !u256Str(e.spent)) {
-      problems.push({ code: 'spend-evidence-malformed', message: `${at}: { provider, escrow, claimedAtStart, claimedAtDelivery, spent }, addresses and decimal strings` })
-      continue
-    }
-    if (seen.has(pv)) { problems.push({ code: 'spend-evidence-malformed', provider: checksumAddress(e.provider), message: `${at}: ${checksumAddress(e.provider)} is named twice` }); continue }
-    seen.add(pv)
-    const s = capped.find((x) => eqAddr(x.provider, pv))
-    if (!s) { problems.push({ code: 'spend-provider-out-of-scope', provider: checksumAddress(e.provider), message: `${at}: ${checksumAddress(e.provider)} is not a provider with a cap in the mandate's scope` }); continue }
-    const start = BigInt(e.claimedAtStart), atDel = BigInt(e.claimedAtDelivery), spent = BigInt(e.spent)
-    if (atDel < start || spent !== atDel - start) { problems.push({ code: 'spend-evidence-inconsistent', provider: s.provider, message: `${at}: spent ${spent} is not claimedAtDelivery ${atDel} − claimedAtStart ${start}` }); continue }
-    const item = { provider: s.provider, escrow: checksumAddress(e.escrow), claimedAtStart: e.claimedAtStart, claimedAtDelivery: e.claimedAtDelivery, spent: e.spent, claimedNow: null, spentNow: null, calls: 0, expected: null, reconciled: null }
-    items.push(item)
-    const warn = (code, message) => warnings.push({ code, provider: s.provider, message })
-    const rd = Array.isArray(readings) ? readings.find((x) => x && isAddress(x.provider) && eqAddr(x.provider, s.provider)) : null
-    if (rd && isAddress(rd.escrow) && u256Str(rd.claimedAtCheck)) {
-      if (!eqAddr(rd.escrow, e.escrow)) warn('spend-escrow-changed', `${s.provider} is read on escrow ${checksumAddress(rd.escrow)}; the statement is for ${item.escrow}: not compared with the chain`)
-      else {
-        const now = BigInt(rd.claimedAtCheck)
-        item.claimedNow = now.toString()
-        if (now >= start) item.spentNow = (now - start).toString()
-        if (now < atDel) warn('spend-above-chain', `the statement says claimedOf ${atDel} at delivery; the chain reads ${now} at the verifier's block`)
-      }
-    }
-    // review m7 F2: the verifier's own reading wins over the statement's word (spentNow when it reads the same escrow at or
-    // above the start, else spent): a statement that says 50 under a cap of 50 does not hide a chain that reads 60
-    // 审查 m7 F2：核验方自己的读数优先于说明的话（读到同一托管且不低于开工值时用 spentNow，否则用 spent）
-    const paid = item.spentNow !== null ? BigInt(item.spentNow) : spent
-    if (paid > BigInt(s.cap)) warn('spend-above-cap', `the channel paid ${paid} since the start, above the cap ${s.cap}: something else settled on it too`)
-    const mine = (Array.isArray(calls) ? calls : []).filter((c) => c && c.ok === true && isAddress(c.provider) && eqAddr(c.provider, s.provider))
-    item.calls = mine.length
-    const table = prices && typeof prices === 'object' ? prices[s.provider.toLowerCase()] : undefined
-    if (table && typeof table === 'object' && mine.every((c) => typeof c.method === 'string' && Object.hasOwn(table, c.method) && u256Str(table[c.method]))) {
-      const expected = mine.reduce((a, c) => a + BigInt(table[c.method]), 0n)
-      item.expected = expected.toString()
-      const measured = item.spentNow !== null ? BigInt(item.spentNow) : spent
-      item.reconciled = measured === expected ? 'equal' : measured > expected ? 'above' : 'below'
-      if (item.reconciled === 'above') warn('spend-exceeds-receipts', `the channel paid ${measured} since the start, more than the ${mine.length} receipted call(s) at their prices (${expected}): calls left out of the evidence, or someone else settled on the channel`)
-      if (item.reconciled === 'below') warn('spend-below-receipts', `the channel paid ${measured} since the start, less than the ${mine.length} receipted call(s) at their prices (${expected}): a provider that has not settled yet (it may, for 48 hours), or calls paid from another channel (R16)`)
-    }
-  }
-  for (const s of capped) if (!named.has(s.provider.toLowerCase())) warnings.push({ code: 'spend-evidence-incomplete', provider: s.provider, message: `the statement names no entry for ${s.provider}` })
-  out.ok = problems.length === 0
   return out
 }

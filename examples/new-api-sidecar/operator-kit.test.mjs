@@ -374,3 +374,4 @@ test('E8-13: OPERATOR_SITE_URL and the FORMATS refusal together, in the sidecar 
   await post(built, '/v1/chat/completions')
   assert.deepEqual(seen, ['/v1/chat/completions'])
 })
+// test-tier: integration (child process)

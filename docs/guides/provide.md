@@ -178,16 +178,12 @@ and token), when there are no `rpcUrls`, and on a chain other than BNB Smart Cha
 the reason. The escrow contract is not audited and not
 deployed, so no live service takes payment today.
 
-At settlement, a maintenance contribution comes out of your share, never out of the consumer's price. It defaults to
-1% (100 bps, a constant in the escrow). You can set it to 0 to turn it off, or to anything up to 20%, for your own
-service with `api.tx.setContribution({ circuits, tokenId, bps })`, sent from the circuit holder's wallet. A service at 0
-gets exactly the same treatment. See [`docs/FEES.md`](../FEES.md). Each escrow instance keeps its own setting: with
-several instances, set it on each (`escrow` option) or on all of them at once with
-`api.tx.setContributionAll({ circuits, tokenId, bps, escrows })` (one transaction per instance; experimental), and
-`tapeapi-doctor --escrows <a,b>` notes when they differ.
+TapeAPI takes no contribution or fee of any kind: at settlement you receive what the consumer paid. The escrow contract in `contracts/src` (not audited, not deployed) still contains a contribution mechanism (`DEFAULT_CONTRIBUTION_BPS = 100`, `setContribution`, `treasuryAccrued`); it must be removed from the contract before any deployment. The
+SDK's `api.tx.setContribution` and `setContributionAll` helpers exist only because the contract still has the mechanism.
+See [`docs/FEES.md`](../FEES.md).
 
 > The escrow is not deployed on mainnet yet. Paid methods run against the examples today, and nothing is charged. The
-> reference escrow in the repository already applies the 1% default; it is not audited.
+> reference escrow in the repository is not audited.
 
 ## 6. Operate
 

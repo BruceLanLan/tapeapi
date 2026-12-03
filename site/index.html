@@ -1,29 +1,29 @@
 <!doctype html>
-<html lang="zh-CN" data-default-lang="zh" data-title-zh="TapeAPI — 每个 Agent，都能被陌生人核验" data-title-en="TapeAPI — Any agent can be checked by a stranger">
+<html lang="zh-CN" data-default-lang="zh" data-title-zh="TapeAPI — 读链，调用，自己验签" data-title-en="TapeAPI — Read the chain, call it, check the signature yourself">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TapeAPI — 每个 Agent，都能被陌生人核验</title>
-<meta name="description" content="TapeAPI 3.0：一次 AI 调用留下签名回执；一个 Agent 的身份、工具、账和花钱规则，别人在自己的机器上就能重新查一遍。身份（Agent 护照）、工具（钉在链上的 MCP）、账（回执与对账、花费清单）、规矩（策略电路）。">
+<title>TapeAPI — 读链，调用，自己验签</title>
+<meta name="description" content="TapeAPI 是 TapeOut 的签名 API 层：从 BNB Chain 读出一个 .tape 名字背后的服务，调用它，再在你自己的机器上核对回答确实是这个服务签的。今天就能在主网上跑通，不需要钱包、密钥，也不花钱。">
 <link rel="canonical" href="https://tapeapi.fun/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TapeAPI">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
-<meta property="og:title" content="TapeAPI — 每个 Agent，都能被陌生人核验">
-<meta property="og:description" content="TapeAPI 3.0：一次 AI 调用留下签名回执；一个 Agent 的身份、工具、账和花钱规则，别人在自己的机器上就能重新查一遍。身份（Agent 护照）、工具（钉在链上的 MCP）、账（回执与对账、花费清单）、规矩（策略电路）。">
+<meta property="og:title" content="TapeAPI — 读链，调用，自己验签">
+<meta property="og:description" content="TapeAPI 是 TapeOut 的签名 API 层：从 BNB Chain 读出一个 .tape 名字背后的服务，调用它，再在你自己的机器上核对回答确实是这个服务签的。今天就能在主网上跑通，不需要钱包、密钥，也不花钱。">
 <meta property="og:url" content="https://tapeapi.fun/">
 <meta property="og:image" content="https://tapeapi.fun/og.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="TapeAPI 3.0：每个 Agent，都能被陌生人核验。身份、工具、账、规矩，都能在自己的机器上重新查一遍。">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="TapeAPI — 每个 Agent，都能被陌生人核验">
-<meta name="twitter:description" content="TapeAPI 3.0：一次 AI 调用留下签名回执；一个 Agent 的身份、工具、账和花钱规则，别人在自己的机器上就能重新查一遍。身份（Agent 护照）、工具（钉在链上的 MCP）、账（回执与对账、花费清单）、规矩（策略电路）。">
+<meta name="twitter:title" content="TapeAPI — 读链，调用，自己验签">
+<meta name="twitter:description" content="TapeAPI 是 TapeOut 的签名 API 层：从 BNB Chain 读出一个 .tape 名字背后的服务，调用它，再在你自己的机器上核对回答确实是这个服务签的。今天就能在主网上跑通，不需要钱包、密钥，也不花钱。">
 <meta name="twitter:image" content="https://tapeapi.fun/og.png?v=3">
 <link rel="preload" href="fonts/tapeapi-archivo.woff2?v=b19983b68b" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=057e4e6fee">
+<link rel="stylesheet" href="style.css?v=985f2fd600">
 </head>
 <body class="home">
 <header class="hd-bar">
@@ -34,6 +34,7 @@
       <a href="playground/"><span lang="zh">调试台</span><span lang="en">Playground</span></a>
       <a href="dashboard/"><span lang="zh">我的服务</span><span lang="en">Dashboard</span></a>
       <a href="status/"><span lang="zh">状态</span><span lang="en">Status</span></a>
+      <a href="passport/"><span lang="zh">查护照</span><span lang="en">Passport</span></a>
       <a href="https://github.com/BruceLanLan/tapeapi">GitHub</a>
     </nav>
     <div class="hd-tools"><button class="hd-btn" id="lang-btn" type="button">中文</button><button class="hd-btn" id="theme-btn" type="button">Theme</button></div>
@@ -44,13 +45,13 @@
 <!-- hero / 首屏 -->
 <div class="hm hero">
   <div class="hero-text">
-    <p class="eyebrow">TAPEAPI 3.0 · v3.0.0 · 2026-11-06 · BNB 56 · X LAYER 196 · BASE 8453</p>
-    <h1 lang="zh">每个 Agent，<br>都能被<span class="ac">陌生人</span>核验</h1>
-    <h1 lang="en">Any agent can be<br>checked by a <span class="ac">stranger</span></h1>
-    <p class="lede" lang="zh">一次 AI 调用留下签名回执；一个 Agent 的身份和花钱规则，别人在自己的机器上就能重新查一遍。不用先认识它，不用相信它自己怎么说。</p>
-    <p class="lede" lang="en">An AI call leaves a signed receipt. An agent's identity and its spending rules can be checked again by anyone, on their own machine. You need not know it first, and you need not take its word.</p>
+    <p class="eyebrow">TAPEAPI 4.0 · v4.0.0 · 2026-12-03 · BNB 56 · X LAYER 196 · BASE 8453</p>
+    <h1 lang="zh">读链，调用，<br>自己<span class="ac">验签</span></h1>
+    <h1 lang="en">Read the chain, call,<br>check the <span class="ac">signature</span></h1>
+    <p class="lede" lang="zh">TapeAPI 是 TapeOut 的签名 API 层：从 BNB Chain 读出一个 <code>.tape</code> 名字背后的服务，调用它，再在你自己的机器上核对回答确实是这个服务签的。</p>
+    <p class="lede" lang="en">TapeAPI is the signed API layer of TapeOut: it reads the service behind a <code>.tape</code> name from BNB Chain, calls it, and checks on your own machine that the answer was signed by that service.</p>
     <div class="hcta">
-      <a class="hb pri" href="#new"><span lang="zh">3.0 新增</span><span lang="en">New in 3.0</span><span class="ar" aria-hidden="true">↓</span></a>
+      <a class="hb pri" href="#start"><span lang="zh">从哪开始</span><span lang="en">Where to start</span><span class="ar" aria-hidden="true">↓</span></a>
       <a class="hb" href="playground/"><span lang="zh">在线试用</span><span lang="en">Try it live</span><span class="ar" aria-hidden="true">→</span></a>
       <a class="hb ghost" href="#try"><span lang="zh">安装</span><span lang="en">Install</span></a>
     </div>
@@ -62,25 +63,61 @@
     </ul>
   </div>
 
-  <div class="hero-card">
-    <div class="pcard" role="group" aria-labelledby="pc-t">
-      <div class="pc-top"><span id="pc-t">AGENT PASSPORT</span><span class="pc-ex" lang="zh">示例，不是真实 Agent</span><span class="pc-ex" lang="en">Example, not a real agent</span></div>
-      <dl class="pc-rows">
-        <div><dt lang="zh">ERC-8004 身份</dt><dt lang="en">ERC-8004 identity</dt><dd>agent #… @ 0x…</dd></div>
-        <div><dt lang="zh">TapeOut 电路</dt><dt lang="en">TapeOut circuit</dt><dd>#… @ 0x…</dd></div>
-        <div><dt lang="zh">读取区块</dt><dt lang="en">Read at block</dt><dd lang="zh">钉住在同一个区块</dd><dd lang="en">pinned to one block</dd></div>
-        <div><dt lang="zh">运营方</dt><dt lang="en">Operators</dt><dd lang="zh">2 家，答案必须一致</dd><dd lang="en">2; answers must match</dd></div>
-      </dl>
-      <div class="pc-verdict">
-        <p class="pc-v">UNAVAILABLE</p>
-        <p lang="zh">两家运营方读到的不一致，所以结果是「不知道」，不猜。</p>
-        <p lang="en">The two operators read different answers, so the result is "unknown". It does not guess.</p>
-      </div>
-    </div>
-    <p class="pc-cap" lang="zh">读不一致就说不知道，是这套机制最重要的一条。</p>
-    <p class="pc-cap" lang="en">Saying "unknown" when the reads disagree is the most important rule in this mechanism.</p>
+  <div class="hero-card hero-run">
+    <div class="code"><div class="cap"><span lang="zh">今天就能在主网上跑 · macOS 或 Linux 的 shell</span><span lang="en">Runs on mainnet today · a macOS or Linux shell</span></div><pre class="sys">git clone https://github.com/BruceLanLan/tapeapi.git &amp;&amp; cd tapeapi
+npm ci --no-audit --no-fund
+cat &gt; try.mjs &lt;&lt;'EOF'
+import { createTapeAPI, rpcUrlsFor } from '@tapeapi/sdk'
+const api = createTapeAPI({ rpcUrls: rpcUrlsFor(56) })
+const service = await api.resolve('11.1013.tape')
+const { result, verified } = await api.call(service, 'bnbUsd', {})
+console.log(result.bnbUsd, verified)
+EOF
+node try.mjs</pre></div>
+    <div class="code"><div class="cap"><span lang="zh">本机实跑的输出（2026-11-11 17:33 UTC，Node.js 26.0.0）</span><span lang="en">What it printed on our machine (2026-11-11 17:33 UTC, Node.js 26.0.0)</span></div><pre class="sys">688.153861386798256982 true</pre></div>
+    <p class="run-cap" lang="zh">前一个数是钉块上 PancakeSwap V2 WBNB/USDT 池子给出的 BNB 价格（以 USDT 计），<code>true</code> 表示回答的签名对上了持有人在链上委托的密钥。需要 git 和 Node.js 24 或以上；不需要钱包、密钥，也不花钱。要向 3 家公共节点读链，我们实测要 5 到 25 秒；有一家限流或落后时会报 <code>RPC_UNAVAILABLE</code>，过一会儿重跑即可；常遇到的话，在 <code>rpcUrls</code> 里加一个你自己的节点。npm 上还没有 <code>@tapeapi</code>，按名字安装今天会报 404，所以这里从仓库检出运行。</p>
+    <p class="run-cap" lang="en">The first value is the BNB price in USDT from the PancakeSwap V2 WBNB/USDT pair at the pinned block; <code>true</code> means the answer's signature matches the key the holder delegated on chain. You need git and Node.js 24 or later; no wallet, no key, no cost. It reads the chain from 3 public nodes, so it took 5 to 25 seconds when we measured it; when one is rate-limited or behind it stops with <code>RPC_UNAVAILABLE</code>, and running it again a little later is enough; if it keeps happening, add a node of your own to <code>rpcUrls</code>. There is no <code>@tapeapi</code> on npm yet, so installing by name fails with a 404 today; that is why this runs from a checkout.</p>
+    <p class="run-cap" lang="zh"><b>今天主网上还没有的：</b>发布了 <code>ai</code> 端点的服务（AI 回执先在本地试跑里看：在同一个检出里 <code>node examples/relay-trial/trial.mjs</code>）、已知的 CONFIRMED Agent 护照、付费调用。</p>
+    <p class="run-cap" lang="en"><b>Not on mainnet yet:</b> a service that publishes an <code>ai</code> endpoint (watch an AI receipt in the local trial first: <code>node examples/relay-trial/trial.mjs</code> in the same checkout), any known CONFIRMED Agent Passport, paid calls.</p>
   </div>
 </div>
+
+<!-- three paths / 三条路 -->
+<section id="start" class="hs band">
+  <div class="hm">
+    <p class="eyebrow" lang="zh">你是谁，从哪开始</p><p class="eyebrow" lang="en">Who you are, where to start</p>
+    <h2 lang="zh">三种人，三条路</h2><h2 lang="en">Three kinds of reader, three ways in</h2>
+    <div class="paths3">
+      <div class="pcell">
+        <p class="p-tag" lang="zh">AI 服务方</p><p class="p-tag" lang="en">AI providers</p>
+        <h3 lang="zh">给你的接口加签名回执</h3><h3 lang="en">Add signed receipts to your API</h3>
+        <p lang="zh">在 OpenAI 或 Anthropic 兼容接口前面放一个签名旁路，你的用户只改 base URL。</p>
+        <p lang="en">Put a signing sidecar in front of an OpenAI- or Anthropic-compatible API. Your users change only the base URL.</p>
+        <a class="go" href="docs/zh/ai-providers" lang="zh">给 AI 服务方 →</a><a class="go" href="docs/en/ai-providers" lang="en">For AI providers →</a>
+      </div>
+      <div class="pcell">
+        <p class="p-tag" lang="zh">调用方</p><p class="p-tag" lang="en">Callers</p>
+        <h3 lang="zh">核验你收到的每个回答</h3><h3 lang="en">Check every answer you receive</h3>
+        <p lang="zh">用 SDK 或 <code>tapeapi-verify</code> 对照链上记录，核验回执、对账、钉住 MCP 工具。主网上今天还没有发布 <code>ai</code> 端点的服务，AI 回执先在本地试跑里看。</p>
+        <p lang="en">Use the SDK or <code>tapeapi-verify</code> to check receipts against the chain, reconcile bills and pin MCP tools. No mainnet service publishes an <code>ai</code> endpoint today, so watch AI receipts in the local trial first.</p>
+        <a class="go" href="docs/zh/consume" lang="zh">调用一个服务 →</a><a class="go" href="docs/en/consume" lang="en">Call a service →</a>
+      </div>
+      <div class="pcell">
+        <p class="p-tag" lang="zh">Agent 与守门方</p><p class="p-tag" lang="en">Agents and gatekeepers</p>
+        <h3 lang="zh">先查它，再让它调用</h3><h3 lang="en">Check it first, then let it call</h3>
+        <p lang="zh">护照查身份，策略电路重跑规则，本地预算拦住超额。3.0 新增，实验性。</p>
+        <p lang="en">The passport checks identity, a policy circuit re-runs the rule, a local budget stops overspend. New in 3.0, experimental.</p>
+        <a class="go" href="docs/zh/passport" lang="zh">Agent 护照 →</a><a class="go" href="docs/en/passport" lang="en">Agent Passport →</a><a class="go" href="passport/" lang="zh">在浏览器里查护照 →</a><a class="go" href="passport/" lang="en">Look up a passport in your browser →</a>
+      </div>
+    </div>
+    <div class="more">
+      <a class="doclink" href="docs/zh/provide" lang="zh">运行一个服务（电路持有人） →</a><a class="doclink" href="docs/en/provide" lang="en">Run a service (circuit holders) →</a>
+      <a class="doclink" href="docs/zh/mcp" lang="zh">MCP 指南 →</a><a class="doclink" href="docs/en/mcp" lang="en">MCP guide →</a>
+      <a class="doclink" href="console/" lang="zh">持有人操作台 →</a><a class="doclink" href="console/" lang="en">Holder console →</a>
+      <a class="doclink" href="docs/zh/reference#安全说明" lang="zh">安全说明 →</a><a class="doclink" href="docs/en/reference#security-note" lang="en">Security note →</a>
+    </div>
+  </div>
+</section>
 
 <!-- four layers / 四层 -->
 <section id="layers" class="hs">
@@ -121,8 +158,8 @@
   <div class="hm">
     <p class="eyebrow" lang="zh">回执长什么样</p><p class="eyebrow" lang="en">What a receipt looks like</p>
     <h2 lang="zh">每个回答，附一张谁都能核验的回执</h2><h2 lang="en">Every answer carries a receipt anyone can check</h2>
-    <p class="sub" lang="zh">AI 用量回执的结构取自 TAPI-21 规范，数值为示例。</p>
-    <p class="sub" lang="en">The structure of an AI usage receipt comes from the TAPI-21 spec; the values are examples.</p>
+    <p class="sub" lang="zh">AI 用量回执的结构取自 TAPI-21 规范，数值为示例：主网上今天还没有发布 <code>ai</code> 端点的服务。</p>
+    <p class="sub" lang="en">The structure of an AI usage receipt comes from the TAPI-21 spec; the values are examples: no mainnet service publishes an <code>ai</code> endpoint today.</p>
     <div class="receipt">
 <div class="code"><div class="cap">x-tapeapi-receipt</div><pre class="sys">{ "id": "chatcmpl-v1", "ok": true,
   "container": "0x…",                             <i>1</i>
@@ -264,43 +301,6 @@
   </div>
 </section>
 
-<!-- three paths / 三条路 -->
-<section id="start" class="hs band">
-  <div class="hm">
-    <p class="eyebrow" lang="zh">你是谁，从哪开始</p><p class="eyebrow" lang="en">Who you are, where to start</p>
-    <h2 lang="zh">三种人，三条路</h2><h2 lang="en">Three kinds of reader, three ways in</h2>
-    <div class="paths3">
-      <div class="pcell">
-        <p class="p-tag" lang="zh">AI 服务方</p><p class="p-tag" lang="en">AI providers</p>
-        <h3 lang="zh">给你的接口加签名回执</h3><h3 lang="en">Add signed receipts to your API</h3>
-        <p lang="zh">在 OpenAI 或 Anthropic 兼容接口前面放一个签名旁路，你的用户只改 base URL。</p>
-        <p lang="en">Put a signing sidecar in front of an OpenAI- or Anthropic-compatible API. Your users change only the base URL.</p>
-        <a class="go" href="docs/zh/ai-providers" lang="zh">给 AI 服务方 →</a><a class="go" href="docs/en/ai-providers" lang="en">For AI providers →</a>
-      </div>
-      <div class="pcell">
-        <p class="p-tag" lang="zh">调用方</p><p class="p-tag" lang="en">Callers</p>
-        <h3 lang="zh">核验你收到的每个回答</h3><h3 lang="en">Check every answer you receive</h3>
-        <p lang="zh">用 SDK 或 <code>tapeapi-verify</code> 对照链上记录，核验回执、对账、钉住 MCP 工具。</p>
-        <p lang="en">Use the SDK or <code>tapeapi-verify</code> to check receipts against the chain, reconcile bills and pin MCP tools.</p>
-        <a class="go" href="docs/zh/consume" lang="zh">调用一个服务 →</a><a class="go" href="docs/en/consume" lang="en">Call a service →</a>
-      </div>
-      <div class="pcell">
-        <p class="p-tag" lang="zh">Agent 与守门方</p><p class="p-tag" lang="en">Agents and gatekeepers</p>
-        <h3 lang="zh">先查它，再让它调用</h3><h3 lang="en">Check it first, then let it call</h3>
-        <p lang="zh">护照查身份，策略电路重跑规则，本地预算拦住超额。3.0 新增，实验性。</p>
-        <p lang="en">The passport checks identity, a policy circuit re-runs the rule, a local budget stops overspend. New in 3.0, experimental.</p>
-        <a class="go" href="docs/zh/passport" lang="zh">Agent 护照 →</a><a class="go" href="docs/en/passport" lang="en">Agent Passport →</a>
-      </div>
-    </div>
-    <div class="more">
-      <a class="doclink" href="docs/zh/provide" lang="zh">运行一个服务（电路持有人） →</a><a class="doclink" href="docs/en/provide" lang="en">Run a service (circuit holders) →</a>
-      <a class="doclink" href="docs/zh/mcp" lang="zh">MCP 指南 →</a><a class="doclink" href="docs/en/mcp" lang="en">MCP guide →</a>
-      <a class="doclink" href="console/" lang="zh">持有人操作台 →</a><a class="doclink" href="console/" lang="en">Holder console →</a>
-      <a class="doclink" href="docs/zh/reference#安全说明" lang="zh">安全说明 →</a><a class="doclink" href="docs/en/reference#security-note" lang="en">Security note →</a>
-    </div>
-  </div>
-</section>
-
 <!-- new in 3.0 and the limits / 3.0 新增与限制 -->
 <section id="new" class="hs">
   <div class="hm">
@@ -316,26 +316,42 @@
           <li lang="zh"><b>花费清单与本地预算</b>：<code>tapeapi receipts statement</code>。按服务、模型、天汇总，并在调用发出之前拦住超额。</li>
           <li lang="en"><b>Spend statement and local budget</b>: <code>tapeapi receipts statement</code>. It sums spend by service, model and day, and stops an over-limit call before it is sent.</li>
         </ul>
-        <div class="more"><a class="doclink" href="docs/zh/passport" lang="zh">Agent 护照 →</a><a class="doclink" href="docs/en/passport" lang="en">Agent Passport →</a><a class="doclink" href="docs/zh/policy-circuit" lang="zh">策略电路 →</a><a class="doclink" href="docs/en/policy-circuit" lang="en">Policy circuits →</a><a class="doclink" href="docs/zh/upgrade-3.0" lang="zh">升级到 3.0 →</a><a class="doclink" href="docs/en/upgrade-3.0" lang="en">Upgrading to 3.0 →</a></div>
+        <div class="more"><a class="doclink" href="docs/zh/passport" lang="zh">Agent 护照 →</a><a class="doclink" href="docs/en/passport" lang="en">Agent Passport →</a><a class="doclink" href="passport/" lang="zh">在浏览器里查护照 →</a><a class="doclink" href="passport/" lang="en">Look up a passport in your browser →</a><a class="doclink" href="docs/zh/policy-circuit" lang="zh">策略电路 →</a><a class="doclink" href="docs/en/policy-circuit" lang="en">Policy circuits →</a><a class="doclink" href="docs/zh/upgrade-3.0" lang="zh">升级到 3.0 →</a><a class="doclink" href="docs/en/upgrade-3.0" lang="en">Upgrading to 3.0 →</a></div>
       </div>
       <div class="limits" id="limits30">
         <p class="eyebrow warn" lang="zh">限制，如实说</p><p class="eyebrow warn" lang="en">The limits, plainly</p>
         <ul>
           <li lang="zh">新增的两个包是 0.1.0、实验性，不在兼容承诺之内。</li><li lang="en">The two new packages are 0.1.0, experimental, and outside the compatibility promise.</li>
-          <li lang="zh">相关的 TAP 草案（#83、#84）已提交（评审中），未合并；提交不等于被采纳。</li><li lang="en">The related TAP drafts (#83, #84) are submitted (in review), not merged; submitting is not adoption.</li>
+          <li lang="zh">相关的 TAP 草案：#83 已提交（评审中），#84 已提交，目前转为 draft PR，都未合并；提交不等于被采纳。</li><li lang="en">Of the related TAP drafts, #83 is submitted (in review) and #84 is submitted, now a draft PR, neither merged; submitting is not adoption.</li>
           <li lang="zh">主网上目前还没有已知的 CONFIRMED 护照。</li><li lang="en">No CONFIRMED passport is known on mainnet yet.</li>
           <li lang="zh">策略电路只约束去检查它的一方。</li><li lang="en">A policy circuit binds only those who check it.</li>
           <li lang="zh">回执只证明签名方说了什么。</li><li lang="en">A receipt proves only what its signer said.</li>
           <li lang="zh">付费托管合约未经审计、未部署，今天不收任何费用。</li><li lang="en">The paid-call escrow is not audited and not deployed; nothing is charged today.</li>
-          <li lang="zh">3.0 有五项破坏性修改，每一项（除 Node.js 22 下限）都有保留 2.x 行为的选项。</li><li lang="en">3.0 has five breaking changes; each but the Node.js 22 floor has an option that keeps the 2.x behaviour.</li>
+          <li lang="zh">4.0 唯一的破坏性修改是 Node.js 24 下限；3.0 的五项破坏性修改，除 Node.js 22 下限外，都有保留 2.x 行为的选项。</li><li lang="en">4.0's one breaking change is the Node.js 24 floor; of 3.0's five breaking changes, each but the Node.js 22 floor has an option that keeps the 2.x behaviour.</li>
         </ul>
+        <div class="pcard" role="group" aria-labelledby="pc-t">
+          <div class="pc-top"><span id="pc-t">AGENT PASSPORT</span><span class="pc-ex" lang="zh">示例，不是真实 Agent</span><span class="pc-ex" lang="en">Example, not a real agent</span></div>
+          <dl class="pc-rows">
+            <div><dt lang="zh">ERC-8004 身份</dt><dt lang="en">ERC-8004 identity</dt><dd>agent #… @ 0x…</dd></div>
+            <div><dt lang="zh">TapeOut 电路</dt><dt lang="en">TapeOut circuit</dt><dd>#… @ 0x…</dd></div>
+            <div><dt lang="zh">读取区块</dt><dt lang="en">Read at block</dt><dd lang="zh">钉住在同一个区块</dd><dd lang="en">pinned to one block</dd></div>
+            <div><dt lang="zh">运营方</dt><dt lang="en">Operators</dt><dd lang="zh">2 家，答案必须一致</dd><dd lang="en">2; answers must match</dd></div>
+          </dl>
+          <div class="pc-verdict">
+            <p class="pc-v">UNAVAILABLE</p>
+            <p lang="zh">两家运营方读到的不一致，所以结果是「不知道」，不猜。</p>
+            <p lang="en">The two operators read different answers, so the result is "unknown". It does not guess.</p>
+          </div>
+        </div>
+        <p class="pc-cap" lang="zh">读不一致就说不知道，是这套机制最重要的一条。</p>
+        <p class="pc-cap" lang="en">Saying "unknown" when the reads disagree is the most important rule in this mechanism.</p>
       </div>
     </div>
 
     <div class="strip since2">
       <span class="stamp">DEFAULT SINCE 2.0</span>
-      <p lang="zh"><b>标准即默认。</b>不传选项，SDK 就按 TapeOut 官方 TAP 解析服务：每次解析钉一个区块，链 ID 与持有人要所有节点一致，名字未开通或未付费就得到一个明确的状态，而不是悄悄解析成功。TAP-11 与 TAP-13 由我们起草，已合并为 Draft（合并不等于被采纳）。要 1.x 的行为，传 <code>conform: false</code>。</p>
-      <p lang="en"><b>Standards by default.</b> Pass no options and the SDK resolves a service as TapeOut's official TAPs say: one pinned block, all nodes agreeing on chain and owner, and a named status for a name not opened or not paid up. TAP-11 and TAP-13 to TAP-18, drafts we wrote, are merged as Drafts (a merge is not adoption). For 1.x: <code>conform: false</code>.</p>
+      <p lang="zh"><b>标准即默认。</b>不传选项，SDK 就按 TapeOut 官方 TAP 解析服务：每次解析钉一个区块，链 ID 与持有人要所有节点一致，名字未开通或未付费就得到一个明确的状态，而不是悄悄解析成功。TAP-11、TAP-13 至 TAP-19 与 TAP-21 由我们起草，已合并为 Draft（合并不等于被采纳）。要 1.x 的行为，传 <code>conform: false</code>。</p>
+      <p lang="en"><b>Standards by default.</b> Pass no options and the SDK resolves a service as TapeOut's official TAPs say: one pinned block, all nodes agreeing on chain and owner, and a named status for a name not opened or not paid up. TAP-11, TAP-13 to TAP-19 and TAP-21, drafts we wrote, are merged as Drafts (a merge is not adoption). For 1.x: <code>conform: false</code>.</p>
       <p id="agents" lang="zh">同一版首次公开三项实验性功能——有界代理、美元报价、容器间评价。它们依赖的托管合约未经审计、未部署，主网不可用，今天只在本地链与测试中可以验证，也不收任何费用。</p>
       <p lang="en">The same release first makes public three experimental features: bounded agents, US-dollar prices and reviews between containers. The escrow they rely on is not audited and not deployed, so they do not work on mainnet; today they are checked on local chains and in tests only, and nothing is charged.</p>
       <div class="more"><a class="doclink" href="docs/zh/upgrade-2.0" lang="zh">升级到 2.0 →</a><a class="doclink" href="docs/en/upgrade-2.0" lang="en">Upgrading to 2.0 →</a><a class="doclink" href="docs/zh/reference#20-新增" lang="zh">2.0 改了什么、实验性功能的细节 →</a><a class="doclink" href="docs/en/reference#new-in-20" lang="en">What changed, and the experimental features in detail →</a></div>
@@ -350,12 +366,12 @@
       <div class="in-text">
         <p class="eyebrow dk" lang="zh">安装</p><p class="eyebrow dk" lang="en">Install</p>
         <h3 lang="zh">从 GitHub 发布页安装</h3><h3 lang="en">Install from the GitHub release</h3>
-        <p lang="zh">包还不在 npm 上，从 GitHub 发布页装进一个空目录。需要 Node.js 22 或更高版本。</p>
-        <p lang="en">The packages are not on npm yet; install them from the GitHub release into an empty directory. Node.js 22 or later is required.</p>
+        <p lang="zh">npm 上还没有 <code>@tapeapi</code>，按名字安装会报 404。从 GitHub 发布页装进一个空目录（地址指向与本页一同发布的版本），或者像页首那样从仓库检出运行。需要 Node.js 24 或更高版本。</p>
+        <p lang="en">There is no <code>@tapeapi</code> on npm yet, so installing by name fails with a 404. Install from the GitHub release into an empty directory (the addresses name the release this page ships with), or run from a checkout as at the top of this page. Node.js 24 or later is required.</p>
       </div>
       <div class="code in-code"><div class="cap">shell</div><pre>npm install \
-  https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz \
-  https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-server-3.0.0.tgz</pre></div>
+  https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz \
+  https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-server-4.0.0.tgz</pre></div>
     </div>
     <div class="steps tryit">
       <div class="stp">
@@ -402,7 +418,7 @@ console.log(result.bnbUsd, verified)                         <span class="c">// 
       </ul>
     </div>
   </div>
-  <p class="sitelinks"><a href="verify/"><span lang="zh">回执核验页</span><span lang="en">Receipt checker</span></a><a href="playground/"><span lang="zh">调试台</span><span lang="en">Playground</span></a><a href="directory/"><span lang="zh">服务方目录</span><span lang="en">Provider directory</span></a><a href="console/"><span lang="zh">持有人操作台</span><span lang="en">Holder console</span></a><a href="dashboard/"><span lang="zh">我的服务</span><span lang="en">Dashboard</span></a><a href="status/"><span lang="zh">状态</span><span lang="en">Status</span></a></p>
+  <p class="sitelinks"><a href="verify/"><span lang="zh">回执核验页</span><span lang="en">Receipt checker</span></a><a href="passport/"><span lang="zh">查护照</span><span lang="en">Passport lookup</span></a><a href="playground/"><span lang="zh">调试台</span><span lang="en">Playground</span></a><a href="directory/"><span lang="zh">服务方目录</span><span lang="en">Provider directory</span></a><a href="console/"><span lang="zh">持有人操作台</span><span lang="en">Holder console</span></a><a href="dashboard/"><span lang="zh">我的服务</span><span lang="en">Dashboard</span></a><a href="status/"><span lang="zh">状态</span><span lang="en">Status</span></a></p>
   </div>
 </section>
 
@@ -436,8 +452,8 @@ console.log(result.bnbUsd, verified)                         <span class="c">// 
   </div>
   <div>
     <h4 lang="zh">状态</h4><h4 lang="en">Status</h4>
-    <p lang="zh">3.x 遵循语义化版本：按 3.0 文档写的代码在所有 3.x 版本里继续工作（标注为实验性的接口和 0.x 包除外）；3.0.0 发布后 2.x 继续获得 6 个月的安全修复，1.x 到 2027-04-12。没有第三方审计；<a href="docs/zh/reference#安全说明">安全说明</a>见参考页。</p>
-    <p lang="en">3.x follows semantic versioning: code written to the 3.0 docs keeps working in every 3.x release (interfaces marked experimental and the 0.x packages excepted); 2.x receives security fixes for 6 months after 3.0.0, and 1.x until 2027-04-12. No third-party audit; the <a href="docs/en/reference#security-note">security note</a> is on the reference page.</p>
+    <p lang="zh">4.0.0 于 2026-12-03 发布，唯一的破坏性修改是 Node.js 24 下限：按 3.0 文档写的代码在 4.0.0 和所有 3.x 版本里继续工作（标注为实验性的接口和 0.x 包除外）。安全修复：3.x 到 2027-08-07，2.x 到 2027-05-06，1.x 到 2027-04-12。没有第三方审计；<a href="docs/zh/reference#安全说明">安全说明</a>见参考页。</p>
+    <p lang="en">4.0.0 was released on 2026-12-03; its one breaking change is the Node.js 24 floor: code written to the 3.0 docs keeps working in 4.0.0 and every 3.x release (interfaces marked experimental and the 0.x packages excepted). Security fixes: 3.x until 2027-08-07, 2.x until 2027-05-06, 1.x until 2027-04-12. No third-party audit; the <a href="docs/en/reference#security-note">security note</a> is on the reference page.</p>
   </div>
   <div>
     <h4 lang="zh">想法来源</h4><h4 lang="en">Idea by</h4>
@@ -446,8 +462,8 @@ console.log(result.bnbUsd, verified)                         <span class="c">// 
   </div>
   <div>
     <h4 lang="zh">许可与仓库</h4><h4 lang="en">Licence and repository</h4>
-    <p lang="zh">规范 CC0-1.0，代码 MIT。<br><a href="https://github.com/BruceLanLan/tapeapi"><code>github.com/BruceLanLan/tapeapi</code></a><br><a href="docs/">手册</a> · <a href="playground/">调试台</a> · <a href="verify/">回执核验</a> · <a href="dashboard/">我的服务</a> · <a href="status/">服务状态</a> · <a href="directory/">服务方目录</a> · <a href="console/">持有人操作台</a> · <a href="https://github.com/TapeOutProtocol/TAPs">TapeOut TAP 流程</a></p>
-    <p lang="en">Specs CC0-1.0, code MIT.<br><a href="https://github.com/BruceLanLan/tapeapi"><code>github.com/BruceLanLan/tapeapi</code></a><br><a href="docs/">Docs</a> · <a href="playground/">Playground</a> · <a href="verify/">Receipt checker</a> · <a href="dashboard/">Dashboard</a> · <a href="status/">Status</a> · <a href="directory/">Provider directory</a> · <a href="console/">Holder console</a> · <a href="https://github.com/TapeOutProtocol/TAPs">TapeOut TAPs</a></p>
+    <p lang="zh">规范 CC0-1.0，代码 MIT。<br><a href="https://github.com/BruceLanLan/tapeapi"><code>github.com/BruceLanLan/tapeapi</code></a><br><a href="docs/">手册</a> · <a href="playground/">调试台</a> · <a href="verify/">回执核验</a> · <a href="passport/">查护照</a> · <a href="dashboard/">我的服务</a> · <a href="status/">服务状态</a> · <a href="directory/">服务方目录</a> · <a href="console/">持有人操作台</a> · <a href="https://github.com/TapeOutProtocol/TAPs">TapeOut TAP 流程</a></p>
+    <p lang="en">Specs CC0-1.0, code MIT.<br><a href="https://github.com/BruceLanLan/tapeapi"><code>github.com/BruceLanLan/tapeapi</code></a><br><a href="docs/">Docs</a> · <a href="playground/">Playground</a> · <a href="verify/">Receipt checker</a> · <a href="passport/">Passport lookup</a> · <a href="dashboard/">Dashboard</a> · <a href="status/">Status</a> · <a href="directory/">Provider directory</a> · <a href="console/">Holder console</a> · <a href="https://github.com/TapeOutProtocol/TAPs">TapeOut TAPs</a></p>
   </div>
 </footer>
 </div>

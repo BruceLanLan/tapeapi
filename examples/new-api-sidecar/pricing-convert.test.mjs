@@ -420,3 +420,4 @@ test('FIXED B-4: --check shows a scope signal as a NOTE and exits 0 for it; a re
   assert.equal(b.status, 1); assert.match(b.stderr, /^DRIFT content-changed: the price list's content changed/m)
   assert.match(b.stderr, /NOTE {2}scope: some-gpt-model/)
 })
+// test-tier: integration (child process)

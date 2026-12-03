@@ -1,6 +1,6 @@
 {
   "name": "@tapeapi/interop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TapeAPI visitor grants between apps (experimental prototype, not a TAP): a visitor lets app A call a few methods of service B for a short time; B checks the grant",
   "keywords": [
     "tapeapi",
@@ -40,14 +40,14 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "test": "node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "@noble/hashes": "1.8.0",
-    "@tapeapi/sdk": "^3.0.0"
+    "@tapeapi/sdk": "^4.0.0"
   },
   "publishConfig": {
     "access": "public"

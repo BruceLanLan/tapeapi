@@ -58,7 +58,7 @@ try {
 // page's own evaluation error. The status page (a classic script): its cards are drawn. scripts/dashboard.test.mjs
 // checks that this list names every page with a module script. The pages may start reading the chain; only loading is
 // checked. / 每个带脚本的站点页面加载时都没有未捕获的错误（RC-1 曾让“我的服务”整页失效）。
-const PAGES = ['dashboard', 'playground', 'verify', 'console', 'status']
+const PAGES = ['dashboard', 'playground', 'verify', 'passport', 'console', 'status']
 const frameOf = (page) => new Promise((ok, fail) => {
   const f = document.createElement('iframe')
   f.style.cssText = 'width:800px;height:600px;position:absolute;left:-10000px'

@@ -13,10 +13,8 @@ processor factory). Only paid services need the escrow, and on-chain channels ne
 
 **Does TapeAPI take a fee?**
 Not today: every live method is free, and the paid-call escrow is not deployed yet (it will be only after an
-independent audit). There is no mandatory protocol fee and no operator fee switch. When paid calls settle through the
-TapeAPI escrow, a default 1% maintenance contribution comes out of the provider's share; the consumer's price does not
-change. Any provider can set it to 0 (or up to 20%) for its own service, and calls work the same either way. See
-[`docs/FEES.md`](../FEES.md).
+independent audit). TapeAPI takes no contribution or fee of any kind, and there is no operator fee switch.
+The escrow contract in `contracts/src` (not audited, not deployed) still contains a contribution mechanism (`DEFAULT_CONTRIBUTION_BPS = 100`, `setContribution`, `treasuryAccrued`); it must be removed from the contract before any deployment. See [`docs/FEES.md`](../FEES.md).
 
 **What happens if I sell or transfer the circuit?**
 The service goes with it: the container, its site and the right to sign delegations. The old holder's delegation
@@ -41,8 +39,10 @@ to sign a new one and publish the manifest again ([Renew](provide.md#4-renew)).
 leaves a quorum. `allowSingleNode: true` exists for local development only. A read whose nodes failed only by the
 network (a broken or refused connection, a DNS failure, an HTTP 5xx other than a gateway timeout 504, 522 or 524), in a
 round that took less than 2 s, has already been asked again, up to twice, before you see this (experimental;
-`rpcRetries: 0` turns it off); that adds less than 5.2 s to a failing read. A timeout, a gateway timeout, a slower
-failure, a disagreement or a refusal is never retried.
+`rpcRetries: 0` turns it off); that adds less than 5.2 s to a failing read. Since 4.0.0 the same holds for a read pinned
+to a block when a node answers that it does not have that block yet (`header for hash … not found`): it is asked again
+at the same block, with the same agreement. A timeout, a gateway timeout, a slower failure, a disagreement, any other
+JSON-RPC error or a refusal is never retried.
 
 **`RPC_DISAGREE`** — nodes returned different bytes for the same read. The SDK retries once; if it persists, one node
 is behind or misbehaving.

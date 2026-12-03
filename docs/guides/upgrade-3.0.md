@@ -171,7 +171,7 @@ These stay as they were in 2.x. Each was considered for 3.0 and kept on purpose.
 - **No TAP tightening became the default.** 2.x promised that a tightening of TAP-10 or TAP-11 would first be offered as
   an optional profile and become the default in 3.0. None happened before 3.0.0: `CONFORM_PROFILE` is still
   `'tap10@1.1+tap11@draft'`, and resolution resolves exactly as in 2.x. The same rule applies in 3.x: a loosening or a
-  new status name in a minor release, a tightening first as an optional profile and the default only in 4.0.
+  new status name in a minor release, a tightening first as an optional profile; it does not become the default inside 3.x.
 - **Wire formats and frozen constants.** The wire formats and frozen constants of TAPI-20 to TAPI-27 do not change by
   one byte: a 3.0 client verifies every 1.x and 2.x manifest, delegation, signed response and receipt, and their
   vectors.
@@ -187,7 +187,7 @@ SDK.
 
 - **`@tapeapi/interop`**: visitor grants between apps, a prototype (no payment, not a TAP). [Interop](interop.md)
 - **`@tapeapi/passport`**: a read-only resolver for Agent Passports, following a draft that has not been merged (TAPs pull request #83, submitted (in review);
-  the package implements its text at head `cae25e6`, and the draft has moved since). [Agent Passport](passport.md)
+  3.0.0 carries 0.1.0, which implements its text at head `cae25e6`; 0.2.0 follows `cbf4e03`). [Agent Passport](passport.md)
 - **`@tapeapi/policy-circuit`**: re-runs a spending rule written as a `tapnet/1` circuit, following a draft that has not been merged
   (TAPs pull request #84, submitted, now a draft PR); an off-chain check that binds only the parties that check it.
   [Policy circuits](policy-circuit.md)
@@ -217,9 +217,11 @@ checks its own channels and token); when there are no `rpcUrls`; and on a chain 
 
 | Version | Security fixes |
 |---|---|
-| 3.x | Yes: the current major version. |
+| 3.x | Yes: the current major version. After the 4.0 release, security fixes for 3 months only. |
 | 0.x packages (interop, passport, policy-circuit) | No support period: experimental; fixes ship only in a new 0.x release, earlier ones are not patched. |
 | 2.x | Security fixes only, for 6 months after the 3.0.0 release date (2026-11-06), that is until 2027-05-06. |
 | 1.x | Security fixes only, until 2027-04-12 (6 months after 2.0.0). Not shortened by 3.0. |
+
+After the 4.0 release the 3.x line gets security fixes for 3 months only. This is not retroactive: 2.x until 2027-05-06 and 1.x until 2027-04-12 stay as promised. 4.0 has no date; it comes no earlier than 2027-05-07. What 4.0 is: [roadmap](../ROADMAP.md).
 
 The full policy is in [SECURITY.md](../../SECURITY.md).

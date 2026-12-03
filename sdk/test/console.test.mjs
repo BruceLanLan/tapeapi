@@ -164,7 +164,7 @@ test('FIXED console-F4/F5/F3: the page re-checks the wallet, the container and t
   const html = pageScript()
   assert.match(html, /eth\?\.on\?\.\('accountsChanged', \(\) => location\.reload\(\)\)/)
   assert.match(html, /eth\?\.on\?\.\('chainChanged', \(\) => location\.reload\(\)\)/)
-  assert.equal((html.match(/await ensureSame\(\)/g) || []).length, 4, 'before the deploy, the test message, the signature and the putFile')
+  assert.equal((html.match(/await ensureSame\(\)/g) || []).length, 5, 'before the deploy, the test message, the delegation, the putFile and the passport listing')
   // Multi-chain (2026-09-28): the manifest goes to the page's chain (CHAIN_HEX); ChannelBus stays on BNB Chain (BSC).
   // 多链：清单发往本页所在的链（CHAIN_HEX）；ChannelBus 仍在 BNB Chain（BSC）。
   assert.equal((html.match(/chainId: (?:BSC|CHAIN_HEX),/g) || []).length, 3, 'every transaction names the chain')
@@ -743,3 +743,4 @@ test('the page: an MCP service is published only after the page read and hashed 
   assert.doesNotMatch(show, /innerHTML|insertAdjacentHTML/, 'tool names and descriptions are text, never markup')
   assert.doesNotMatch(js, /localStorage[^\n]*mcp|saveSvc\(\{[^}]*mcp/, 'the mcp field is not stored: it is re-read from the service each time')
 })
+// test-tier: integration (server)

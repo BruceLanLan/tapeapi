@@ -247,3 +247,4 @@ test('E9-12: the template is valid YAML with the expected jobs and steps (when p
   assert.equal(steps[2].with.repository, 'BruceLanLan/tapeapi')
   assert.equal(wf.jobs.check['timeout-minutes'], 15)
 })
+// test-tier: integration (child process)

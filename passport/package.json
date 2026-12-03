@@ -1,7 +1,7 @@
 {
   "name": "@tapeapi/passport",
-  "version": "0.1.0",
-  "description": "TapeAPI Agent Passport resolver (experimental, follows an open TAP draft, PR #83 at cae25e6; the draft has been updated since, now cbf4e03): read-only check that one wallet holds both an ERC-8004 agent identity and a TapeOut circuit and published the link",
+  "version": "0.2.0",
+  "description": "TapeAPI Agent Passport resolver (experimental, follows an open TAP draft, PR #83 at cbf4e03, submitted (in review), not merged): read-only check that one wallet holds both an ERC-8004 agent identity and a TapeOut circuit and published the link",
   "keywords": [
     "tapeapi",
     "tapeout",
@@ -44,14 +44,14 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "test": "node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "@noble/hashes": "1.8.0",
-    "@tapeapi/sdk": "^3.0.0"
+    "@tapeapi/sdk": "^4.0.0"
   },
   "publishConfig": {
     "access": "public"
@@ -60,8 +60,8 @@
     "draft": {
       "repo": "TapeOutProtocol/TAPs",
       "pr": 83,
-      "head": "cae25e6df54ad2e2e38e185304de55f92792966d",
-      "vectorsSha256": "7720772c05d60062f48daa7c1d2ab6f45affc3d05425126d9de9b00a4ff8fca4"
+      "head": "cbf4e03d2990d44bf3c8c6b0f4bc3da6e0a17a3d",
+      "vectorsSha256": "a03e690d7ec7e0d96435d0bd71768829e114b324d792bbc2150c527f2c856066"
     }
   }
 }

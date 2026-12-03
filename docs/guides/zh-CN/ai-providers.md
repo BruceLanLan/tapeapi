@@ -13,7 +13,7 @@
 旁路，也不代付电路、容器或 gas。本指南里的 `42.1013.tape` 是示例名，链上没有以它发布的服务。命令里请换成你自己的 TapeOut 名字和
 旁路地址。
 
-第 0 步需要本仓库的检出，并在它的根目录安装一次依赖（Node.js 22 或以上）：
+第 0 步需要本仓库的检出，并在它的根目录安装一次依赖（Node.js 24 或以上）：
 
 ```sh
 git clone https://github.com/BruceLanLan/tapeapi.git && cd tapeapi
@@ -24,7 +24,7 @@ npm ci --no-audit --no-fund
 在任何目录都能运行，不需要克隆仓库：
 
 ```sh
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi-doctor <你的名字>
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi-doctor <你的名字>
 ```
 
 在检出的根目录里，`node sdk/bin/tapeapi-doctor.js <你的名字>` 效果相同。两种方式下，报告给出的下一条命令都按你的运行方式书写。
@@ -222,7 +222,7 @@ const client = new OpenAI({ baseURL, apiKey: process.env.API_KEY, fetch })  // �
 
 ```sh
 # 终端 1。42.1013.tape 是示例名：换成你的服务的 TapeOut 名字
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi-verify 42.1013.tape
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi-verify 42.1013.tape
 ```
 
 ```sh
@@ -245,7 +245,7 @@ $env:OPENAI_BASE_URL="http://127.0.0.1:8790/v1"; codex
 
 ```sh
 # 任何目录都能运行，不需要克隆仓库；42.1013.tape 是示例名
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi connect 42.1013.tape            # 服务卡片与配置
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi connect 42.1013.tape            # 服务卡片与配置
 # 装好 SDK 之后命令就是 tapeapi connect …
 tapeapi connect 42.1013.tape --proxy    # 然后为它运行 tapeapi-verify
 ```
@@ -262,7 +262,7 @@ tapeapi connect 42.1013.tape --proxy    # 然后为它运行 tapeapi-verify
 
 ```sh
 # 任何目录都能运行，不需要克隆仓库
-npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v3.0.0/tapeapi-sdk-3.0.0.tgz tapeapi receipts tail --receipts ~/.tapeapi/receipts.jsonl   # tapeapi-verify --log 写下的内容
+npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz --package=https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz tapeapi receipts tail --receipts ~/.tapeapi/receipts.jsonl   # tapeapi-verify --log 写下的内容
 # 装好 SDK 之后命令就是 tapeapi receipts … 与 tapeapi reconcile …
 tapeapi receipts show <id> --receipts ~/.tapeapi/receipts.jsonl         # 一张回执，离线重放核验
 tapeapi reconcile --receipts ~/.tapeapi/receipts.jsonl --bill usage.csv # 与账单文件对账
@@ -402,8 +402,7 @@ tapeapi-verify --request-usage 42.1013.tape        # 启动方式见“你的用
 ## 费用
 
 没有强制协议费，今天协议也不收任何费用：`ai` 字段里的价格只是公示、不结算，付费调用用的托管合约还没有部署（要先通过独立审计）。
-以后付费调用经由 TapeAPI 托管合约结算时，默认从服务方所得中扣 1% 作为维护贡献（用户的价格不变）；任何服务方都可以为自己的服务
-把它设为 0，运营方没有费率开关。见 [`docs/FEES.md`](../../FEES.md)。
+TapeAPI 不收任何贡献或费用，运营方也没有费率开关。`contracts/src` 里的托管合约（未经审计、未部署）仍带一个贡献机制（`DEFAULT_CONTRIBUTION_BPS = 100`、`setContribution`、`treasuryAccrued`）；任何部署之前，必须先把它从合约里删掉。见 [`docs/FEES.md`](../../FEES.md)。
 
 ## 局限
 

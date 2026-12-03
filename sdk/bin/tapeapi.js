@@ -25,10 +25,16 @@ import { spawn } from 'node:child_process'
 import { readFileSync, realpathSync, existsSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join, relative, isAbsolute } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { releasePackageArgs } from '../src/release-url.js'
 
 const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const self = (() => { try { return realpathSync(fileURLToPath(import.meta.url)) } catch { return null } })()
 const BIN_DIR = dirname(fileURLToPath(import.meta.url))
+
+// 3.3: connect, init and passport pass the SDK's own usdPricing explicitly (then to keep a usd-pricing notice off their
+// users' terminals; since the 3.3 core quote checks (usd-quote.js) createTapeAPI writes no such notice either way, and passing it gives the same results)
+// 3.3：connect、init、passport 显式传入 SDK 的 usdPricing（当时为了不让使用者看到 usd-pricing 提示；3.3 的核心报价核验（usd-quote.js）起，两种写法都不发，结果相同）
+const cliApiOptions = async () => ({ payment: { usdPricing: (await import('../src/index.js')).usdPricing } })
 
 /** The pure aliases: subcommand -> the bin it runs. / 纯别名：子命令 -> 它运行的命令。 */
 export const ALIASES = Object.freeze({ doctor: 'tapeapi-doctor.js', verify: 'tapeapi-verify.js', mcp: 'tapeapi-mcp.js' })
@@ -45,7 +51,7 @@ export function tapeapiCommand(file = self, cwd = process.cwd(), version = VERSI
     const p = r && !isAbsolute(r) ? r.split('\\').join('/') : file
     return `node ${/[\s"'$`\\]/.test(p) ? JSON.stringify(p) : p}`
   }
-  return /[\\/]_npx[\\/]/.test(file) ? `npx -y --package=https://github.com/BruceLanLan/tapeapi/releases/download/v${version}/tapeapi-sdk-${version}.tgz tapeapi` : 'tapeapi'
+  return /[\\/]_npx[\\/]/.test(file) ? `npx -y ${releasePackageArgs(version).join(' ')} tapeapi` : 'tapeapi'
 }
 
 const USAGE = `tapeapi ${VERSION} (experimental / 实验性): one entry for the TapeAPI command-line tools.
@@ -132,13 +138,13 @@ async function main(argv) {
   // @tapeapi/passport, only when a passport is asked for (null: not installed). / 只在需要护照时加载（未安装为 null）。
   const passport = sub === 'passport' || rest.includes('--passport') ? await (await import('./tapeapi-doctor.js')).loadPassport(BIN_DIR) : undefined
   if (sub === 'passport') {
-    const r = await (await import('../src/passport-cli.js')).runPassport(rest, { cmd, version: VERSION, passport })
+    const r = await (await import('../src/passport-cli.js')).runPassport(rest, { cmd, version: VERSION, passport, apiOptions: await cliApiOptions() })
     await new Promise((ok) => process.stdout.write('', ok))
     return process.exit(r.exitCode)
   }
   if (sub === 'connect') {
     const { runConnect } = await import('../src/connect-cli.js')
-    const r = await runConnect(rest, { cmd, version: VERSION, verifyBin: join(BIN_DIR, ALIASES.verify), mcpBin: join(BIN_DIR, ALIASES.mcp), runChild, passport })
+    const r = await runConnect(rest, { cmd, version: VERSION, verifyBin: join(BIN_DIR, ALIASES.verify), mcpBin: join(BIN_DIR, ALIASES.mcp), runChild, passport, apiOptions: await cliApiOptions() })
     if (r.child) return exitLike(r.child)
     // stdout may be a pipe written asynchronously: let the card reach it before leaving. / stdout 可能是异步写的管道：先让卡片写完再退出。
     await new Promise((ok) => process.stdout.write('', ok))
@@ -172,7 +178,7 @@ async function main(argv) {
         const rl = createInterface({ input: process.stdin, output: process.stderr })
         try { return await rl.question(q) } finally { rl.close() }
       } : null
-      r = await (await import('../src/init-cli.js')).runInit(rest, { cmd, version: VERSION, host, ask, commands: doctorCommands(howRun(join(BIN_DIR, 'tapeapi-doctor.js'))), passport })
+      r = await (await import('../src/init-cli.js')).runInit(rest, { cmd, version: VERSION, host, ask, commands: doctorCommands(howRun(join(BIN_DIR, 'tapeapi-doctor.js'))), passport, apiOptions: await cliApiOptions() })
     }
     await new Promise((ok) => process.stdout.write('', ok))
     return process.exit(r.exitCode)

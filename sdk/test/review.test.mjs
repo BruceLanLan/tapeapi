@@ -310,3 +310,20 @@ test('FIXED RV-13: `tapeapi-verify review` prints every record and the summary f
     assert.equal(await runReview([S, '--inbox', 'x'], { api: x.api(), err: () => {} }), 2)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
+
+test('3.3: readReviewMessages reads the inbox with the core reader (no payment code); payment.createPaymentKit, still accepted, gives the same result', async () => {
+  const { createPaymentKit } = await import('@tapeapi/sdk/agent')
+  const x = standardWorld()
+  const old = HEAD - 9_100_000
+  x.send({ from: AG, wallet: addrOf(KEYS.agentHolder), to: S, content: R.reviewMessageContent(record({ issued: x.timeOf(old) + 301 })), block: old })
+  x.send({ from: AG, wallet: addrOf(KEYS.agentHolder), to: S, content: R.reviewMessageContent(record({ issued: NOW - 10 })), block: HEAD - 1 })   // pending
+  const rec = record({ evidence: answer(), text: { body: 'ok' } })
+  x.send({ from: AG, wallet: addrOf(KEYS.agentHolder), to: S, content: R.reviewMessageContent({ review: rec.review, sig: rec.sig }), block: HEAD - 1000 })
+  const core = await kitOf(x).readReviewMessages(S)
+  const given = await kitOf(x, { payment: { createPaymentKit } }).readReviewMessages(S)
+  assert.equal(core.items.length, 2)
+  assert.deepEqual(core.skipped, [{ inboxIndex: 1, why: 'pending' }])
+  assert.deepEqual(core, given)
+  assert.throws(() => kitOf(x, { payment: { createPaymentKit: 1 } }), /payment\.createPaymentKit must be/)
+  await assert.rejects(kitOf(x, { payment: { createPaymentKit: () => ({}) } }).readReviewMessages(S), /did not return a createPaymentKit\(\) result of this SDK/)
+})

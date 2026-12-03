@@ -584,3 +584,4 @@ test('FIXED PROOFR-5: a confirming node that leaves the stateRoot out is not cou
   await assert.rejects(at(() => client(replay({ rootOf: (url) => (url === RPC[0] ? undefined : B.stateRoot) }), { proofs: 'strict' }).resolve(fx.name)), (e) => e.code === 'PROOF_UNAVAILABLE' && /did not agree on a stateRoot/.test(e.message))
 })
 
+// test-tier: integration (child process)

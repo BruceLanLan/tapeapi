@@ -5,6 +5,477 @@ All notable changes to this project are listed here. The format follows
 From 1.0.0 on, a breaking change comes only in a new major version (2.0, then 3.0); before 1.0.0, a minor version could change
 interfaces.
 
+## [4.0.0] — 2026-12-03
+
+The candidate lines below (4.0 fused, 3.3, 3.2, 3.1, 3.0.2, and the 3.0.1 that was prepared) were never released
+separately: all of it ships in 4.0.0. The only change that breaks compatibility is the Node 24 floor; every import,
+option and command of 3.0.0 keeps working on Node 24, with the same results. The sections keep the text written for
+each candidate, corrected where it would no longer be true.
+
+下面这些候选（4.0 融合版、3.3、3.2、3.1、3.0.2，以及准备过的 3.0.1）从未单独发布，全部随 4.0.0 一起发布。唯一破坏兼容的改动是 Node
+最低版本升到 24；3.0.0 的每种 import、选项和命令在 Node 24 上照常可用，结果相同。各小节保留为各个候选写的原文，已不成立的地方做了更正。
+
+### Versions and how to install
+
+- `@tapeapi/sdk` and `@tapeapi/server` 4.0.0; the server takes `@tapeapi/sdk` `^4.0.0`.
+- `@tapeapi/verify` 0.1.0 and `@tapeapi/pay` 0.1.0, both released for the first time. The SDK depends on
+  `@tapeapi/verify` 0.1.0 exactly; `@tapeapi/pay` takes `@tapeapi/sdk` `^4.0.0`.
+- `@tapeapi/passport` 0.2.0, and `@tapeapi/interop` and `@tapeapi/policy-circuit` 0.1.1, each taking `@tapeapi/sdk`
+  `^4.0.0`. Interop and policy-circuit changed nothing but that range; a 0.x package whose range changes gets a new
+  version (R30B-7, `docs/RELEASING.md`).
+- **GitHub Release only, not on npm.** The seven packages are attached to the GitHub Release as `.tgz` files with
+  `SHA256SUMS`; nothing is published to npm, and `npm install @tapeapi/sdk` fails with a 404. Because the SDK depends on
+  `@tapeapi/verify`, install the two tarballs in one command:
+  `npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-verify-0.1.0.tgz https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tapeapi-sdk-4.0.0.tgz`
+  (add the server's, or another package's, tarball to the same command when you need it).
+- **Node 24 or newer** is required (`engines`: `"node": ">=24"`).
+
+**版本与安装。** `@tapeapi/sdk` 与 `@tapeapi/server` 4.0.0，server 对 SDK 的范围为 `^4.0.0`。`@tapeapi/verify` 0.1.0 与
+`@tapeapi/pay` 0.1.0 是第一次发布；SDK 精确依赖 `@tapeapi/verify` 0.1.0，`@tapeapi/pay` 依赖 `@tapeapi/sdk` `^4.0.0`。
+`@tapeapi/passport` 0.2.0、`@tapeapi/interop` 与 `@tapeapi/policy-circuit` 0.1.1 都依赖 `@tapeapi/sdk` `^4.0.0`；后两个只改了这个范围
+（0.x 包的范围变了就升版本，R30B-7）。**只发 GitHub Release，不发 npm**：七个包以 `.tgz` 附在 GitHub Release 上，附 `SHA256SUMS`；
+npm 上没有，`npm install @tapeapi/sdk` 会报 404。SDK 依赖 `@tapeapi/verify`，所以要在同一条命令里装这两个 tgz（上面的命令；需要 server
+或其他包时，把它们的 tgz 加进同一条命令）。需要 **Node 24 或更新**。
+
+### Fees: TapeAPI takes no contribution or fee (docs only)
+
+- The docs no longer describe a default 1% maintenance contribution (decided 2026-12-03): TapeAPI takes no contribution
+  or fee of any kind. The escrow contract in `contracts/src` (not audited, not deployed) still contains a contribution
+  mechanism (`DEFAULT_CONTRIBUTION_BPS = 100`, `setContribution`, `treasuryAccrued`); it must be removed from the
+  contract before any deployment. No contract, SDK or server code changed. TAPI-22 §3.4 gains an informative note; its
+  normative text is unchanged.
+
+**费用：TapeAPI 不收任何贡献或费用（只改文档）。** 文档不再描述默认 1% 的维护贡献（2026-12-03 定）：TapeAPI 不收任何贡献或费用。
+`contracts/src` 里的托管合约（未经审计、未部署）仍带一个贡献机制（`DEFAULT_CONTRIBUTION_BPS = 100`、`setContribution`、
+`treasuryAccrued`）；任何部署之前，必须先把它从合约里删掉。合约、SDK 与服务端代码都没有改。TAPI-22 §3.4 加了一段说明性的注，规范文字不变。
+
+### 4.0 work: verify first, then pay
+
+**4.0 has one theme (decided 2026-11-17): verify first, then pay.** Verification and payment stay in the same `@tapeapi/sdk`, and
+nothing is removed. The verification side works with no payment code: the offline verification package
+`@tapeapi/verify`, the review kit and `call()`. When you pay, the payment side is in the same package. The order is how
+the pieces are meant to be used, not a check the SDK enforces. Paid calls (TAPI-22) stay experimental: the escrow
+
+
+**4.0 只有一个主题（2026-11-17 已定）：先核验，再付钱。** 核验和付款都在同一个 `@tapeapi/sdk` 里，什么都不删。核验这一侧不需要付款代码也能用：
+离线核验包 `@tapeapi/verify`、评价工具和 `call()`。要付钱时，付款那一侧就在同一个包里。这是使用的顺序，不是 SDK 强制的检查。
+
+#### Added
+
+- **`@tapeapi/verify` 0.1.x, iterated** (experimental; in the GitHub Release, not on npm): a static check that the whole import closure of
+  the package is browser-plain (no `node:`, no free `Buffer` or `process`, `@noble` included), a size budget (the 3.2
+  baseline plus 10%), a zero-build browser example (`examples/verify-browser/`, an import map to the local files that
+  checks one ready-made TAPI-20 delegation signature offline, with a Node test of the same code), and a guide,
+  `docs/guides/verify.md` (and zh-CN). It is an extra package, not a removal: the SDK keeps re-exporting the same
+  functions.
+- **The 4.0 upgrade guide, rewritten**: 4.0 removes no export. It now says, in one section, that every one of the 92
+  names the 3.3 draft listed (the 82 payment names of `./agent`, `usdPricing`, `ConformOff`, `conform: false`,
+  `--no-conform`, `labels: 'v1'`, `Labels` and the four commands) stays available in 4.0, and lists what 4.0 adds:
+  `@tapeapi/verify`, the `@tapeapi/pay` entry, the review kit and `call()` working with no payment code, and the
+  `payment` option. `scripts/check-upgrade-4-guide.mjs` checks that section in both languages.
+
+#### Fixed
+
+- **The strict-read errors of the core inbox reader name no payment code.** A client without `rpcUrls` now gets
+  `strict reads need the chain: create the client with rpcUrls`, and a client with nodes of one operator gets `strict
+  reads need nodes of at least two operators (strict agreement); a single-node client cannot make them`. Before, both
+  began with "payment checks", which the review kit wrote too although it makes no payment. The code stays
+  `INVALID_ARGUMENT`, and a payment kit, which shares the reader, writes the same two sentences. Neither text is in the
+  GOLDEN snapshot.
+
+**中文摘要。** 核心收件箱读取器的两条严格读取错误不再提付款：没有 `rpcUrls`、或只有一家运营方的节点时，错误文字改为以
+「strict reads」开头（原来以「payment checks」开头，评价工具不付款也会报这句）。错误码仍是 `INVALID_ARGUMENT`；付款工具共用这个读取器，
+报同样的两句。两句都不在 GOLDEN 快照里。
+
+#### Changed
+
+- **The minimum Node version becomes 24** (decided 2026-11-17). Every package's `engines` says `"node": ">=24"`,
+  CI runs on Node 24 only, and `tapeapi-doctor --upgrade-4.0` lists an `engines.node` that admits a Node below 24. This
+  is the one change in 4.0.0 that stops working for some users (Node 22).
+- **`createAgentKit`'s `payment` plans stay optional for good.** Without `payment.escrowPlan`, `closeOutPlan` and
+  `closeOutNext` the kit uses the SDK's own plans, as before, and the `agent-kit-plans` notice is withdrawn. Results are
+  the same. With the two notices the 3.3 branch had already withdrawn (`review-payment-kit`, `usd-pricing`), no notice
+  tells a user to pass payment code any more.
+- **`tapeapi-doctor --upgrade-4.0` reports only what 4.0 changes.** A payment name imported from `@tapeapi/sdk` and a
+  `tapeapi-*` command are not findings any more. `engines.node` is read because 4.0 raises the Node floor to 24 (decided
+  2026-11-17). The flag, its JSON and its exit codes are unchanged.
+- **`conform: false` and `labels: 'v1'` stay** (decided 2026-11-17). The `labels-v1` notice no longer says 4.0
+  removes the option: it says `'v1'` is deprecated and not recommended, and still accepted to open a v1 channel or
+  restore a v1 group. The doctor does not report `conform: false`, `--no-conform` or `labels: 'v1'` any more. The
+  `conform: false` warning keeps its GOLDEN text ("removal no earlier than 4.0"), which holds either way.
+- Both questions this list used to hold, the Node 24 floor and whether `conform: false` and `labels: 'v1'` stay, were
+  decided on 2026-11-17: Node 24, and both options stay.
+
+**中文摘要（2026-11-17 已定）。** Node 最低版本升到 24：各包 `engines` 写 `"node": ">=24"`，CI 只跑 Node 24，体检列出允许低于 24 的
+`engines.node`。这是 4.0.0 里唯一让一部分用户（Node 22）不能再用的改动。
+
+**中文摘要。** `@tapeapi/verify` 0.1.x 迭代（实验性；在 GitHub Release 里，不在 npm 上）：导入闭包可在浏览器直接用的静态检查、体积预算（3.2 基线加 10%）、零构建的
+浏览器示例 `examples/verify-browser/`（离线核对一条 TAPI-20 委托签名，另有跑同一段代码的 Node 测试），以及指南 `docs/guides/verify.md`
+（中英文）。它是多出来的一个包，不是删减。4.0 升级指南改写为「4.0 不删任何导出」：用一节写明 3.3 初稿列出的 92 个名字在 4.0 照旧可用，
+并列出 4.0 新增了什么；`scripts/check-upgrade-4-guide.mjs` 在两种语言里检查这一节。`createAgentKit` 的 `payment` 计划函数一直可选，
+不传时照旧用 SDK 自带的，`agent-kit-plans` 提示收回，结果相同；加上 3.3 分支已收回的两条，不再有任何提示劝用户传付款代码。
+`tapeapi-doctor --upgrade-4.0` 只报 4.0 真正会变的东西：付款导入和 `tapeapi-*` 命令不再算发现；4.0 把 Node 下限升到 24（2026-11-17 已定），
+所以体检读 `engines.node`。原先列在这里的两件未定事项，2026-11-17 都定了：Node 下限升到 24；`conform: false` 和
+`labels: 'v1'` 都保留。保留两个选项（2026-11-17 已定）：`labels-v1` 提示不再说 4.0 删除它，改为「已弃用、不推荐，仍可用来打开 v1 通道、恢复 v1 群组」；
+体检不再报 `conform: false`、`--no-conform` 和 `labels: 'v1'`；`conform: false` 警告的 GOLDEN 文字（「最早 4.0 才移除」）不改，无论如何都成立。
+
+### Gathered as the 3.3 candidate
+
+These entries were gathered for a 3.3 that was never released on its own; the 4.0 work above corrects them where they
+say 4.0 removes or moves something. / 这些条目原本为没有单独发布的 3.3 汇总；其中说 4.0 删除或搬走什么的，以上面的 4.0 部分为准。
+
+#### Added
+
+- **The 4.0 upgrade guide** (`docs/guides/upgrade-4.0.md`, and zh-CN): every export, option and command 4.0 removes or
+  moves (11-17 更正：4.0 不删 / 11-17 correction: 4.0 removes nothing), with what to write instead (each of which works in 3.x already), the Node 24 floor, the commands (split out
+  into `@tapeapi/cli` in 4.0 (11-17 更正：4.0 不删 / 11-17 correction: 4.0 removes nothing, and there is no `@tapeapi/cli`); in 3.x the bins stay in the SDK), and what is not decided yet. `scripts/check-upgrade-4-guide.mjs`
+  checks that both guides name all 82 payment names of `./agent`, `usdPricing`, the options, the types and the
+  commands.
+- **`tapeapi-doctor --upgrade-4.0 [dir]`** (experimental, as the doctor): a read-only scan of a project's source for
+  `conform: false`, `labels: 'v1'`, payment names imported from `@tapeapi/sdk`, an `engines.node` below 24 and the
+  `tapeapi-*` commands, each finding linked to its section of the guide. No network; it changes no file. Exit 1 on
+  findings.
+- **A `payment` option** for three functions: `createReviewKit(api, { payment: { createPaymentKit } })`,
+  `createAgentKit(api, { payment: { escrowPlan, closeOutPlan, closeOutNext } })` and `createTapeAPI({ payment: {
+  usdPricing } })`. With it the results are the same as without. Only `createAgentKit` needs it (without it, a notice);
+  the review kit reads the inbox and `call()` checks US dollar quotes with the SDK core's own code, so for those two the
+  option is accepted but not needed, and no notice is written either way. This is the form 4.0.0 ships. The SDK's own commands pass `usdPricing` themselves
+  (harmless, the same results).
+
+#### Deprecated
+
+- **Deprecation notices on stderr**, once per process per kind, starting with `[tapeapi] DEPRECATED`, each linking to
+  its section of the guide: `labels: 'v1'` (`labels-v1`; also when a v1 channel or group is used or restored), and the
+  implicit payment path of `createAgentKit`, when its `payment` plans are left out (`agent-kit-plans`). Reading review
+  messages and pricing in US dollars only read data and the chain, and write no notice (the `review-payment-kit` and
+  `usd-pricing` notices of the first 3.3 draft are withdrawn). They never change stdout, a return value or JSON output.
+  `TAPEAPI_NO_DEPRECATION=1` turns them off, and also keeps the existing `conform: false` warning off the console (its
+  text is unchanged, and an `onWarning` still receives it). Importing a payment name from `@tapeapi/sdk` writes nothing;
+  the doctor and the guide cover that.
+
+#### Changed (internal)
+
+- The SDK core no longer imports the payment files. The read-only facts it needs moved word for word into
+  `sdk/src/pay-facts-*.js`, the TapeSend inbox reader into `sdk/src/inbox-reader.js` and the US dollar quote checks into
+  `sdk/src/usd-quote.js`; the payment files re-export them as the same objects. The one implicit payment path left
+  (`createAgentKit`) goes through one internal bridge, `sdk/src/pay-compat.js`. `scripts/check-pay-decoupling.mjs` proves that no other core
+  module reaches a payment file. Nothing exported changed; the export and GOLDEN snapshots are untouched.
+- `directory/recheck.mjs` keeps `conform: false` (decision D-3) and now drops its deprecation warning explicitly. Two
+  examples pass `dev: true` alone instead of `dev: true, conform: false` (the same 1.x resolution, without a warning).
+
+**中文摘要。** 新增 4.0 升级指南（英文与中文）：列出 4.0 删除或搬走（11-17 更正：4.0 不删）的每个导出、选项与命令及新写法（新写法在 3.x 里已经可用）、Node 24
+下限、命令行（4.0 时拆到 `@tapeapi/cli`（11-17 更正：4.0 不删，也没有 `@tapeapi/cli`）；3.x 里 bin 照旧在 SDK），以及还没定的事；`scripts/check-upgrade-4-guide.mjs` 检查两份指南写全了
+名单。新增 `tapeapi-doctor --upgrade-4.0 [目录]`：只读扫描项目源码，每条发现指向指南小节，不联网、不改文件。三个函数新增
+`payment` 选项，传与不传结果相同；其中只有 `createAgentKit` 需要它（不传时写提示），评价工具读收件箱、`call()` 核验美元报价都用 SDK
+核心自己的代码，选项照样接受但不再需要，两种写法都不写提示；4.0.0 发布的就是这种写法。SDK 自带的命令自己传入
+`usdPricing`（无害，结果相同）。弃用提示只写 stderr，每进程每种一次，指向指南小节：`labels: 'v1'` 和 `createAgentKit` 的隐式付款路径
+（3.3 初稿里的 `review-payment-kit`、`usd-pricing` 两条已收回）；
+从不改变 stdout、返回值或 JSON 输出；`TAPEAPI_NO_DEPRECATION=1` 可全部关掉，也让原有 `conform: false` 警告不上控制台（文字不变）。内部：
+SDK 核心不再 import 付款文件（只读事实原样移进 `pay-facts-*.js`，收件箱读取器移进 `inbox-reader.js`，美元报价核验移进 `usd-quote.js`，
+付款文件转发同一对象；剩下的一条隐式路径经内部桥接模块 `pay-compat.js`；
+`scripts/check-pay-decoupling.mjs` 证明没有其他核心模块能走到付款文件）。导出与 GOLDEN 快照不变。
+
+### Gathered as the 3.2 candidate
+
+Gathered for a 3.2 that was never released on its own. / 原本为没有单独发布的 3.2 汇总。
+
+#### Experimental and frozen: `@tapeapi/pay` 0.1.0 (GitHub Release only, not on npm), the SDK's payment names under their own package
+
+- **A new package, `pay/`, that only re-exports.** The 82 payment names of `@tapeapi/sdk/agent` (the payment kit,
+  the escrow plan and close-out, the spend limiter, the key vault, the enforcement backends and the x402 batch-settlement
+  prototype) and the root's `usdPricing` namespace, by static re-exports. The code still lives in `@tapeapi/sdk` in 4.0;
+  every name in `@tapeapi/pay` is the SDK's own object (`===` holds, and an error is the SDK's `TapeAPIError`), so an
+  import can switch to `@tapeapi/pay` now. Nothing the SDK exports changed, and no SDK file changed: the SDK's export and
+  GOLDEN snapshots are untouched.
+- **Frozen**: no new payment features come to this package. The escrow contract is not audited and not deployed, so no
+  escrow channel exists and nothing is charged; a receipt proves only what its signer said.
+- **The dependency graph.** `@tapeapi/pay` depends on `@tapeapi/sdk` alone (`^4.0.0`, as the server), and no SDK file
+  imports it. A new check, `scripts/check-package-graph.mjs`, reads every `package.json` and every package's published
+  sources and fails on a cycle, on an undeclared `@tapeapi` import, or on an SDK file importing `@tapeapi/pay`.
+- The release list has seven packages (`pay` last, since it depends on the SDK and nothing depends on it). Experimental
+  and outside the compatibility promise; 4.0.0 is its first release.
+
+**实验性、冻结：`@tapeapi/pay` 0.1.0（只在 GitHub Release 里，不在 npm 上），SDK 的付费相关名字放进单独的包。** 新包 `pay/` 只做转发：`@tapeapi/sdk/agent` 里 82 个付费相关的
+名字（付款工具、托管计划与收尾、限额器、钥匙保险箱、执行后端、x402 批量结算原型）和根上的 `usdPricing` 命名空间，全部是静态 re-export。4.0 里代码仍在
+`@tapeapi/sdk`；`@tapeapi/pay` 的每个名字都是 SDK 里的同一个对象（`===` 成立，错误是 SDK 的 `TapeAPIError`），所以 import 现在就可以改成
+`@tapeapi/pay`。SDK 导出的东西没有变，SDK 的文件一个都没改，导出快照和 GOLDEN 快照不变。冻结：本包不再加新的付费功能。托管合约未经审计、未部署，
+所以不存在任何托管通道，也不收任何费用；回执只证明签名者说过什么。`@tapeapi/pay` 只依赖 `@tapeapi/sdk`（与 server 一样是 `^4.0.0`），SDK 的
+任何文件都不 import 它；新的检查 `scripts/check-package-graph.mjs` 读所有 `package.json` 和各包发布的源码，发现环、未声明的 `@tapeapi` import，
+或 SDK 文件 import `@tapeapi/pay` 就失败。发布清单变为七个包（`pay` 排最后）。实验性，不在兼容承诺之内；4.0.0 是它的第一次发布。
+
+#### Experimental: `@tapeapi/verify` 0.1.0 (GitHub Release only, not on npm), the offline verification core
+
+- **A new package, `verify/`.** Canonical JSON (`canonicalJSON`, `safeParseJSON`, `findDuplicateKey`,
+  `FORBIDDEN_KEYS`), the hex and ABI helpers a digest needs (`keccak256`, `checksumAddress`, `isAddress`, `eqAddr`,
+  `hexToBytes`, `toHex`, `bytesToHex`, `utf8ToBytes`, `concatBytes`, `encodeParams`), the verification side of the
+  signatures (`recoverAddress`, `parseSignature`, `personalDigest`, `domainSeparator`, `typedDigest`, and the delegation,
+  voucher, manifest-content and response-envelope digests with their `*_TYPE` / `*_TYPEHASH` constants,
+  `MANIFEST_CONTENT_FIELD` and `RESPONSE_DIGEST_PREFIX`) and `TapeAPIError`. No network, no chain read, no `node:`
+  module, `Buffer` or `process`; its only dependencies are `@noble/curves` 1.9.7 and `@noble/hashes` 1.8.0, the SDK's
+  exact pins. It does not depend on `@tapeapi/sdk`, and it neither signs nor reads the chain: a recovered address says
+  only who signed, and a receipt proves only what its signer said.
+- **Moved, not rewritten.** The code was moved from `sdk/src/canon.js`, `errors.js`, `abi.js` and `sig.js` without change
+  (only import paths). The SDK's `canon`, `abi` and `sig` entries re-export it; `TapeAPIError` is one class for both
+  packages. Every name the SDK exports, and its kind, is unchanged: two new snapshot tests pin the SDK's export lists and
+  the GOLDEN error texts, and every later commit leaves them unchanged. The SDK now depends on `@tapeapi/verify` 0.1.0.
+- **Vectors.** `@tapeapi/vectors` gains `examples/verify-impl.mjs`, a program under test on `@tapeapi/verify` alone: all
+  87 cases of the ten suites it covers are equal (`tapeapi-conform-run --suite tap11 --suite tap13 --suite tapi20
+  --suite tapi21 --suite tapi22`).
+- The release list has six packages (`verify` first, since the SDK depends on it). Experimental and outside the
+  compatibility promise; 4.0.0 is its first release. Install it together with the SDK: the SDK depends on it and it is
+  not on npm.
+
+**实验性：`@tapeapi/verify` 0.1.0（只在 GitHub Release 里，不在 npm 上），离线核验核心。** 新包 `verify/`：规范 JSON、计算摘要所需的十六进制与 ABI 小工具、签名的核验那一侧
+（恢复签名者，委托、凭证、清单内容与响应信封的摘要及其 `*_TYPE` / `*_TYPEHASH` 常量）和 `TapeAPIError`。不联网、不读链、不用 `node:`
+模块、`Buffer` 或 `process`；依赖只有与 SDK 钉住版本完全相同的 `@noble/curves` 1.9.7 和 `@noble/hashes` 1.8.0，不依赖 `@tapeapi/sdk`。
+它不签名、不读链：恢复出的地址只说明谁签了名，回执只证明签名者说过什么。代码从 SDK 原样搬来（只改 import 路径），SDK 的 `canon`、`abi`、
+`sig` 入口转发它，`TapeAPIError` 是同一个类；SDK 导出的每个名字及其种类都不变，由两个新的快照测试（导出名单与 GOLDEN 错误文字）钉住。
+SDK 现在依赖 `@tapeapi/verify` 0.1.0。`@tapeapi/vectors` 新增只基于 verify 的示例被测程序 `examples/verify-impl.mjs`，在它覆盖的十个套件上
+87 个用例全部一致。发布清单变为六个包（`verify` 排第一，因为 SDK 依赖它）。实验性，不在兼容承诺之内；4.0.0 是它的第一次发布。安装 SDK 时要把它一起装上：SDK 依赖它，而它不在 npm 上。
+
+### Gathered as the 3.1 candidate
+
+Gathered for a 3.1 that was never released on its own. / 原本为没有单独发布的 3.1 汇总。
+
+#### Docs: the README and the homepage open with what runs on mainnet today
+
+- Both READMEs and [tapeapi.fun](https://tapeapi.fun/) now open with one sentence on what TapeAPI is, then one snippet
+  of at most 10 lines that a stranger can copy (a checkout, `npm ci`, then resolve `11.1013.tape` and call `bnbUsd`)
+  with the output it printed, and only then the table of where to start by reader. No wallet, key, release package or
+  npm name is needed: there is no `@tapeapi` organisation on npm yet, so `npm install @tapeapi/sdk` fails with a 404.
+- The first screen says what is not on mainnet yet: a service that publishes an `ai` endpoint (the local trial shows an
+  AI receipt instead), any known CONFIRMED Agent Passport, and paid calls. The example passport card moves next to the
+  limits of 3.0. A test keeps the snippet, its output and the order the same in the three places.
+
+**文档：README 与首页先给今天在主网上就能跑通的东西。** 两份 README 与 [tapeapi.fun](https://tapeapi.fun/) 现在先用一句话说清
+TapeAPI 是什么，再给一段不超过 10 行、可以照抄的代码（检出仓库、`npm ci`，然后解析 `11.1013.tape` 并调用 `bnbUsd`）和它的实际输出，之后才是按读者分流的表。
+不需要钱包、密钥、发布包或 npm 名字：npm 上还没有 `@tapeapi` 这个组织，`npm install @tapeapi/sdk` 会报 404。第一屏写明主网上还没有的：
+发布了 `ai` 端点的服务（AI 回执改看本地试跑）、已知的 CONFIRMED Agent 护照、付费调用。示例护照卡片挪到「3.0 的限制」旁边。
+一个测试保证三处的代码、输出和顺序一致。
+
+#### Experimental: `@tapeapi/vectors` 0.1.0 (not published), for a second implementation
+
+- **The vector files, byte for byte**: those of the merged TAPs (TAP-11, 13–19, 21) on the TAPs `main` branch, those of
+  the unmerged drafts at their draft heads (TapeOutProtocol/TAPs pull requests #52 and #83, submitted (in review); #54,
+  #77 and #84, submitted, currently converted to draft pull requests), and TapeAPI's own
+  (`spec/vectors/`, the AI receipt vectors), with their licences. `manifest.json` gives each file's source, commit,
+  size, SHA-256, the TAP or draft head it belongs to and its status, and the section its source text names (or `null`
+  where the source names none); `SHA256SUMS` checks the copies. No vector was written or changed for the package.
+- **`tapeapi-conform-run`**, a checker for an implementation in any language: the program under test reads one JSON
+  case per line on standard input and writes one JSON result per line on standard output; the checker compares, prints
+  each difference, counts, and exits non-zero unless every case matches. Two example programs come with it: one on the
+  TapeAPI SDK (every case matches) and one wrong on purpose (the differences are reported). `IMPLEMENTING.md` (English
+  and Chinese) says what to implement first, which section of which text each group checks, and how to test yourself.
+- A merged TAP here is merged as Draft (merging is not adoption); a draft's vectors may change with its head.
+
+**实验性：`@tapeapi/vectors` 0.1.0（未发布），给第二个实现者。** 逐字节收录现有的向量文件：TAPs `main` 分支上已合并 TAP 的
+（TAP-11、13–19、21）、未合并草案在各自草案头上的（TapeOutProtocol/TAPs PR #52、#83 已提交（评审中）；#54、#77、#84 已提交，目前转为 draft PR），以及 TapeAPI 自己的
+（`spec/vectors/`、AI 回执向量），连同各自的许可。`manifest.json` 记下每个文件的来源、提交、字节数、SHA-256、所属的 TAP 或草案头及其状态，
+以及来源文本为它写明的章节（来源没写的记 `null`）；`SHA256SUMS` 用来核对副本。没有为这个包新造或改动任何向量。
+**`tapeapi-conform-run`** 是与语言无关的对照工具：被测程序从标准输入逐行读入 JSON 用例，从标准输出逐行写出 JSON 结果；工具逐条比对、
+打印每处差异、给出计数，只有全部一致时退出码才是 0。自带两个示例被测程序：一个基于 TapeAPI SDK（全部一致），一个故意写错（报出差异）。
+`IMPLEMENTING.md`（中英）写明先实现什么、每组向量对应哪份文本的哪一节、怎么自测。这里已合并的 TAP 是合并为 Draft（合并不等于被采纳）；
+草案的向量可能随草案头变化。
+
+#### Experimental: the holder signs a Passport listing in the console
+
+- **[tapeapi.fun/console](https://tapeapi.fun/console/), a new optional section on BNB Smart Chain**: enter the name and
+  the agentId; the page reads through the connected wallet, all at one block, the checks that `tapeapi init --passport`
+  makes (the identity registry and the site registry implementations, the processor, the circuit's holder, the
+  container, the agentId's owner, the identity's `tap.passport` key, the manifest's SHA-256), then builds the
+  `PassportListing` once (TAP-11 domain, chain 56, as defined by TapeOutProtocol/TAPs pull request #83 at head
+  `cbf4e03` and `@tapeapi/passport` 0.2.0). The four values and the EIP-712 digest on the page come from the very bytes
+  the wallet is asked to sign (`eth_signTypedData_v4`).
+- **Only a `PassportListing` is signed**: any other typed data, another chain, an extra field or another key order is
+  refused right before the wallet call; a listing prepared more than 15 minutes earlier is not signed. Every read checks
+  its block: never older than the block read before, and within 3 minutes of this computer's clock.
+- **After signing**, the page reads the facts again at a newer block and checks the signature (ECDSA to the holder, or
+  EIP-1271 for a contract wallet). Only then does it give the registration file's JSON and the site registry `putFile`
+  call to send. The holder sends that transaction from their own wallet; the page sends nothing and pays no gas, keeps
+  no signature or key, and the content security policy is unchanged. The page says the signature holds; it does not
+  say the passport is CONFIRMED. A listing is a public statement that does not expire.
+- The draft (#83) is submitted (in review), not merged.
+
+**实验性：持有人在操作台签护照 listing。** [tapeapi.fun/console](https://tapeapi.fun/console/) 在 BNB 智能链上新增一个可选的一节：
+填名字和 agentId，页面经所连钱包、全部钉在同一个块上，做 `tapeapi init --passport` 的那些只读核对（身份注册表与站点存储的实现、处理器、
+电路持有人、容器、agentId 的所有者、身份的 `tap.passport` 键、清单的 SHA-256），再只构造一次 `PassportListing`（TAP-11 域、链 56，
+按 TapeOutProtocol/TAPs PR #83 头 `cbf4e03` 与 `@tapeapi/passport` 0.2.0 的定义）。页面显示的四个值和 EIP-712 摘要，取自交给钱包签名
+（`eth_signTypedData_v4`）的同一串字节。只签 `PassportListing`：其他 typed data、别的链、多一个字段、键的顺序不同，都在调用钱包之前拒绝；
+核对之后超过 15 分钟的 listing 不签。每次读取都检查块：不比上一次读到的块旧，并且与本机时钟相差不超过 3 分钟。签名之后，页面在更新的块上
+重读事实并核验签名（ECDSA 恢复出持有人，合约钱包走 EIP-1271），成立后才给出登记文件的 JSON 和要发的站点存储 `putFile` 调用。
+这笔交易由持有人用自己的钱包发；页面不发交易、不付 gas、不保存签名或钥匙，内容安全策略不变。页面只写签名成立，不说护照是 CONFIRMED。
+listing 是不会过期的公开声明。草案（#83）已提交（评审中），未合并。
+
+#### Release workflow: packages built and attested in CI, released on GitHub only
+
+- **`.github/workflows/release.yml`** runs only on a pushed `v*` tag, or by hand as a dry run that only packs. It packs
+  the seven packages, writes and checks `SHA256SUMS`, attests build provenance for each tarball
+  (`actions/attest-build-provenance`) and creates the GitHub Release with the tarballs and checksums. It does not publish
+  to npm (decided 2026-12-03): the packages are installed from the Release's tarballs. Every third-party action is
+  pinned to a full commit SHA; write permissions are given to the release job only.
+- **A read-only npm check runs before anything is public**: a version already on npm with other bytes stops the run.
+  A Release that exists is compared by asset digest and never replaced. The release notes are this file's
+  `## [X.Y.Z]` section as written, followed by how to check the files.
+- 4.0.0 is the first release built this way.
+
+**发布流程：在 CI 里打包、做来源证明，只发到 GitHub。** `.github/workflows/release.yml` 只在推送 `v*` 标签时运行，或手动以演练方式运行
+（只打包）。它打包七个包，写出并核对 `SHA256SUMS`，为每个 tgz 做构建来源证明（`actions/attest-build-provenance`），建 GitHub Release
+并附上 tgz 与校验和。它不发到 npm（2026-12-03 定）：各个包从 Release 的 tgz 安装。所有第三方 action 都钉到完整的 commit SHA；写权限只给
+建 Release 的那个任务。任何公开动作之前先做一次只读的 npm 检查：npm 上已有同一版本而字节不同，就停下。Release 已存在时只比较资产的 digest，
+从不替换。发布说明是本文件里 `## [X.Y.Z]` 那一节的原文，后面附上核对文件的方法。4.0.0 是第一个用这个流程构建的发布。
+
+#### Test vectors: the review vectors follow draft #54 at its head `c7f9d0d`
+
+- `spec/vectors/tap-draft-container-reviews.json` is again a byte copy of the draft's `reviews.json` (TapeOutProtocol/TAPs
+  pull request #54, submitted, now a draft PR, not merged), now at its head `c7f9d0d`: 64 cases instead of 59. The five
+  new cases are task evidence whose delivery has no or a negative `result.exp` or a method that is not a TAP-13 path
+  segment, and level-1 evidence with an empty id. The SDK's `checkReview` and `summarizeReviews` reproduce all 64 and the
+  6 summaries, its signatures match the 44 signed cases byte for byte, and `verify.py` recomputes them independently.
+
+**测试向量：评价记录的向量跟到草案 #54 的头 `c7f9d0d`。** `spec/vectors/tap-draft-container-reviews.json` 重新与草案的 `reviews.json`
+逐字节相同（TapeOutProtocol/TAPs PR #54，已提交，目前转为 draft PR，未合并），用例从 59 个变成 64 个。新增的 5 个：交付没有或为负的
+`result.exp`、method 不是 TAP-13 的路径段，以及 id 为空的第 1 级证据。SDK 的 `checkReview` 与 `summarizeReviews` 复现全部 64 个用例和 6 组汇总，
+44 个签名用例的签名逐字节相同，`verify.py` 独立重算。
+
+### Gathered as the 3.0.2 candidate
+
+Gathered for a 3.0.2 that was never released on its own. / 原本为没有单独发布的 3.0.2 汇总。
+
+#### Fixed: a node a few blocks behind no longer fails a strict read at once (experimental retry)
+
+- **A read pinned to a block, where a node says it does not have that block yet** (`-32000 header for hash … not found`,
+  `-32001`, "unknown block"), may now be asked again with the 2.3 whole-read retry (`rpcRetries`, default 2;
+  `rpcRetryMaxMs`, default 2000): the same pinned block, every configured node, the same agreement as the first round
+  (strict reads still need every configured node, from max(2, min(3, operators)) operators). Before, one such answer
+  made a strict read (`ownerOf` on the default resolve, the messaging reads, the passport) `RPC_UNAVAILABLE` at once:
+  the pinned block is the second highest operator head minus 2 (TAP-10 §5.3), so the slowest of the three default BSC
+  nodes can lack it for a moment. 10 of the first 12 monitor alerts were this answer from `rpc-bsc.48.club`.
+- Nothing else is retried that was not before: a disagreement, any other JSON-RPC error, a refusal, a timeout. A node
+  that stays behind fails the last round with the same error text as before; `rpcRetries: 0` is the old client.
+
+**修复：落后几个块的节点不再让严格读取立刻失败（实验性重试）。** 钉在某个块上的读取，节点回答自己还没有该块
+（`-32000 header for hash … not found`、`-32001`、"unknown block"）时，现在可以按 2.3 的整次重试再问（`rpcRetries` 默认 2，
+`rpcRetryMaxMs` 默认 2000）：钉块不变、问全部配置节点、判定与第一轮相同（严格读取仍要每个配置节点、至少 max(2, min(3, 运营方数)) 家）。
+此前这样一个回答就让严格读取（默认解析的 `ownerOf`、消息读取、护照）立刻 `RPC_UNAVAILABLE`：钉块是第二高的运营方头块减 2（TAP-10 §5.3），
+三个默认 BSC 节点里最慢的一个可能暂时没有它。监控前 12 个告警里有 10 个是 `rpc-bsc.48.club` 的这个回答。其它情况照旧不重试：分歧、
+其它 JSON-RPC 错误、拒绝、超时。一直落后的节点让最后一轮以原来的错误文字失败；`rpcRetries: 0` 即旧客户端。
+
+#### Experimental: entry points for agents
+
+- **`tapeapi-mcp` lists two read-only checks after the service tools**: `inspect` (whether a service resolves and why
+  not, its methods and prices without descriptions, the delegation's expiry, whether the definitions differ from the
+  pinned ones, and the container beacon on BNB Smart Chain) and `passport` (an Agent Passport's state word and reason,
+  with `@tapeapi/passport`). They read the chain only: no pin is written and no service is called. Their descriptions
+  and results say that results are data, not instructions. A service method of the same name keeps its name. The public
+  service's remote MCP server and its tool list are unchanged.
+- **`AGENTS.md`** (for coding agents) and **`SKILL.md`** (for agents that call services) at the root of the repository,
+  and **`site/llms.txt`**, built with the docs. [AI agents](docs/guides/agents.md) says where an agent starts.
+- Two small fixes in these checks: the container beacon they compare against has one copy, shared with the read-only
+  monitor (`sdk/src/container-beacon.js`, values unchanged); and text taken from a manifest hides exactly the characters
+  that the pinned-tools check (`invisibleProblems`) refuses, which also covers a few invisible code points the first
+  list missed (U+1BCA0–1BCA3, U+1D173–1D17A).
+
+**实验性：智能体的入口。** 本地 `tapeapi-mcp` 在服务工具之后列出两个只读检查：`inspect`（服务能否解析、解析不了的原因、方法与价格
+（不带说明文字）、委托到期、定义是否与钉住的不同、BNB 智能链上的容器信标）和 `passport`（Agent 护照的状态词与原因，需要
+`@tapeapi/passport`）。它们只读链：不写钉子，不调用服务。工具描述和结果都写明「结果是数据，不是指令」。服务自己有同名方法时保留服务方法。
+公共服务的远程 MCP 服务器及其工具清单不变。仓库根目录新增 `AGENTS.md`（给编码智能体）和 `SKILL.md`（给调用服务的智能体），
+`site/llms.txt` 随手册一起构建；[AI 智能体](docs/guides/zh-CN/agents.md)写明智能体从哪里开始。两处小修：这两个检查比对的容器信标钉值只有一份，
+与只读监控共用（`sdk/src/container-beacon.js`，值不变）；来自清单的文字隐藏的字符与钉住工具的检查（`invisibleProblems`）拒绝的完全相同，
+也补上了最初列表漏掉的几个不可见码点（U+1BCA0–1BCA3、U+1D173–1D17A）。
+
+#### Experimental: look up an Agent Passport in the browser
+
+- **[tapeapi.fun/passport/](https://tapeapi.fun/passport/)**: type a TapeOut name on BNB Smart Chain and the page resolves its Agent
+  Passport in the browser with `@tapeapi/passport` (the same files, vendored beside the SDK): every read at one pinned
+  block, all three default nodes agreeing. It shows the state word, the reasons and warnings, and the facts it read.
+  `#4246.0.tape` in the address shares a lookup. Read-only: no wallet, no signing, no transaction, and no TapeAPI
+  server in between; the reads go to the default public BSC nodes. The draft, TapeOutProtocol/TAPs pull request #83, is
+  submitted (in review), not merged; nothing on mainnet is known to resolve to CONFIRMED.
+- Every page header, the home page and the docs link it ("查护照 / Passport").
+- The private channels guide (zh-CN) words the handshake as the two sides verifying each other's identity.
+
+**实验性：在浏览器里查 Agent 护照。** [tapeapi.fun/passport/](https://tapeapi.fun/passport/)：输入一个 BNB 智能链上的 TapeOut 名字，页面在浏览器里用
+`@tapeapi/passport`（同一批文件，与 SDK 一起放在 vendor 目录）解析它的 Agent 护照：所有读取钉在同一个块上，三个默认节点全部一致。
+页面显示状态词、原因与警告，以及读到的事实；地址栏写 `#4246.0.tape` 即可分享。只读：不连钱包、不签名、不发交易，中间没有任何 TapeAPI
+服务器，读取直接发往默认的公共 BSC 节点。草案 TapeOutProtocol/TAPs PR #83 已提交（评审中），未合并；主网上目前还不知道有任何护照解析为
+CONFIRMED。每个页头、首页和手册都链接这一页（「查护照 / Passport」）。私密通道指南（中文）把握手写成双方相互验证身份。
+
+### Prepared for 3.0.1
+
+Prepared for a 3.0.1 that was never released on its own. / 原本为没有单独发布的 3.0.1 准备。
+
+#### Experimental: `@tapeapi/passport` 0.2.0 follows TAPs #83 at `cbf4e03`
+
+Everything here is **experimental** and outside the compatibility promise. The draft, TapeOutProtocol/TAPs pull
+request #83, is submitted (in review), not merged; nothing on mainnet is known to resolve to CONFIRMED. A passport says
+only that one wallet holds both tokens and published the link; it does not say what code an agent runs. 0.2.0 goes out
+with 4.0.0 (it was prepared for a 3.0.1 that was never released); the SDK's own interfaces do not change.
+
+- **The package follows the draft at head `cbf4e03`** (it followed `cae25e6` in 0.1.0). Every result carries that head,
+  and the tests replay the draft's 175 vectors (SHA-256 `a03e690d…6066`, 147 before) byte for byte.
+- **P-8 is now the holder's listing signature.** The registration file's `tap` member must carry `listing`
+  (`{issued, sig}`): an EIP-712 `PassportListing(uint256 agentId,address registry,address container,uint64 issued)` in
+  TAP-11's domain on chain 56, signed by the holder (ECDSA, low-s and v in {0, 1, 27, 28}) or accepted by a contract
+  holder's `isValidSignature` (EIP-1271, read at the pinned block). A missing or malformed member is
+  `registration-file-invalid`; a signature that is not the holder's is the new reason `listing-not-by-holder`.
+- **The site-operator log scan is no longer required.** `stale-operator` moves from the reasons to the warnings, and the
+  history tier (holder epochs, site operators) never changes the state: without log nodes the holder epoch is
+  unknown (`transfer-history-unavailable`, as before) and the operator check is not attempted, so a CONFIRMED display no
+  longer says "site operators not checked"; with log nodes, a failed operator read gives `operators-not-checked`.
+- **New exports**: `LISTING_TYPE`, `LISTING_TYPEHASH`, `listingDigest`, `listingTypedData`, `checkListingSignature`
+  (offline, account holders), `listingSignatureHex`, `listingSteps` and the domain helpers. `preparePassportRegistration`
+  returns `status: 'sign'` with the typed data until it is given `listing`; `buildRegistrationFile` requires `listing`.
+- **`tapeapi init --passport` runs twice** and never signs: the first run writes `passport-listing.json` (the typed data
+  to sign in the holder's own wallet), the second, with `--listing-sig 0x…`, checks the signature at a pinned block and
+  writes `.well-known/agent-registration.json` with `tap.listing`.
+- **§10 feedback** (optional, conditional on TAPs #54, not merged) follows the same head: an unknown holder epoch is
+  decided before any read, and an unavailable feedback read gives `history-unavailable`.
+- `spec/vectors/verify.py` and a Foundry test (`contracts/test/PassportListingTypehash.t.sol`) check the listing
+  typehash, digest and the draft's worked-example signature against the same numbers.
+
+**What breaks for 0.1.0 users.** Results can differ for the same chain: a registration file written by 0.1.0 (no
+`tap.listing`) now resolves as BROKEN `registration-file-invalid` until the holder signs a listing and stores the new
+file; `stale-operator` is no longer a reason (code that matched it in `reasons` must look in `warnings`); a CONFIRMED
+display text changed. `buildRegistrationFile` without `listing` throws `INVALID_ARGUMENT`. 0.x has no support period:
+0.1.0 gets no fixes, and the next draft head may break 0.2.0 the same way.
+
+#### 实验性：`@tapeapi/passport` 0.2.0 跟随 TAPs #83 的 `cbf4e03`
+
+以下全部是**实验性**的，不在兼容承诺之内。草案 TapeOutProtocol/TAPs PR #83 已提交、评审中，未合并；主网上目前还不知道有任何护照解析为
+CONFIRMED。护照只说明同一个钱包持有两枚代币并公布了关联，不说明 agent 运行什么代码。0.2.0 随 4.0.0 发布（原本为没有发布的 3.0.1 准备）；SDK 自己的接口不变。
+
+- **本包依据草案头 `cbf4e03`**（0.1.0 依据 `cae25e6`）。每个结果带着这个头；测试逐字节回放草案的 175 个向量（SHA-256 `a03e690d…6066`，此前 147 个）。
+- **P-8 改为持有人的 listing 签名。** 登记文件的 `tap` 成员必须带 `listing`（`{issued, sig}`）：TAP-11 域（链 56）里的 EIP-712
+  `PassportListing`，由持有人签（ECDSA，低 s，v 为 0、1、27、28 之一），或由合约持有人的 `isValidSignature`（EIP-1271，在钉块上读）接受。
+  缺失或格式不对为 `registration-file-invalid`；不是持有人的签名为新原因 `listing-not-by-holder`。
+- **站点操作员日志扫描不再是必查项。** `stale-operator` 从原因移到警告；历史层（持有人纪元、站点操作员）从不改变状态：没有日志节点时持有人纪元
+  未知（照旧给 `transfer-history-unavailable`），也不做站点操作员检查，所以 CONFIRMED 的显示不再写"站点操作员未检查"；有日志节点而站点操作员读不到时给 `operators-not-checked`。
+- **新导出**：`LISTING_TYPE`、`LISTING_TYPEHASH`、`listingDigest`、`listingTypedData`、`checkListingSignature`（离线，账户持有人）、
+  `listingSignatureHex`、`listingSteps` 与域分隔符函数。`preparePassportRegistration` 在拿到 `listing` 之前返回 `status: 'sign'` 与类型数据；
+  `buildRegistrationFile` 要求 `listing`。
+- **`tapeapi init --passport` 运行两次**，从不签名：第一次写出 `passport-listing.json`（持有人在自己钱包里签的类型数据），第二次带
+  `--listing-sig 0x…`，在钉块上核对签名后写出带 `tap.listing` 的 `.well-known/agent-registration.json`。
+- **§10 评价**（可选，以未合并的 TAPs #54 为前提）跟随同一个头：持有人纪元未知时在任何读取之前就判定；反馈读不到时给 `history-unavailable`。
+- `spec/vectors/verify.py` 与一个 Foundry 测试（`contracts/test/PassportListingTypehash.t.sol`）用同一组数字核对 listing 的类型哈希、摘要与草案示例签名。
+
+**0.1.0 用户会遇到的变化。** 同一条链上的结果可能不同：0.1.0 写出的登记文件（没有 `tap.listing`）现在解析为 BROKEN
+`registration-file-invalid`，直到持有人签好 listing 并写入新文件；`stale-operator` 不再是原因（在 `reasons` 里匹配它的代码要改看
+`warnings`）；CONFIRMED 的一句显示文字变了。不带 `listing` 调用 `buildRegistrationFile` 会抛出 `INVALID_ARGUMENT`。0.x 没有支持期：
+0.1.0 不再修复，草案的下一个头也可能同样打破 0.2.0。
+
+#### Documentation and monitoring: what a TapeOut container can and cannot do
+
+- **[What a TapeOut container can and cannot do today](docs/guides/container-facts.md)** (en, zh-CN): read-only facts
+  about TapeOut containers on BNB Smart Chain, X Layer and Base, each with the block it was read at (2026-11-09) and the
+  free `cast` command that reads it again: the container logic sits behind a beacon whose owner is a Safe (3 of 5), the
+  container's `isValidSignature` answers zero for every input tried (the holder signs; a container never does),
+  `execute` asks for a fee that differs per chain, writes to the hub come from the holder's address, and a per-chain
+  table (TapeOut contracts, ERC-8004 registries, the ERC-7710 delegation framework, ChannelBus, area codes, nodes).
+- **The read-only monitor watches the container beacon** on BNB Smart Chain: `implementation()` and `owner()` at one
+  block, against values pinned in `scripts/monitor.mjs`. A difference is a note (`container-beacon-implementation-changed`,
+  `container-beacon-owner-changed`), a read that fails is `container-beacon-unreadable` ("undetermined"); none of them is
+  a problem, an alert or a change of the exit code.
+
 ## [3.0.0] — 2026-11-06
 
 ### Breaking changes (3.0)
@@ -37,7 +508,7 @@ still not audited and not deployed, so nothing below that pays works on mainnet.
 
 - **`@tapeapi/passport` 0.1.0, a new package next to the SDK: a read-only resolver for Agent Passports**, following an
   open draft, TapeOutProtocol/TAPs pull request #83 at head `cae25e6` (not merged; every result carries that head, and
-  the package records it with the SHA-256 `7720772c…fca4` of the draft's vectors). The draft has been updated since (now `cbf4e03`): the package implements the text at `cae25e6`, and a package that follows the new text is planned. It decides, at one pinned block under
+  the package records it with the SHA-256 `7720772c…fca4` of the draft's vectors). The draft has been updated since (now `cbf4e03`, followed by 0.2.0, see [Unreleased]); 0.1.0 implements the text at `cae25e6`. It decides, at one pinned block under
   strict agreement, chain first and files last, whether one wallet holds both an ERC-8004 agent identity and a TapeOut
   circuit and published the link, and answers with one state word (CONFIRMED, BROKEN, AMBIGUOUS, wallet-unset,
   stale-agent-wallet, UNAVAILABLE), one named reason and every warning. It interoperates by reading ERC-8004's deployed

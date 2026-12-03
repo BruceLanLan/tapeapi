@@ -4,7 +4,7 @@
 import type { Address, Hex } from './common.js'
 import type { TapeAPI } from './index.js'
 import type { TapeAPIError } from './errors.js'
-import type { AgentKit } from './agent.js'
+import type { AgentKit, createPaymentKit } from './agent.js'
 
 /** @experimental The eight fields of a review (draft §2.1). bytes32 values are 0x and 64 lower-case hex digits. */
 export interface Review {
@@ -165,6 +165,9 @@ export interface ReviewKitOptions {
   /** false: decline EIP-1271 (default true) */
   eip1271?: boolean
   kits?: Record<number, AgentKit>
+  /** 3.3, optional: when given, readReviewMessages reads the inbox with the kit it builds (createPaymentKit from
+   *  @tapeapi/sdk/agent or @tapeapi/pay). Left out, the SDK core's own inbox reader (the same reads), with no notice. */
+  payment?: { createPaymentKit?: typeof createPaymentKit }
 }
 /** @experimental */
 export interface ReviewFileRead { status: 'none' | 'invalid' | 'ok'; reason?: string; items: ReviewItem[]; ignored: number; skipped: number }

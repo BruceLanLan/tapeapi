@@ -30,9 +30,14 @@ import {
   WITHDRAW_COOLDOWN_S, WITHDRAW_WINDOW_S, withdrawRequestLive,
 } from './agent-sig.js'
 import { CONFORM_SIBLINGS } from './conform-sibling.js'
-import { enforcementBackend } from './enforcement.js'
-import { ENFORCEMENT_X402_BATCH, X402_SETTLEMENT, X402_EOA_ONLY, x402Terms, x402ChannelConfig, x402ChannelId, x402ChannelState } from './x402-batch.js'
-import { escrowPlan, closeOutPlan, closeOutNext, planApplied, sessionEntry, MAX_SESSION_S, mandateChannelsElsewhere, requireHistory, spendEvidence, EXECUTE_SELECTOR, EXECUTE_FEE_SELECTOR } from './agent-pay.js'
+import { enforcementBackend } from './pay-facts-enforcement.js'
+import { ENFORCEMENT_X402_BATCH, X402_SETTLEMENT, X402_EOA_ONLY, x402Terms, x402ChannelConfig, x402ChannelId, x402ChannelState } from './pay-facts-x402.js'
+import { planApplied, sessionEntry, MAX_SESSION_S, mandateChannelsElsewhere, requireHistory, spendEvidence, EXECUTE_SELECTOR, EXECUTE_FEE_SELECTOR } from './pay-facts-agent.js'
+import { escrowPlan, closeOutPlan, closeOutNext } from './pay-compat.js'
+
+// 3.3: the SDK's own plans, the implicit path of createAgentKit's `payment` (pay-compat.js; kept in the 4.0 candidate, fused)
+// 3.3：SDK 自带的计划，即 createAgentKit 的 `payment` 不传时的隐式路径（4.0 候选（融合）保留）
+const IMPLICIT_PLANS = Object.freeze({ escrowPlan, closeOutPlan, closeOutNext })
 
 export const MANDATES_KEY = '.well-known/tapeapi-mandates.json'   // the principal's revocation list (site file)
 export const MANDATES_LIMIT = 4 * 1024
@@ -161,6 +166,11 @@ export function hashOnlyReceiptProblem(r) {
  *                     只能替换解析函数。默认（2.0.0）：按 TAP-11 §2，用客户端自己的选项与节点建立的一致模式解析（客户端本身已是
  *                     一致模式就用它），绝不开 allChains；合约不是 TAP-10 为该链列出的那些（本地或测试部署）时用 api.resolve。
  *                     kit.resolution 说明是哪一种。
+ *   payment           3.3: { escrowPlan, closeOutPlan, closeOutNext } (from @tapeapi/sdk/agent, or @tapeapi/pay): the
+ *                     plans holderPlan, closeOut and closeOutStep build from the facts they read. Optional, and stays
+ *                     optional (4.0 candidate, fused): each one left out is the SDK's own, as before, with no notice.
+ *                     / 3.3：holderPlan、closeOut、closeOutStep 所用的计划函数。可选，并且一直可选（4.0 候选，融合）：
+ *                     不传的用 SDK 自带的（同前），不发提示。
  */
 export function createAgentKit(api, opts = {}) {
   if (!api || typeof api !== 'object' || !api.chain || !api.addresses) throw new TapeAPIError('INVALID_ARGUMENT', 'createAgentKit takes a createTapeAPI() client')
@@ -169,6 +179,11 @@ export function createAgentKit(api, opts = {}) {
   if (opts.nonces !== undefined && !(opts.nonces instanceof Map) && typeof opts.nonces?.setIfAbsent !== 'function') throw new TapeAPIError('INVALID_ARGUMENT', 'nonces must be a Map or a { setIfAbsent(key, value) => previous value } store (one atomic step)')
   if (opts.resolve !== undefined && typeof opts.resolve !== 'function') throw new TapeAPIError('INVALID_ARGUMENT', 'resolve must be a function')
   if (opts.allowEscrows !== undefined && (!Array.isArray(opts.allowEscrows) || !opts.allowEscrows.every(isAddress))) throw new TapeAPIError('INVALID_ARGUMENT', 'allowEscrows must be an array of escrow addresses')
+  if (opts.payment !== undefined && (opts.payment === null || typeof opts.payment !== 'object')) throw new TapeAPIError('INVALID_ARGUMENT', 'payment must be an object, such as { escrowPlan, closeOutPlan, closeOutNext }')
+  for (const k of Object.keys(IMPLICIT_PLANS)) if (opts.payment?.[k] !== undefined && typeof opts.payment[k] !== 'function') throw new TapeAPIError('INVALID_ARGUMENT', `payment.${k} must be ${k} from @tapeapi/sdk/agent or @tapeapi/pay`)
+  // 3.3: the plans from payment; each one left out is the SDK's own (pay-compat.js), with no notice (4.0 candidate, fused)
+  // 3.3：不传的用 SDK 自带的（pay-compat.js），不发提示（4.0 候选，融合）
+  const plans = Object.fromEntries(Object.entries(IMPLICIT_PLANS).map(([k, f]) => [k, opts.payment?.[k] ?? f]))
   const chainId = Number(api.chainId)
   const { hub, siteRegistry, factory } = api.addresses
   // TAP-10 §6.1 needs, for this chain, the implementations accepted for the site store and the payment contract: without
@@ -964,7 +979,7 @@ export function createAgentKit(api, opts = {}) {
     }
     const pin = await ctx.pin()
     const facts = { currentHolder: identity.holder, ...(signer !== undefined ? { signer } : {}), ...(cf ? { principalDeployed: cf.principalDeployed, principalOpened: cf.principalOpened, executeReverts: cf.executeReverts, ...(cf.holderBalance !== undefined ? { holderBalance: cf.holderBalance } : {}) } : {}) }
-    const plan = escrowPlan(m, { chainId, path, holder: o.holder, providers, allowEscrows: [...allowedEscrows], now, hub, ...(path === 'container' ? { maxExecuteFee: o.maxExecuteFee } : {}), ...facts, ...(cf?.executeFee !== undefined ? { executeFee: cf.executeFee } : {}), history, pinBlock: pin.number })
+    const plan = plans.escrowPlan(m, { chainId, path, holder: o.holder, providers, allowEscrows: [...allowedEscrows], now, hub, ...(path === 'container' ? { maxExecuteFee: o.maxExecuteFee } : {}), ...facts, ...(cf?.executeFee !== undefined ? { executeFee: cf.executeFee } : {}), history, pinBlock: pin.number })
     // session-key handover (d), B P-9: with sessionScan, the live sessions on these channels that the history does not
     // record (a previous holder's, on the container path) refuse the plan, after the plan's own refusals; so do logs that
     // cannot be read and a scan that starts too late. refuse: false returns the plan with the facts instead
@@ -996,7 +1011,7 @@ export function createAgentKit(api, opts = {}) {
    */
   async function closeOut(mandate, o = {}) {
     const { m, path, history, now, channels, facts, pin } = await closeOutReads(mandate, o, 'closeOut')
-    const plan = closeOutPlan(m, { chainId, path, holder: o.holder, now, channels, ...(path === 'container' ? { maxExecuteFee: o.maxExecuteFee } : {}), history, ...(o.fullRequest !== undefined ? { fullRequest: o.fullRequest } : {}), ...facts })
+    const plan = plans.closeOutPlan(m, { chainId, path, holder: o.holder, now, channels, ...(path === 'container' ? { maxExecuteFee: o.maxExecuteFee } : {}), history, ...(o.fullRequest !== undefined ? { fullRequest: o.fullRequest } : {}), ...facts })
     return { ...plan, pin: { number: pin.number, hash: pin.hash, timestamp: pin.timestamp, tag: pin.tag } }
   }
   /**
@@ -1012,7 +1027,7 @@ export function createAgentKit(api, opts = {}) {
   async function closeOutStep(mandate, o = {}) {
     if (!('state' in o)) throw new TapeAPIError('INVALID_ARGUMENT', 'closeOutStep needs state: null to begin a close-out, then the state the previous call returned (kept before sending its steps)')
     const { m, path, history, now, channels, facts, pin } = await closeOutReads(mandate, o, 'closeOutStep')
-    const next = closeOutNext(m, { chainId, path, holder: o.holder, now, channels, ...(path === 'container' ? { maxExecuteFee: o.maxExecuteFee } : {}), history, ...(o.fullRequest !== undefined ? { fullRequest: o.fullRequest } : {}), ...facts, state: o.state, pinBlock: pin.number, ...(o.resendAfterS !== undefined ? { resendAfterS: o.resendAfterS } : {}) })
+    const next = plans.closeOutNext(m, { chainId, path, holder: o.holder, now, channels, ...(path === 'container' ? { maxExecuteFee: o.maxExecuteFee } : {}), history, ...(o.fullRequest !== undefined ? { fullRequest: o.fullRequest } : {}), ...facts, state: o.state, pinBlock: pin.number, ...(o.resendAfterS !== undefined ? { resendAfterS: o.resendAfterS } : {}) })
     return { ...next, pin: { number: pin.number, hash: pin.hash, timestamp: pin.timestamp, tag: pin.tag } }
   }
   // closeOut's reads at one pinned block, shared by closeOut and closeOutStep / closeOut 与 closeOutStep 共用的钉块读取

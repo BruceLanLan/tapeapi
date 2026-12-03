@@ -616,3 +616,4 @@ test('FIXED P1RR-14: the default task (chain.block-height) does not call again t
   const all = await run(3)
   assert.deepEqual(all.called, []); assert.equal(all.out.blockNumber, null)
 })
+// test-tier: integration (child process)

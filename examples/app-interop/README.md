@@ -20,8 +20,8 @@ Two "apps" and one user wallet:
 
 ## 跑法 / Run
 
-在仓库根目录（先 `npm install --no-audit --no-fund` 一次），Node 22+。不联网、不花钱、不碰真实钱包。
-From the repository root (`npm install --no-audit --no-fund` once), Node 22+. No network, no cost, no real wallet.
+在仓库根目录（先 `npm install --no-audit --no-fund` 一次），Node 24+。不联网、不花钱、不碰真实钱包。
+From the repository root (`npm install --no-audit --no-fund` once), Node 24+. No network, no cost, no real wallet.
 
 ```bash
 node examples/app-interop/demo.mjs                 # the whole story, printed / 打印整个过程

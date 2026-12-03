@@ -239,3 +239,4 @@ test('GOLDEN AI-1.5: the record is honest: every report verified, salts where ex
   const reasons = new Set(Object.values(want).map((c) => c.m3).filter(Boolean))
   assert.deepEqual([...reasons].sort(), ['1e400', 'big-integer', 'escapes', 'nested-duplicate-key', 'salt', 'whitespace'])
 })
+// test-tier: integration (server, child process)
