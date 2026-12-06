@@ -8,7 +8,7 @@ The same guides, with search, are at [tapeapi.fun/docs](https://tapeapi.fun/docs
 |---|---|---|
 | [Introduction](introduction.md) | Everyone new to TapeAPI | Learn what it is, how it works, the on-chain addresses and which guide to read next. |
 | [Public API](public-api.md) | Anyone who wants chain data or a relay now | Call the free public service (8 signed reads of BNB Chain and TapeOut, 7 of them block-pinned) and use the free public relay. |
-| [Call a service](consume.md) | App and backend developers | Resolve a service on chain, call it, verify the answer, pay for calls, require agreement between providers. |
+| [Call a service](consume.md) | App and backend developers | Resolve a service on chain, call it, verify the answer, require agreement between providers; paid calls are experimental (the escrow is not audited and not deployed, nothing is charged today). |
 | [Run a service](provide.md) | API providers | Turn functions or an existing REST API into signed methods, go live from a phone or a server, renew, operate. |
 | [For AI API providers](ai-providers.md) | AI relays (new-api), gateways, aggregators and teams serving their own models | Put a signing sidecar in front of your AI API: an on-chain identity, a price list pinned on chain and a signed usage receipt for every call, with no change for your users; the new-api package, Node and Cloudflare Worker options. |
 | [A billing layer in front of the sidecar](billing-layer.md) (experimental) | Operators with their own accounts and balances in front of a sidecar | Fit a billing layer to the sidecar: topology, matching FORMATS, charging from receipts, sizing holds and their limits, model names, user-facing wording, and upgrading a sidecar from 2.0 to 2.4. |
@@ -29,6 +29,7 @@ The same guides, with search, are at [tapeapi.fun/docs](https://tapeapi.fun/docs
 | [Upgrading to 1.0](upgrade-1.0.md) | Everyone with 0.x code | See what 1.0 promises (Stable, Experimental, Internal), what changed from 0.x and what to write instead, and the full error-code table. |
 | [Upgrading to 2.0](upgrade-2.0.md) | Everyone with 1.x code | Conformance as the default, the new channel and group labels, the error fields and codes that moved, and what to write instead. |
 | [Upgrading to 3.0](upgrade-3.0.md) | Everyone with 2.x code | Who needs to do anything, the five breaking changes and the option that keeps each 2.x behaviour, what does not change, and the support windows. |
+| [Upgrading to 4.0](upgrade-4.0.md) | Everyone with 3.x code | The one breaking change (the Node.js 24 floor), what 4.0 adds (`@tapeapi/verify`, the `@tapeapi/pay` entry, the review kit and `call()` with no payment code), that 4.0 removes no export, and installing from the GitHub Release. |
 
 Before you start: Node.js 24 or later, and
 

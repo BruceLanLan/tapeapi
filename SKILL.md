@@ -101,5 +101,8 @@ they were pinned. As an MCP server for a client, its command is `node <checkout>
   and have had no audit; `tapeapi-mcp` exposes free methods only. Never send a transaction or sign anything for a
   service; ask your person.
 
+To check a signature you already hold with no network and no chain read, use `@tapeapi/verify` (experimental): it says
+who signed, not whether the delegation is still current ([Offline verification](docs/guides/verify.md)).
+
 More: [AI agents](docs/guides/agents.md), [MCP](docs/guides/mcp.md), [Agent Passport](docs/guides/passport.md),
 and the site's [llms.txt](site/llms.txt).

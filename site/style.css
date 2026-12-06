@@ -588,7 +588,7 @@ body.home {
 .home .duo2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 @media (min-width: 900px) { .home .duo2 { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
 .home .newcard { min-width: 0; background: var(--panel); border: 1px solid var(--hair); border-radius: 16px; padding: 36px; box-shadow: var(--shadow); }
-.home .newcard h3 { margin: 10px 0 0; font-size: 30px; line-height: 1.2; }
+.home .newcard h3, .home .strip h3 { margin: 10px 0 0; font-size: 30px; line-height: 1.2; }
 .home .nlist { margin: 20px 0 0; padding: 0; list-style: none; font-size: 15.5px; line-height: 1.65; color: var(--ink-2); }
 .home .nlist li { margin: 0 0 16px; }
 .home .nlist b { color: var(--ink); }
@@ -642,7 +642,7 @@ body.home {
   .home .lc-top h3 { font-size: 22px; }
   .home .lcard, .home .pcell { padding: 18px; }
   .home .pcell h3 { font-size: 22px; }
-  .home .newcard h3, .home .in-text h3 { font-size: 24px; }
+  .home .newcard h3, .home .in-text h3, .home .strip h3 { font-size: 24px; }
   .home .in-code pre { font-size: 11.5px; }
   /* 44 px touch targets on a phone; the header too, on this page only / 手机上的触控目标不小于 44 px，本页页头同样 */
   .home .hd-btn { min-height: 44px; padding-inline: 14px; }

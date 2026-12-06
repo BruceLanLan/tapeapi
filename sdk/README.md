@@ -2,9 +2,10 @@
 
 JavaScript SDK for [TapeAPI](https://tapeapi.fun): find a service on BNB Smart Chain by name, call it, and get an
 answer whose signature is checked against the key the service's holder delegated on chain. Paid methods use
-EIP-712 vouchers against an escrow; nothing is signed or sent without you.
+EIP-712 vouchers against an escrow (experimental: the escrow is not audited and not deployed, so nothing is charged);
+nothing is signed or sent without you.
 
-> **2.5.0.** Semantic versioning: breaking changes come only in a new major version. By default the SDK now resolves as TapeOut's official TAPs say (TAP-10, TAP-11 §2); `conform: false` keeps the 1.x resolution (deprecated). See the [changelog](https://github.com/BruceLanLan/tapeapi/blob/main/CHANGELOG.md) and [Upgrading to 2.0](https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/upgrade-2.0.md).
+> **4.0.0.** Semantic versioning: breaking changes come only in a new major version. 4.0 has one theme, verify first, then pay, and one breaking change, the Node.js 24 floor; it removes no export. The SDK depends on `@tapeapi/verify` 0.1.0 (the offline verification core, re-exported here), so install the two together. By default the SDK resolves as TapeOut's official TAPs say (TAP-10, TAP-11 §2); `conform: false` keeps the 1.x resolution (deprecated). See the [changelog](https://github.com/BruceLanLan/tapeapi/blob/main/CHANGELOG.md) and [Upgrading to 4.0](https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/upgrade-4.0.md).
 
 ## Install
 
@@ -56,9 +57,9 @@ naming rules.
 | `@tapeapi/sdk/chains` | `CHAINS` (BNB Smart Chain, X Layer, Base: factory, opener, DeWebHub, SiteRegistry, area code), `parseTapeName`, `formatTapeName` |
 | `@tapeapi/sdk/rpc`, `/abi`, `/sig`, `/canon`, `/manifest` | the building blocks |
 
-**Stability (3.0).** Every export is Stable (no breaking change within 3.x) unless its type declaration says
+**Stability (3.0, unchanged in 4.0).** Every export is Stable (no breaking change within 3.x or 4.x) unless its type declaration says
 `@experimental` (the whole `agent` subpath, payments, the ServiceDirectory and the `bus-privacy` reader: `api.payer`, `api.acceptPrice`, the payment `api.tx` builders,
-`api.chain.escrow`, the conformance results that follow Draft TAPs: `data.status`, `SiteStatus`, `svc.conform`, ...) or `@internal`. Upgrading from 1.x: [docs/guides/upgrade-2.0.md](https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/upgrade-2.0.md); from 0.x: [docs/guides/upgrade-1.0.md](https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/upgrade-1.0.md).
+`api.chain.escrow`, the conformance results that follow Draft TAPs: `data.status`, `SiteStatus`, `svc.conform`, ...) or `@internal`. Upgrading from 3.x: [docs/guides/upgrade-4.0.md](https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/upgrade-4.0.md); from 2.x: [docs/guides/upgrade-3.0.md](https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/upgrade-3.0.md); from 1.x: [docs/guides/upgrade-2.0.md](https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/upgrade-2.0.md); from 0.x: [docs/guides/upgrade-1.0.md](https://github.com/BruceLanLan/tapeapi/blob/main/docs/guides/upgrade-1.0.md).
 
 ## Local MCP server: `tapeapi-mcp`
 

@@ -18,10 +18,10 @@ EOF
 node try.mjs
 ```
 
-What it printed on our machine (2026-11-11 17:33 UTC, Node.js 26.0.0):
+What it printed on our machine (2026-12-06 06:46 UTC, Node.js 26.0.0):
 
 ```text
-688.153861386798256982 true
+437.096988619984344125 true
 ```
 
 The first value is the BNB price in USDT from the PancakeSwap V2 WBNB/USDT pair at the pinned block; `true` means the signature checked out. It reads the chain from 3 public nodes, so it took 5 to 25 seconds when we measured it; when one node is rate-limited (`429`) or behind, it stops with `RPC_UNAVAILABLE`, and running it again a little later is enough; if it keeps happening, add a node of your own to `rpcUrls`. There is no `@tapeapi` organisation on npm yet, so `npm install @tapeapi/sdk` fails with a 404 today; that is why this runs from a checkout. To install from the GitHub release instead, see [Try it](#try-it).
@@ -33,6 +33,7 @@ The first value is the BNB price in USDT from the PancakeSwap V2 WBNB/USDT pair 
 | You are | First step | Guide |
 |---|---|---|
 | **Just looking to see it run** | The snippet above; to install nothing, the [playground](https://tapeapi.fun/playground/) runs the SDK in your browser | [Public API](docs/guides/public-api.md) |
+| **Checking for yourself, or writing an implementation in another language** | Check signatures offline with `@tapeapi/verify` (runs in a browser as it is, no network, no chain read); in a checkout, run `node vectors/bin/tapeapi-conform-run.js -- <your program>` against the test vectors | [Offline verification](docs/guides/verify.md) · [Implementing](vectors/IMPLEMENTING.md) |
 | **Calling an AI service, checking receipts** | No mainnet service publishes an `ai` endpoint today, so start with the local trial above; with a real provider, use `tapeapi-verify <provider name>` (Claude Code and Codex can point at it) or `createVerifyingFetch` in your code | [Call a service](docs/guides/consume.md) · [Try it](#try-it) |
 | **Running an AI service** (new-api, a gateway, your own models) | Run `docker compose up` in [`examples/new-api-sidecar`](examples/new-api-sidecar/), publish your price table in the [holder console](https://tapeapi.fun/console/), point your users' base URL at the sidecar, then run `tapeapi-doctor <your name>` | [For AI providers](docs/guides/ai-providers.md) |
 | **An MCP server author** | Run the [signing proxy](examples/mcp-proxy/) in front of your server, then publish the manifest with the console | [Tape out your MCP server](docs/guides/mcp.md#tape-out-your-own-mcp-server) |
@@ -41,7 +42,7 @@ The first value is the BNB price in USDT from the PancakeSwap V2 WBNB/USDT pair 
 | **Building or hiring an agent** (experimental) | Check it before it calls: `npx tapeapi passport <name>` (after the two installs below this table) resolves its Agent Passport, read-only, with exit status 0 only for CONFIRMED (no CONFIRMED passport is known on mainnet yet); `tapeapi receipts statement` sums what its receipts claim to have cost | [Agent Passport](docs/guides/passport.md) · [Policy circuits](docs/guides/policy-circuit.md) · [Reconcile](docs/guides/reconcile.md) |
 | **An app developer** | Check AI receipts with `createVerifyingFetch`; start channels and groups from [`examples/group-chat`](examples/group-chat/) | [Channels](docs/guides/channels.md) · [Groups](docs/guides/groups.md) |
 | **Hiring an agent for a container, or building one** (experimental) | Run `node examples/agent-service/hire.mjs` from a checkout and read what each step asks a wallet to sign | [Container agents](docs/guides/container-agents.md) |
-| **Upgrading from 2.x or 1.x** | 3.0 has five breaking changes ([below](#upgrading)); from 1.x also search your code for `conform`, `labels`, the top-level `TapeAPIError` aliases and `CHANNEL_INVALID`, and add `conform: false` where you use your own addresses or a local chain | [Upgrading to 3.0](docs/guides/upgrade-3.0.md) · [Upgrading to 2.0](docs/guides/upgrade-2.0.md) |
+| **Upgrading from 3.x, 2.x or 1.x** | 4.0's one breaking change is the Node.js 24 floor; 3.0 has five breaking changes ([below](#upgrading)); from 1.x also search your code for `conform`, `labels`, the top-level `TapeAPIError` aliases and `CHANNEL_INVALID`, and add `conform: false` where you use your own addresses or a local chain | [Upgrading to 4.0](docs/guides/upgrade-4.0.md) · [Upgrading to 3.0](docs/guides/upgrade-3.0.md) · [Upgrading to 2.0](docs/guides/upgrade-2.0.md) |
 
 **Agent Passport, from an empty directory:** install the SDK, then the passport package of the same release, then run the command.
 
@@ -58,11 +59,11 @@ npx tapeapi passport 4246.0.tape    # a TapeOut name (an example); exit status 0
 [![Playground](https://img.shields.io/badge/try-playground-orange.svg)](https://tapeapi.fun/playground/)
 [![Status](https://img.shields.io/badge/status-tapeapi.fun%2Fstatus-green.svg)](https://tapeapi.fun/status/)
 
-[中文说明](README.md) · [Website](https://tapeapi.fun) · [Docs](https://tapeapi.fun/docs/) · [Guides](docs/guides/) · [Specifications](spec/) · [Examples](examples/) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Upgrading to 2.0](docs/guides/upgrade-2.0.md) · [Upgrading to 3.0](docs/guides/upgrade-3.0.md)
+[中文说明](README.md) · [Website](https://tapeapi.fun) · [Docs](https://tapeapi.fun/docs/) · [Guides](docs/guides/) · [Specifications](spec/) · [Examples](examples/) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Upgrading to 2.0](docs/guides/upgrade-2.0.md) · [Upgrading to 3.0](docs/guides/upgrade-3.0.md) · [Upgrading to 4.0](docs/guides/upgrade-4.0.md)
 
 ## What it is
 
-TapeAPI is the signed API layer of [TapeOut](https://tapeout.net). Put a sidecar in front of your OpenAI- or Anthropic-compatible API and every answer comes with a receipt anyone can check; your users keep their official SDKs and change only the base URL. The same on-chain identity and signatures also cover MCP tools and end-to-end encrypted channels and groups, on BNB Chain, X Layer and Base. 3.0 adds four things you can re-check on your own machine: **identity** (Agent Passport), **tools** (MCP tool definitions pinned on chain), **accounts** (receipts, reconcile, a spend statement, a local budget) and **rules** (policy circuits).
+TapeAPI is the signed API layer of [TapeOut](https://tapeout.net). Put a sidecar in front of your OpenAI- or Anthropic-compatible API and every answer comes with a receipt anyone can check; your users keep their official SDKs and change only the base URL. The same on-chain identity and signatures also cover MCP tools and end-to-end encrypted channels and groups, on BNB Chain, X Layer and Base. 3.0 adds four things you can re-check on your own machine: **identity** (Agent Passport), **tools** (MCP tool definitions pinned on chain), **accounts** (receipts, reconcile, a spend statement, a local budget) and **rules** (policy circuits). 4.0 has the theme "verify first, then pay": a signature can be checked offline with `@tapeapi/verify` alone (no network, no chain read; whether a delegation is still current is a chain read, the SDK's job), and an implementation in any language can check itself against the test vectors; the payment side stays experimental, the escrow contract is **not audited and not deployed**, and nothing is charged today.
 
 ## Status
 
@@ -72,8 +73,9 @@ TapeAPI is the signed API layer of [TapeOut](https://tapeout.net). Put a sidecar
 
 4.0 has one theme: verify first, then pay. Nothing is removed: every import, option and command of 3.0.0 works in 4.0.0 with the same results. The one breaking change is the Node.js 24 floor. [Upgrading to 4.0](docs/guides/upgrade-4.0.md)
 
-- **`@tapeapi/verify` 0.1.0** (experimental): the offline verification core (canonical JSON, the digests, signer recovery) as a package of its own that runs in a browser as it is, with no network and no chain reads. The SDK depends on it and re-exports the same functions. [Offline verification](docs/guides/verify.md)
-- **`@tapeapi/pay` 0.1.0** (experimental, frozen): the SDK's payment names under a package of their own; every name is the SDK's own object. The escrow contract is still **not audited and not deployed**.
+- **`@tapeapi/verify` 0.1.0** (experimental): the offline verification core (canonical JSON, the digests, signer recovery) as a package of its own that runs in a browser as it is, with no network and no chain reads. The SDK depends on it and re-exports the same functions. It says only who signed; whether a delegation is still current is a chain read, which the SDK makes. [Offline verification](docs/guides/verify.md)
+- **Any implementation, in any language, can check itself:** `tapeapi-conform-run` in `vectors/` (run from a checkout, Node.js 24 only; the vectors package is not in the Release) sends the test vectors to your program line by line and compares every result; an independent Python implementation, `spec/vectors/verify.py`, agreed on all 2,019 checks before 4.0.0 was released. Agreeing with every vector does not make an implementation safe. [Implementing](vectors/IMPLEMENTING.md)
+- **`@tapeapi/pay` 0.1.0** (experimental, frozen): another entry for the SDK's payment names that only re-exports them; the code stays in the SDK and every name is the SDK's own object; no new payment features. The escrow contract is still **not audited and not deployed**, and nothing is charged today; TapeAPI takes no contribution or fee (see [Fees](#fees)).
 - **Also in 4.0.0:** a strict read asks again when a node is a few blocks behind the pinned block; `tapeapi-mcp` lists two read-only checks, `inspect` and `passport`; `@tapeapi/passport` 0.2.0 and the holder's listing signature in the [console](https://tapeapi.fun/console/); the [passport lookup page](https://tapeapi.fun/passport/). [CHANGELOG](CHANGELOG.md)
 - **Install from the GitHub Release.** Nothing is on npm; install `@tapeapi/verify`'s tarball together with the SDK's (see [Try it](#try-it)).
 
@@ -197,7 +199,7 @@ const dev = createTapeAPI({ dev: true })                 // a local http:// serv
 const local = createTapeAPI({                            // an anvil chain with your own TapeOut contracts
   rpcUrls: ['http://127.0.0.1:8545'], allowSingleNode: true, allowHttp: true,
   chainId: 31337, hub: HUB, factory: FACTORY, siteRegistry: SITE_REGISTRY,
-  conform: false,                                        // the 1.x resolution; deprecated, kept through 3.x
+  conform: false,                                        // the 1.x resolution; deprecated, kept through 3.x and 4.0
 })
 ```
 
@@ -229,13 +231,14 @@ No outside provider has published a price table on chain yet, so this was run ag
 - **Available, you run it:** the AI signing sidecar and the new-api package, the MCP signing proxy, `tapeapi-verify`, `tapeapi-mcp`, the spot-check probe, and one-call group delivery (`deliverGroupUpdate`) in the SDK.
 - **Experimental, not deployed:** paid calls and the escrow ([TAPI-22](spec/TAPI-22.md), with prices in US dollars paid in BEM in §3.6), the service directory, and circuit-verified methods ([TAPI-25](spec/TAPI-25.md)).
 - **Experimental, in the SDK:** container agents (`@tapeapi/sdk/agent`: phase 0 since 1.7, bounded agents since 2.0, local chains only) and reviews (`@tapeapi/sdk/review`, since 2.0), outside the compatibility promise.
+- **What 4.0 promises (4.0.0, 2026-12-03):** code written to the 3.0 docs keeps working in 4.0.0 on Node.js 24 or later, with the same results; the one breaking change is the Node.js 24 floor. 4.0 removes no export; `conform: false` and `labels: 'v1'` stay (deprecated). Released on GitHub only, not on npm. Coming from 3.x: [Upgrading to 4.0](docs/guides/upgrade-4.0.md).
 - **What 3.0 promises (3.0.0, 2026-11-06):** code written against the 3.0 docs keeps working in every 3.x release; everything is Stable except what is marked `@experimental` or `@internal`, and the three new packages (`@tapeapi/interop`, `@tapeapi/passport`, `@tapeapi/policy-circuit`, all 0.1.0) are outside the promise. 3.0 has five breaking changes, each but the Node.js 22 floor with an option that keeps the 2.x behaviour. No TAP tightening became the default in 3.0, and the rule stays: a loosening or a new status name in a 3.x minor release, a tightening first as an optional profile and the default in 4.0. `conform: false` stays (deprecated) through all of 3.x, removed no earlier than 4.0; `labels: 'v1'` stays (deprecated). 2.x receives security fixes for 6 months after 3.0.0, 1.x until 2027-04-12. Coming from 2.x: [Upgrading to 3.0](docs/guides/upgrade-3.0.md).
 - **What we do not do:** host the sidecar for anyone (it sees your users' API keys, so you run it); issue a token; help anyone get around an upstream provider's bans or regional limits (TapeAPI is for providers working within their upstream's terms).
-- **Chains:** BNB Chain (chainId 56) for everything, and the only chain where payments will run. X Layer (196) and Base (8453) are read-only: identity, resolution, receipts and MCP checks. X Layer has only two independent RPC operators, and under the 2.0 default both must answer every strict read.
+- **Chains:** BNB Chain (chainId 56) for everything, and the only chain the escrow design targets (not deployed). X Layer (196) and Base (8453) are read-only: identity, resolution, receipts and MCP checks. X Layer has only two independent RPC operators, and under the 2.0 default both must answer every strict read.
 - **No third-party audit.** Tests: the JavaScript suite (`npm test`), the contract tests (`forge test`) and an
   independent Python implementation of every signature, hash and encoding (`python3 spec/vectors/verify.py`), all
-  three run by CI on every push. On the 3.0.0 release commit, `npm test` in this repository runs
-  2,702 JavaScript tests: 2,698 pass, 4 are skipped, none fail.
+  three run by CI on every push. Before the 4.0.0 release, on the public copy: `npm test`
+  runs 2,871 JavaScript tests, 9 are skipped and the rest pass in CI (Node.js 24; on Node.js 26, 2 known failures); `verify.py` agrees on all 2,019 checks; `forge test` passes all 279.
 
 ## Specifications and TAP status
 
@@ -380,11 +383,11 @@ What 2.0 promised, as it was:
 
 ## Fees
 
-TapeAPI takes no contribution or fee of any kind, and the operator has no fee switch. The escrow contract in `contracts/src` (not audited, not deployed) still contains a contribution mechanism (`DEFAULT_CONTRIBUTION_BPS = 100`, `setContribution`, `treasuryAccrued`); it must be removed from the contract before any deployment. The paid-call escrow is not deployed, so **no call is charged today**. AI providers bill their users off chain as they do now; the prices in their manifest are published, not settled. The escrow that goes to audit is planned to hold BEM first, with the USDT peg and WBNB on demand ([TAPI-22](spec/TAPI-22.md) §3.5). See [docs/FEES.md](docs/FEES.md).
+TapeAPI takes no contribution or fee of any kind, and the operator has no fee switch. The escrow contract in `contracts/src` (not audited, not deployed) still contains a contribution mechanism (`DEFAULT_CONTRIBUTION_BPS = 100`, `setContribution`, `treasuryAccrued`); it must be removed from the contract before any deployment. The paid-call escrow is not deployed, so **no call is charged today**. AI providers bill their users off chain as they do now; the prices in their manifest are published, not settled. As written, the escrow holds BEM first, with the USDT peg and WBNB on demand ([TAPI-22](spec/TAPI-22.md) §3.5). See [docs/FEES.md](docs/FEES.md).
 
 ## Repository
 
-[`sdk/`](sdk/) `@tapeapi/sdk` (resolve, call, verify, AI receipts, channels, groups, MCP, container agents, reviews) · [`server/`](server/) `@tapeapi/server` (providers, the AI sidecar, the MCP proxy) · [`verify/`](verify/) `@tapeapi/verify` (3.2 candidate, 0.1.0, experimental, in no release yet: the offline verification core, canonical JSON and signature recovery, that the SDK re-exports) · [`pay/`](pay/) `@tapeapi/pay` (3.2 candidate, 0.1.0, experimental and frozen, in no release yet: the SDK's payment names re-exported; the code still lives in the SDK in 3.x) · [`contracts/`](contracts/) (ChannelBus, and the experimental escrow and directory) · [`spec/`](spec/) (the specs, test vectors, the Python verifier) · [`examples/`](examples/) · [`conformance/`](conformance/) · [`site/`](site/) (the website) · [`docs/`](docs/README.md). Contract addresses are in the [introduction](docs/guides/introduction.md#on-chain-addresses).
+[`sdk/`](sdk/) `@tapeapi/sdk` (resolve, call, verify, AI receipts, channels, groups, MCP, container agents, reviews) · [`server/`](server/) `@tapeapi/server` (providers, the AI sidecar, the MCP proxy) · [`verify/`](verify/) `@tapeapi/verify` (0.1.0, experimental, in the GitHub Release from 4.0.0: the offline verification core, canonical JSON and signature recovery, that the SDK depends on and re-exports) · [`pay/`](pay/) `@tapeapi/pay` (0.1.0, experimental and frozen, in the GitHub Release from 4.0.0: the SDK's payment names re-exported; the code stays in the SDK) · [`passport/`](passport/), [`interop/`](interop/), [`policy-circuit/`](policy-circuit/) (experimental 0.x packages) · [`vectors/`](vectors/) (test vectors and `tapeapi-conform-run`; not in the Release, used from a checkout) · [`contracts/`](contracts/) (ChannelBus, and the experimental escrow and directory) · [`spec/`](spec/) (the specs, test vectors, the Python verifier) · [`examples/`](examples/) · [`conformance/`](conformance/) · [`site/`](site/) (the website) · [`docs/`](docs/README.md). Contract addresses are in the [introduction](docs/guides/introduction.md#on-chain-addresses).
 
 Report security issues privately as described in [SECURITY.md](SECURITY.md). Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 

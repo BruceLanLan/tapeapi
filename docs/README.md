@@ -8,11 +8,13 @@
 
 | 指南 / Guide | 是什么 / What |
 |---|---|
-| [调用服务 / Call a service](guides/consume.md) | 解析、调用、校验、错误码、法定人数、付费。Resolve, call, verify, errors, quorum, payment. |
+| [调用服务 / Call a service](guides/consume.md) | 解析、调用、校验、错误码、法定人数；付费是实验性的（托管合约未经审计、未部署）。Resolve, call, verify, errors, quorum; payment is experimental (escrow not audited, not deployed). |
 | [运行服务 / Run a service](guides/provide.md) | 本地运行、用手机或服务器上线、续期、运营。Run locally, go live from a phone or a server, renew, operate. |
 | [私密通道 / Private channels](guides/channels.md) | 通道密钥、握手、中继与 ChannelBus、读链告警。Keys, handshake, transports, reader warnings. |
 | [AI 代理 / AI agents](guides/agents.md) | 用 WebMCP 把服务暴露给浏览器里的代理。WebMCP tools for agents. |
 | [常见问题 / FAQ](guides/faq.md) | 常见问题与排错。Questions and troubleshooting. |
+| [离线核验 / Offline verification](guides/verify.md) | 只用 `@tapeapi/verify` 核对签名：不联网、不读链，Node 与浏览器都能用（实验性）。Check signatures with no network and no chain read (experimental). |
+| [升级到 4.0 / Upgrading to 4.0](guides/upgrade-4.0.md) | 唯一的破坏性修改是 Node.js 24 下限；4.0 不删任何导出。The one breaking change is the Node.js 24 floor; 4.0 removes no export. |
 
 ## 规范 / Specifications
 
@@ -49,7 +51,11 @@
 
 | 目录 | 是什么 / What |
 |---|---|
-| [`sdk/`](../sdk/) | `@tapeapi/sdk`：解析、调用、付费、通道、群聊。The client SDK. |
+| [`sdk/`](../sdk/) | `@tapeapi/sdk`：解析、调用、核验、通道、群聊；付费部分是实验性的。The client SDK. |
+| [`verify/`](../verify/) | `@tapeapi/verify` 0.1.0（实验性）：离线核验核心，SDK 依赖并转发它。The offline verification core. |
+| [`pay/`](../pay/) | `@tapeapi/pay` 0.1.0（实验性、冻结）：转发 SDK 的付费相关名字，代码仍在 SDK。Re-exports the SDK's payment names. |
+| [`passport/`](../passport/)、[`interop/`](../interop/)、[`policy-circuit/`](../policy-circuit/) | 实验性的 0.x 包。Experimental 0.x packages. |
+| [`vectors/`](../vectors/) | 测试向量与 `tapeapi-conform-run`：任何语言的实现都能对照自查；不在 Release 里。Test vectors and a checker for any language. |
 | [`server/`](../server/) | `@tapeapi/server`：提供者运行时（Node 与 Fetch API）。The provider runtime. |
 | [`contracts/`](../contracts/) | Solidity + Foundry：ServiceDirectory、TapeAPIEscrow、ChannelBus。 |
 | [`examples/`](../examples/) | 可运行示例，包括中继服务与 Cloudflare Worker。Runnable examples. |

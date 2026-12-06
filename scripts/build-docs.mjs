@@ -363,6 +363,10 @@ Before you call a service:
   and do not sign for a service.
 - The local tapeapi-mcp (experimental, since 4.0.0) has two read-only checks, inspect and passport, that
   read the chain without calling the service.
+- To check a signature you already hold, @tapeapi/verify (experimental, 4.0.0) works offline, in Node or a browser: no
+  network, no chain read. It says who signed, not whether the delegation is still current (that is a chain read).
+- To check your own implementation, in any language, run tapeapi-conform-run (vectors/, from a checkout) against the
+  test vectors.
 
 ## Start here
 

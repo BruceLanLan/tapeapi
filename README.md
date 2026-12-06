@@ -18,10 +18,10 @@ EOF
 node try.mjs
 ```
 
-本机实跑的输出（2026-11-11 17:33 UTC，Node.js 26.0.0）：
+本机实跑的输出（2026-12-06 06:46 UTC，Node.js 26.0.0）：
 
 ```text
-688.153861386798256982 true
+437.096988619984344125 true
 ```
 
 前一个数是钉块上 PancakeSwap V2 WBNB/USDT 池子给出的 BNB 价格（以 USDT 计），后一个 `true` 表示验签成功。它要向 3 家公共节点读链，我们实测要 5 到 25 秒；有一家节点限流（`429`）或落后时会报 `RPC_UNAVAILABLE`，过一会儿重跑即可；常遇到的话，在 `rpcUrls` 里加一个你自己的节点。npm 上还没有 `@tapeapi` 这个组织，`npm install @tapeapi/sdk` 今天会报 404，所以这里从仓库检出运行；从 GitHub 发布页安装见[试一试](#试一试)。
@@ -33,6 +33,7 @@ node try.mjs
 | 你是 | 第一步 | 指南 |
 |---|---|---|
 | **只想先看它跑通** | 上面那段；什么都不想装，就用浏览器里的[调试台](https://tapeapi.fun/playground/) | [公共 API](docs/guides/zh-CN/public-api.md) |
+| **想自己核验，或用别的语言另写一个实现** | 离线核对签名用 `@tapeapi/verify`（浏览器里直接可用，不联网、不读链）；在仓库检出里用 `node vectors/bin/tapeapi-conform-run.js -- <你的程序>` 对照测试向量 | [离线核验](docs/guides/zh-CN/verify.md) · [实现指南](vectors/IMPLEMENTING.md) |
 | **要调用 AI 服务、核验回执** | 主网上今天还没有发布 `ai` 端点的服务，先跑上面提到的本地试跑；接真实服务方时，用 `tapeapi-verify <服务方名字>`（Claude Code 和 Codex 可以指向它）或代码里的 `createVerifyingFetch` | [调用服务](docs/guides/zh-CN/consume.md) · [试一试](#试一试) |
 | **在运行 AI 服务**（new-api、网关、自建模型） | 在 [`examples/new-api-sidecar`](examples/new-api-sidecar/) 里 `docker compose up`，到[持有人操作台](https://tapeapi.fun/console/)发布价目表，把用户的 base URL 指向旁路，再跑一遍 `tapeapi-doctor <你的名字>` | [AI 服务方指南](docs/guides/zh-CN/ai-providers.md) |
 | **MCP 服务器作者** | 在你的服务器前面跑[签名代理](examples/mcp-proxy/)，再用操作台发布清单 | [Tape out 你的 MCP 服务器](docs/guides/zh-CN/mcp.md#tape-out-你自己的-mcp-服务器) |
@@ -41,7 +42,7 @@ node try.mjs
 | **在做 Agent，或要雇一个 Agent**（实验性） | 让它调用之前先查一遍：`npx tapeapi passport <名字>`（先装好本表下面那两个包）只读地解析它的 Agent 护照，只有 CONFIRMED 时退出码才是 0（主网上目前还没有已知的 CONFIRMED 护照）；`tapeapi receipts statement` 汇总它的回执声称花了多少 | [Agent 护照](docs/guides/zh-CN/passport.md) · [策略电路](docs/guides/zh-CN/policy-circuit.md) · [对账](docs/guides/zh-CN/reconcile.md) |
 | **应用开发者** | 用 `createVerifyingFetch` 核验 AI 回执；通道和群聊从 [`examples/group-chat`](examples/group-chat/) 开始 | [私密通道](docs/guides/zh-CN/channels.md) · [群聊](docs/guides/zh-CN/groups.md) |
 | **想为容器雇一个代理，或自己做代理**（实验性） | 在仓库检出里运行 `node examples/agent-service/hire.mjs`，看每一步要钱包签什么 | [容器代理](docs/guides/zh-CN/container-agents.md) |
-| **从 2.x 或 1.x 升级** | 3.0 有五项破坏性修改（见[下](#升级)）；从 1.x 升级的话，还要在代码里搜 `conform`、`labels`、`TapeAPIError` 的顶层别名和 `CHANNEL_INVALID`，用自定义地址或本地链的地方加 `conform: false` | [升级到 3.0](docs/guides/zh-CN/upgrade-3.0.md) · [升级到 2.0](docs/guides/zh-CN/upgrade-2.0.md) |
+| **从 3.x、2.x 或 1.x 升级** | 4.0 唯一的破坏性修改是 Node.js 24 下限；3.0 有五项破坏性修改（见[下](#升级)）；从 1.x 升级的话，还要在代码里搜 `conform`、`labels`、`TapeAPIError` 的顶层别名和 `CHANNEL_INVALID`，用自定义地址或本地链的地方加 `conform: false` | [升级到 4.0](docs/guides/zh-CN/upgrade-4.0.md) · [升级到 3.0](docs/guides/zh-CN/upgrade-3.0.md) · [升级到 2.0](docs/guides/zh-CN/upgrade-2.0.md) |
 
 **在空目录里查 Agent 护照：**先装 SDK，再装同一发布里的 passport 包，然后运行命令。
 
@@ -58,11 +59,11 @@ npx tapeapi passport 4246.0.tape    # 一个 TapeOut 名字（示例）；只有
 [![Playground](https://img.shields.io/badge/try-playground-orange.svg)](https://tapeapi.fun/playground/)
 [![Status](https://img.shields.io/badge/status-tapeapi.fun%2Fstatus-green.svg)](https://tapeapi.fun/status/)
 
-[English](README.en.md) · [网站](https://tapeapi.fun) · [手册](https://tapeapi.fun/docs/zh/) · [指南](docs/guides/zh-CN/) · [规范](spec/) · [示例](examples/) · [更新日志](CHANGELOG.md) · [路线图](docs/ROADMAP.md) · [升级到 2.0](docs/guides/zh-CN/upgrade-2.0.md) · [升级到 3.0](docs/guides/zh-CN/upgrade-3.0.md)
+[English](README.en.md) · [网站](https://tapeapi.fun) · [手册](https://tapeapi.fun/docs/zh/) · [指南](docs/guides/zh-CN/) · [规范](spec/) · [示例](examples/) · [更新日志](CHANGELOG.md) · [路线图](docs/ROADMAP.md) · [升级到 2.0](docs/guides/zh-CN/upgrade-2.0.md) · [升级到 3.0](docs/guides/zh-CN/upgrade-3.0.md) · [升级到 4.0](docs/guides/zh-CN/upgrade-4.0.md)
 
 ## 它是什么
 
-TapeAPI 是 [TapeOut](https://tapeout.net) 的签名 API 层。在你的 OpenAI 或 Anthropic 兼容接口前面加一个旁路，每个回答都会带上一张任何人都能核验的回执；你的用户照旧用官方 SDK，只改 base URL，不改代码。同一套链上身份和签名，也用在 MCP 工具、容器之间端到端加密的通道与群聊上，支持 BNB Chain、X Layer 和 Base。3.0 又加了四样，都能在你自己的机器上重新核对：**身份**（Agent 护照）、**工具**（钉在链上的 MCP 工具定义）、**账目**（回执、对账、花费清单、本地预算）和**规则**（策略电路）。
+TapeAPI 是 [TapeOut](https://tapeout.net) 的签名 API 层。在你的 OpenAI 或 Anthropic 兼容接口前面加一个旁路，每个回答都会带上一张任何人都能核验的回执；你的用户照旧用官方 SDK，只改 base URL，不改代码。同一套链上身份和签名，也用在 MCP 工具、容器之间端到端加密的通道与群聊上，支持 BNB Chain、X Layer 和 Base。3.0 又加了四样，都能在你自己的机器上重新核对：**身份**（Agent 护照）、**工具**（钉在链上的 MCP 工具定义）、**账目**（回执、对账、花费清单、本地预算）和**规则**（策略电路）。4.0 的主题是「先核验，再付钱」：签名可以只用 `@tapeapi/verify` 离线核对（不联网、不读链；委托是否仍然有效要读链，那是 SDK 的事），任何语言的实现都能对照测试向量自查；付款那一侧仍是实验性的，托管合约**未经审计、未部署**，今天不收任何费用。
 
 ## 现状
 
@@ -72,8 +73,9 @@ TapeAPI 是 [TapeOut](https://tapeout.net) 的签名 API 层。在你的 OpenAI 
 
 4.0 只有一个主题：先核验，再付钱。什么都不删：3.0.0 的每种 import、选项和命令在 4.0.0 里照常可用，结果相同。唯一的破坏性修改是 Node.js 24 下限。[升级到 4.0](docs/guides/zh-CN/upgrade-4.0.md)
 
-- **`@tapeapi/verify` 0.1.0**（实验性）：离线核验核心（规范 JSON、各种摘要、恢复签名者）成为单独的包，在浏览器里直接可用，不联网、不读链。SDK 依赖它并转发同样的函数。[离线核验](docs/guides/zh-CN/verify.md)
-- **`@tapeapi/pay` 0.1.0**（实验性、冻结）：SDK 的付费相关名字放进单独的包，每个名字都是 SDK 里的同一个对象。托管合约仍然**未经审计、未部署**。
+- **`@tapeapi/verify` 0.1.0**（实验性）：离线核验核心（规范 JSON、各种摘要、恢复签名者）成为单独的包，在浏览器里直接可用，不联网、不读链。SDK 依赖它并转发同样的函数。它只说明谁签的名；委托是否仍然有效要读链，由 SDK 来做。[离线核验](docs/guides/zh-CN/verify.md)
+- **任何语言的实现都能自查**：`vectors/` 里的 `tapeapi-conform-run`（在仓库检出里运行，只需 Node.js 24；向量包不在 Release 里）把测试向量逐行发给你的程序，逐条比对结果；另有一份独立的 Python 实现 `spec/vectors/verify.py`，4.0.0 发布前 2,019 项检查全部一致。与全部向量一致，不说明实现是安全的。[实现指南](vectors/IMPLEMENTING.md)
+- **`@tapeapi/pay` 0.1.0**（实验性、冻结）：SDK 付费相关名字的另一个入口，只做转发，代码仍在 SDK 里，每个名字都是同一个对象；不再加新的付费功能。托管合约仍然**未经审计、未部署**，今天不收任何费用；TapeAPI 不收任何贡献或费用（见[费用](#费用)）。
 - **4.0.0 里另外几项：**节点落后所钉区块几个块时，严格读取会再问一次；`tapeapi-mcp` 列出两个只读检查 `inspect` 与 `passport`；`@tapeapi/passport` 0.2.0，以及在[操作台](https://tapeapi.fun/console/)里由持有人签 listing；[查护照页面](https://tapeapi.fun/passport/)。[更新日志](CHANGELOG.md)
 - **从 GitHub Release 安装。** npm 上没有；把 `@tapeapi/verify` 的 tgz 和 SDK 的 tgz 一起装（见「试一试」）。
 
@@ -197,7 +199,7 @@ const dev = createTapeAPI({ dev: true })                 // 本地 http:// 服�
 const local = createTapeAPI({                            // anvil 本地链，用你自己部署的 TapeOut 合约
   rpcUrls: ['http://127.0.0.1:8545'], allowSingleNode: true, allowHttp: true,
   chainId: 31337, hub: HUB, factory: FACTORY, siteRegistry: SITE_REGISTRY,
-  conform: false,                                        // 1.x 的解析方式；已弃用，3.x 内保留
+  conform: false,                                        // 1.x 的解析方式；已弃用，3.x 与 4.0 保留
 })
 ```
 
@@ -229,12 +231,13 @@ console.log(r.choices[0].message.content)
 - **可用，由你自己部署：**AI 签名旁路与 new-api 一键包、MCP 签名代理、`tapeapi-verify`、`tapeapi-mcp`、抽检探针，以及 SDK 里的群聊一步投递（`deliverGroupUpdate`）。
 - **实验性，未部署：**付费调用与托管合约（[TAPI-22](spec/TAPI-22.md)，§3.6 为美元报价、BEM 结算）、服务目录、可由电路验证的方法（[TAPI-25](spec/TAPI-25.md)）。
 - **实验性，在 SDK 里：**容器代理（`@tapeapi/sdk/agent`：阶段 0 自 1.7 起，有界代理自 2.0 起，只在本地链可用）与评价（`@tapeapi/sdk/review`，自 2.0 起），不受兼容承诺约束。
+- **4.0 承诺什么（4.0.0，2026-12-03）：**按 3.0 文档写的代码，在 Node.js 24 或更高版本上的 4.0.0 里照常工作，结果相同；唯一的破坏性修改是 Node.js 24 下限。4.0 不删任何导出；`conform: false` 与 `labels: 'v1'` 仍然保留（已弃用）。只发 GitHub Release，不发 npm。从 3.x 升级：[升级到 4.0](docs/guides/zh-CN/upgrade-4.0.md)。
 - **3.0 承诺什么（3.0.0，2026-11-06）：**按 3.0 文档写的代码，在所有 3.x 版本里都能继续工作；除了标注 `@experimental` 或 `@internal` 的，其余全部是稳定的；三个新包（`@tapeapi/interop`、`@tapeapi/passport`、`@tapeapi/policy-circuit`，都是 0.1.0）不在承诺之内。3.0 有五项破坏性修改，除 Node.js 22 下限外，每一项都有保留 2.x 行为的选项。3.0 没有任何 TAP 收紧成为默认，规则照旧：放宽与新增状态名在 3.x 次版本里生效，收紧先作为可选 profile、默认到 4.0 才切。`conform: false` 整个 3.x 保留（已弃用，最早 4.0 才移除）；`labels: 'v1'` 保留（已弃用）。3.0.0 发布后 2.x 继续获得 6 个月的安全修复，1.x 到 2027-04-12。从 2.x 升级：[升级到 3.0](docs/guides/zh-CN/upgrade-3.0.md)。
 - **我们不做的事：**不替任何人托管旁路（它会经手你用户的 API 密钥，只能你自己部署）；不发币；不帮任何人绕开上游服务商的封禁或地区限制（TapeAPI 只面向在上游条款范围内经营的服务方）。
-- **链：**BNB Chain（chainId 56）什么都能做，将来的支付也只在这条链上。X Layer（196）和 Base（8453）只读：身份、解析、回执和 MCP 核验。X Layer 只有两家独立的 RPC 运营方，在 2.0 默认下每次严格读取两家都必须作答。
+- **链：**BNB Chain（chainId 56）什么都能做，托管合约的设计也只针对这条链（未部署）。X Layer（196）和 Base（8453）只读：身份、解析、回执和 MCP 核验。X Layer 只有两家独立的 RPC 运营方，在 2.0 默认下每次严格读取两家都必须作答。
 - **没有经过第三方审计。**测试：JavaScript 测试（`npm test`）、合约测试（`forge test`），另有一份独立的 Python 实现核对每一处
-  签名、哈希和编码（`python3 spec/vectors/verify.py`）；三者在每次推送时都由 CI 运行。在 3.0.0 的发布提交上，本仓库的 `npm test`
-  共 2,702 项 JavaScript 测试：4 项跳过，其余 2,698 项全过，0 失败。
+  签名、哈希和编码（`python3 spec/vectors/verify.py`）；三者在每次推送时都由 CI 运行。4.0.0 发布前，在公开副本上：`npm test`
+  共 2,871 项 JavaScript 测试，9 项跳过，其余在 CI（Node.js 24）上全过（Node.js 26 上有 2 项已知失败）；`verify.py` 2,019 项检查全部一致；`forge test` 279 项全过。
 
 ## 规范与 TAP 状态
 
@@ -377,11 +380,11 @@ TAP-10 与 TAP-11 是合并为 Draft 的（合并不等于被采纳），文本�
 
 ## 费用
 
-TapeAPI 不收任何贡献或费用，运营方也没有费率开关。`contracts/src` 里的托管合约（未经审计、未部署）仍带一个贡献机制（`DEFAULT_CONTRIBUTION_BPS = 100`、`setContribution`、`treasuryAccrued`）；任何部署之前，必须先把它从合约里删掉。付费托管合约尚未部署，所以**今天所有调用都不收费**。AI 服务方照旧在链下向用户收费；清单里的价格是公开的声明，不经过结算。送审的托管合约计划首先托管 BEM，USDT 锚定币与 WBNB 按需（[TAPI-22](spec/TAPI-22.md) §3.5）。详见 [docs/FEES.md](docs/FEES.md)。
+TapeAPI 不收任何贡献或费用，运营方也没有费率开关。`contracts/src` 里的托管合约（未经审计、未部署）仍带一个贡献机制（`DEFAULT_CONTRIBUTION_BPS = 100`、`setContribution`、`treasuryAccrued`）；任何部署之前，必须先把它从合约里删掉。付费托管合约尚未部署，所以**今天所有调用都不收费**。AI 服务方照旧在链下向用户收费；清单里的价格是公开的声明，不经过结算。按现在的写法，托管合约首先托管 BEM，USDT 锚定币与 WBNB 按需（[TAPI-22](spec/TAPI-22.md) §3.5）。详见 [docs/FEES.md](docs/FEES.md)。
 
 ## 仓库
 
-[`sdk/`](sdk/) `@tapeapi/sdk`（解析、调用、验签、AI 回执、通道、群聊、MCP、容器代理、评价）· [`server/`](server/) `@tapeapi/server`（服务端、AI 旁路、MCP 代理）· [`verify/`](verify/) `@tapeapi/verify`（3.2 候选，0.1.0，实验性，尚未进入任何发布：SDK 转发的离线核验核心，规范 JSON 与签名恢复）· [`pay/`](pay/) `@tapeapi/pay`（3.2 候选，0.1.0，实验性、冻结，尚未进入任何发布：转发 SDK 的付费相关名字；3.x 里代码仍在 SDK）· [`contracts/`](contracts/)（ChannelBus，以及实验性的托管合约和服务目录）· [`spec/`](spec/)（各规范、测试向量、Python 验证器）· [`examples/`](examples/) · [`conformance/`](conformance/) · [`site/`](site/)（网站）· [`docs/`](docs/README.md)。合约地址见[入门](docs/guides/zh-CN/introduction.md#链上地址)。
+[`sdk/`](sdk/) `@tapeapi/sdk`（解析、调用、验签、AI 回执、通道、群聊、MCP、容器代理、评价）· [`server/`](server/) `@tapeapi/server`（服务端、AI 旁路、MCP 代理）· [`verify/`](verify/) `@tapeapi/verify`（0.1.0，实验性，4.0.0 起随 GitHub Release 发布：SDK 依赖并转发的离线核验核心，规范 JSON 与签名恢复）· [`pay/`](pay/) `@tapeapi/pay`（0.1.0，实验性、冻结，4.0.0 起随 GitHub Release 发布：转发 SDK 的付费相关名字，代码仍在 SDK）· [`passport/`](passport/)、[`interop/`](interop/)、[`policy-circuit/`](policy-circuit/)（实验性的 0.x 包）· [`vectors/`](vectors/)（测试向量与 `tapeapi-conform-run`，不在 Release 里，在仓库检出里用）· [`contracts/`](contracts/)（ChannelBus，以及实验性的托管合约和服务目录）· [`spec/`](spec/)（各规范、测试向量、Python 验证器）· [`examples/`](examples/) · [`conformance/`](conformance/) · [`site/`](site/)（网站）· [`docs/`](docs/README.md)。合约地址见[入门](docs/guides/zh-CN/introduction.md#链上地址)。
 
 安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。欢迎提 issue 和 pull request，见 [CONTRIBUTING.md](CONTRIBUTING.md) 与[行为准则](CODE_OF_CONDUCT.md)。
 

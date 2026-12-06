@@ -6,7 +6,7 @@ services rather than change this code, read [SKILL.md](SKILL.md) instead.
 
 Every command below was run in a checkout on 2026-11-11 (Node 26, the macOS shell), except the two tier commands added on
 2026-11-12: `npm run test:fast` was run then, `npm run test:integration` only listed (its files all run in `npm test`).
-CI runs Node 24. On Node 26, `npm test` has two known failures that pass on Node 22: `requestUsageBody ... a long or
+CI runs Node 24. On Node 26, `npm test` has two known failures that pass on Node 24: `requestUsageBody ... a long or
 deep body` (sdk, in `test:fast`) and `AI-RESER ... request_too_deep` (server, in `test:integration`); everything else
 passes.
 
@@ -19,7 +19,10 @@ circuit's holder delegated on chain, so anyone can check it later. Packages ship
 |---|---|
 | `sdk/` | `@tapeapi/sdk` (ESM, Node 24+ and browser). `sdk/src/` imports nothing Node-only; command-line tools are in `sdk/bin/`. |
 | `server/` | `@tapeapi/server`, the provider runtime. |
+| `verify/` | `@tapeapi/verify`, the offline verification core (experimental 0.x): browser-plain, no network, no chain read. The SDK depends on it and re-exports it. |
+| `pay/` | `@tapeapi/pay`, experimental and frozen: re-exports the SDK's payment names; the code stays in `sdk/`. |
 | `passport/`, `interop/`, `policy-circuit/` | Separate experimental 0.x packages. |
+| `vectors/` | Test vectors and `tapeapi-conform-run`, a checker for an implementation in any language. Not in a release. |
 | `spec/` | TAPI-1 and TAPI-20 to 27, bilingual (English authoritative), with test vectors and `spec/vectors/verify.py`. |
 | `contracts/` | Solidity and Foundry tests. |
 | `examples/` | Runnable examples, including the public service behind `api.tapeapi.fun`. |
@@ -80,7 +83,7 @@ Edit the markdown sources, never the generated HTML. Keep generated files in the
   are not deployed and have had no audit; never write otherwise. Never state or imply, in either language, that anyone
   endorses this project or works with it, that any code has had a security review, that a draft has been taken up as a
   standard, or that something is ready for mainnet use. A TAP pull request that was merged is "merged as Draft (merging
-  is not adoption)"; an open one is "submitted (in review)".
+  is not adoption)"; an open one is "submitted (in review)" or "submitted, now a draft PR"; a closed one is "closed".
 - **No secrets.** No private keys, `.env`, mnemonics or RPC URLs that carry an API key. Tests use throwaway keys of
   repeated bytes.
 

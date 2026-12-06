@@ -14,16 +14,16 @@
 <meta property="og:title" content="TapeAPI — 读链，调用，自己验签">
 <meta property="og:description" content="TapeAPI 是 TapeOut 的签名 API 层：从 BNB Chain 读出一个 .tape 名字背后的服务，调用它，再在你自己的机器上核对回答确实是这个服务签的。今天就能在主网上跑通，不需要钱包、密钥，也不花钱。">
 <meta property="og:url" content="https://tapeapi.fun/">
-<meta property="og:image" content="https://tapeapi.fun/og.png?v=3">
+<meta property="og:image" content="https://tapeapi.fun/og.png?v=4">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="TapeAPI 3.0：每个 Agent，都能被陌生人核验。身份、工具、账、规矩，都能在自己的机器上重新查一遍。">
+<meta property="og:image:alt" content="TapeAPI 4.0：先核验，再付钱。核验单独成包，不联网、不读链，浏览器里就能离线核对一个回答是谁签的；委托现在是否有效，仍要读链。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="TapeAPI — 读链，调用，自己验签">
 <meta name="twitter:description" content="TapeAPI 是 TapeOut 的签名 API 层：从 BNB Chain 读出一个 .tape 名字背后的服务，调用它，再在你自己的机器上核对回答确实是这个服务签的。今天就能在主网上跑通，不需要钱包、密钥，也不花钱。">
-<meta name="twitter:image" content="https://tapeapi.fun/og.png?v=3">
+<meta name="twitter:image" content="https://tapeapi.fun/og.png?v=4">
 <link rel="preload" href="fonts/tapeapi-archivo.woff2?v=b19983b68b" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=985f2fd600">
+<link rel="stylesheet" href="style.css?v=eeb285cd0b">
 </head>
 <body class="home">
 <header class="hd-bar">
@@ -56,7 +56,7 @@
       <a class="hb ghost" href="#try"><span lang="zh">安装</span><span lang="en">Install</span></a>
     </div>
     <ul class="chips">
-      <li class="chip-on">STABLE 3.x</li>
+      <li class="chip-on">STABLE 4.x</li>
       <li lang="zh">未经第三方审计</li><li lang="en">No third-party audit</li>
       <li lang="zh">今天免费</li><li lang="en">Free today</li>
       <li lang="zh">代码 MIT · 规范 CC0</li><li lang="en">Code MIT · Spec CC0</li>
@@ -74,7 +74,7 @@ const { result, verified } = await api.call(service, 'bnbUsd', {})
 console.log(result.bnbUsd, verified)
 EOF
 node try.mjs</pre></div>
-    <div class="code"><div class="cap"><span lang="zh">本机实跑的输出（2026-11-11 17:33 UTC，Node.js 26.0.0）</span><span lang="en">What it printed on our machine (2026-11-11 17:33 UTC, Node.js 26.0.0)</span></div><pre class="sys">688.153861386798256982 true</pre></div>
+    <div class="code"><div class="cap"><span lang="zh">本机实跑的输出（2026-12-06 06:46 UTC，Node.js 26.0.0）</span><span lang="en">What it printed on our machine (2026-12-06 06:46 UTC, Node.js 26.0.0)</span></div><pre class="sys">437.096988619984344125 true</pre></div>
     <p class="run-cap" lang="zh">前一个数是钉块上 PancakeSwap V2 WBNB/USDT 池子给出的 BNB 价格（以 USDT 计），<code>true</code> 表示回答的签名对上了持有人在链上委托的密钥。需要 git 和 Node.js 24 或以上；不需要钱包、密钥，也不花钱。要向 3 家公共节点读链，我们实测要 5 到 25 秒；有一家限流或落后时会报 <code>RPC_UNAVAILABLE</code>，过一会儿重跑即可；常遇到的话，在 <code>rpcUrls</code> 里加一个你自己的节点。npm 上还没有 <code>@tapeapi</code>，按名字安装今天会报 404，所以这里从仓库检出运行。</p>
     <p class="run-cap" lang="en">The first value is the BNB price in USDT from the PancakeSwap V2 WBNB/USDT pair at the pinned block; <code>true</code> means the answer's signature matches the key the holder delegated on chain. You need git and Node.js 24 or later; no wallet, no key, no cost. It reads the chain from 3 public nodes, so it took 5 to 25 seconds when we measured it; when one is rate-limited or behind it stops with <code>RPC_UNAVAILABLE</code>, and running it again a little later is enough; if it keeps happening, add a node of your own to <code>rpcUrls</code>. There is no <code>@tapeapi</code> on npm yet, so installing by name fails with a 404 today; that is why this runs from a checkout.</p>
     <p class="run-cap" lang="zh"><b>今天主网上还没有的：</b>发布了 <code>ai</code> 端点的服务（AI 回执先在本地试跑里看：在同一个检出里 <code>node examples/relay-trial/trial.mjs</code>）、已知的 CONFIRMED Agent 护照、付费调用。</p>
@@ -301,6 +301,21 @@ node try.mjs</pre></div>
   </div>
 </section>
 
+<!-- new in 4.0 / 4.0 新增 -->
+<section id="new40" class="hs">
+  <div class="hm">
+    <div class="strip">
+      <span class="stamp">NEW IN 4.0</span>
+      <h3 lang="zh">先核验，再付钱</h3><h3 lang="en">Verify first, then pay</h3>
+      <p lang="zh">4.0 只有这一个主题。签名可以只用 <code>@tapeapi/verify</code> 离线核对：在浏览器里直接用，不联网、不读链；它只说明谁签的名，委托是否仍然有效要读链，由 SDK 来做。任何语言的实现都能用 <code>tapeapi-conform-run</code> 对照测试向量自查（在仓库检出里运行）；独立的 Python 实现 <code>verify.py</code> 在 4.0.0 发布前 2,019 项检查全部一致。</p>
+      <p lang="en">4.0 has this one theme. A signature can be checked offline with <code>@tapeapi/verify</code> alone: in a browser as it is, no network, no chain read; it says only who signed, and whether a delegation is still current is a chain read, which the SDK makes. An implementation in any language can check itself against the test vectors with <code>tapeapi-conform-run</code> (run from a checkout); the independent Python implementation <code>verify.py</code> agreed on all 2,019 checks before 4.0.0 was released.</p>
+      <p lang="zh">付款那一侧仍是实验性的：付费相关的名字另有一个冻结的入口 <code>@tapeapi/pay</code>（只做转发），托管合约未经审计、未部署，今天不收任何费用；TapeAPI 不收任何贡献或费用。唯一的破坏性修改是 Node.js 24 下限；只发 GitHub Release，不发 npm。</p>
+      <p lang="en">The payment side stays experimental: the payment names have a second, frozen entry, <code>@tapeapi/pay</code> (re-exports only), and the escrow contract is not audited and not deployed, so nothing is charged today; TapeAPI takes no contribution or fee. The one breaking change is the Node.js 24 floor; released on GitHub only, not on npm.</p>
+      <div class="more"><a class="doclink" href="docs/zh/verify" lang="zh">离线核验 →</a><a class="doclink" href="docs/en/verify" lang="en">Offline verification →</a><a class="doclink" href="docs/zh/upgrade-4.0" lang="zh">升级到 4.0 →</a><a class="doclink" href="docs/en/upgrade-4.0" lang="en">Upgrading to 4.0 →</a></div>
+    </div>
+  </div>
+</section>
+
 <!-- new in 3.0 and the limits / 3.0 新增与限制 -->
 <section id="new" class="hs">
   <div class="hm">
@@ -321,7 +336,7 @@ node try.mjs</pre></div>
       <div class="limits" id="limits30">
         <p class="eyebrow warn" lang="zh">限制，如实说</p><p class="eyebrow warn" lang="en">The limits, plainly</p>
         <ul>
-          <li lang="zh">新增的两个包是 0.1.0、实验性，不在兼容承诺之内。</li><li lang="en">The two new packages are 0.1.0, experimental, and outside the compatibility promise.</li>
+          <li lang="zh">3.0 新增的这两个包（现为 0.2.0 与 0.1.1）是实验性的，不在兼容承诺之内。</li><li lang="en">The two packages new in 3.0 (now 0.2.0 and 0.1.1) are experimental and outside the compatibility promise.</li>
           <li lang="zh">相关的 TAP 草案：#83 已提交（评审中），#84 已提交，目前转为 draft PR，都未合并；提交不等于被采纳。</li><li lang="en">Of the related TAP drafts, #83 is submitted (in review) and #84 is submitted, now a draft PR, neither merged; submitting is not adoption.</li>
           <li lang="zh">主网上目前还没有已知的 CONFIRMED 护照。</li><li lang="en">No CONFIRMED passport is known on mainnet yet.</li>
           <li lang="zh">策略电路只约束去检查它的一方。</li><li lang="en">A policy circuit binds only those who check it.</li>

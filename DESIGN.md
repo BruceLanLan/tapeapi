@@ -3,7 +3,7 @@
 > v0.2 变更：零协议费 + 提供者自设贡献比例（docs/FEES.md）；目录别名可选激活门槛；SDK `callQuorum` 多提供者一致模式（docs/CROSSCHAIN.md §1）。
 > v0.2.1（SDK 审查修复）：信封摘要升级为 `TAPI-1/resp/v2`（覆盖请求与 ok）；全线拒绝高 s 签名；payer 签发/确认分离 + `lastCumulative` 重同步；`dev`/`allowSingleNode`/`allowHttp`/`maxSkewS` 显式开关；原型键拒绝；错误消息不含 URL/密钥。
 >
-> 2026-09-28：费用模型改为 v0.3（无强制协议费；默认 1% 维护贡献，提供者可设为 0；运营方没有费率开关），见 docs/FEES.md 与 TAPI-22 §3.4。
+> 2026-09-28：费用模型改为 v0.3（无强制协议费；默认 1% 维护贡献，提供者可设为 0；运营方没有费率开关），见 docs/FEES.md 与 TAPI-22 §3.4。2026-12-03 起由 FEES.md v0.4 取代：TapeAPI 不收任何贡献或费用（Since 2026-12-03, superseded by FEES.md v0.4: TapeAPI takes no contribution or fee）。
 > **2026-12-03：费用模型改为 v0.4，TapeAPI 不收任何贡献或费用。** 下文对 TapeAPIEscrow 贡献与金库的描述只是如实记录合约现状：`contracts/src` 里的托管合约（未经审计、未部署）仍带一个贡献机制（`DEFAULT_CONTRIBUTION_BPS = 100`、`setContribution`、`treasuryAccrued`）；任何部署之前，必须先把它从合约里删掉。
 > 2026-10-05（内部，未部署、未审计）：下文的 TapeAPIEscrow 描述送审候选 v3：构造参数 `token`（每种代币一个实例，任意小数位）、偿付写成 `≥`、金库改为拉取式（`treasuryAccrued` + `claimTreasury()`）。其中拉取式金库 TAPI-22 §3.3 尚未规定（规范仍写在 settle 内转给金库），见 TAPI-22 §3.5。
 

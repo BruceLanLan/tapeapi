@@ -17,7 +17,7 @@ of `@tapeapi/sdk` and `@tapeapi/server` does not cover it.
 `@tapeapi/verify`（实验性，0.1.0）是 TapeAPI 的离线核验核心：规范 JSON、计算摘要所需的十六进制与 ABI 小工具，以及 TapeAPI 签名的核验那一侧
 （恢复签名者；委托、凭证、清单内容和响应信封的 EIP-191 / EIP-712 摘要）。每个函数只靠参数：不联网、不读链、不用 `node:` 模块、
 `Buffer` 或 `process`，同一份文件在 Node 和浏览器里都能用。依赖只有 `@noble/curves` 1.9.7 和 `@noble/hashes` 1.8.0，与
-`@tapeapi/sdk` 钉住的版本完全相同；它不依赖 `@tapeapi/sdk`。代码在 3.2 候选里从 `@tapeapi/sdk` 原样搬来（只改了 import 路径）。SDK 的
+`@tapeapi/sdk` 钉住的版本完全相同；它不依赖 `@tapeapi/sdk`。代码从 `@tapeapi/sdk` 原样搬来（只改了 import 路径）；4.0.0 是它的第一次发布。SDK 的
 `canon`、`abi`、`sig` 入口改为转发这些函数，`TapeAPIError` 在两个包里是同一个类，无论哪个包抛出，`instanceof TapeAPIError` 都成立。SDK
 导出的名字没有改名，也没有删除。本包**不受兼容承诺约束**：可能在任何一次发布中改变或撤下，`@tapeapi/sdk` 与 `@tapeapi/server` 的稳定承诺不覆盖它。
 
