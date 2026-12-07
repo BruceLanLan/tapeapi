@@ -1,8 +1,33 @@
 [中文](README.md) | English
 
+<p align="center"><a href="https://github.com/BruceLanLan/tapeapi/releases/tag/v4.0.0"><img src=".github/assets/readme-4.0-en.png" width="100%" alt="TapeAPI 4.0, released 2026-12-03: verify first, then pay. 1. New @tapeapi/verify: who signed, offline. 2. The SDK reads the chain: is the delegation in force, is the signer the holder. 3. New @tapeapi/pay: experimental and frozen; the escrow is not audited and not deployed; nothing is charged."></a></p>
+
 # TapeAPI
 
 **TapeAPI is the signed API layer of [TapeOut](https://tapeout.net): it reads the service behind a `.tape` name from BNB Chain, calls it, and checks on your own machine that the answer was signed by that service.**
+
+> **Latest release: 4.0.0 (2026-12-03).** Published only as a [GitHub Release](https://github.com/BruceLanLan/tapeapi/releases/tag/v4.0.0), not on npm. The one breaking change is the Node.js 24 floor; code written for 3.0 keeps working.
+
+[![CI](https://github.com/BruceLanLan/tapeapi/actions/workflows/ci.yml/badge.svg)](https://github.com/BruceLanLan/tapeapi/actions/workflows/ci.yml)
+[![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
+[![Spec: CC0-1.0](https://img.shields.io/badge/spec-CC0--1.0-lightgrey.svg)](LICENSE-SPEC)
+[![Docs](https://img.shields.io/badge/docs-tapeapi.fun-blue.svg)](https://tapeapi.fun/docs/)
+[![Playground](https://img.shields.io/badge/try-playground-orange.svg)](https://tapeapi.fun/playground/)
+[![Status](https://img.shields.io/badge/status-tapeapi.fun%2Fstatus-green.svg)](https://tapeapi.fun/status/)
+
+[中文说明](README.md) · [Website](https://tapeapi.fun) · [Docs](https://tapeapi.fun/docs/) · [Guides](docs/guides/) · [Specifications](spec/) · [Examples](examples/) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Upgrading to 2.0](docs/guides/upgrade-2.0.md) · [Upgrading to 3.0](docs/guides/upgrade-3.0.md) · [Upgrading to 4.0](docs/guides/upgrade-4.0.md)
+
+## New in 4.0: verify first, then pay
+
+4.0 has one theme: verify first, then pay. Nothing is removed: every import, option and command of 3.0.0 works in 4.0.0 with the same results. The one breaking change is the Node.js 24 floor. [Upgrading to 4.0](docs/guides/upgrade-4.0.md)
+
+- **`@tapeapi/verify` 0.1.0** (experimental): the offline verification core (canonical JSON, the digests, signer recovery) as a package of its own that runs in a browser as it is, with no network and no chain reads. The SDK depends on it and re-exports the same functions. It says only who signed; whether a delegation is still current is a chain read, which the SDK makes. [Offline verification](docs/guides/verify.md)
+- **Any implementation, in any language, can check itself:** `tapeapi-conform-run` in `vectors/` (run from a checkout, Node.js 24 only; the vectors package is not in the Release) sends the test vectors to your program line by line and compares every result; an independent Python implementation, `spec/vectors/verify.py`, agreed on all 2,019 checks before 4.0.0 was released. Agreeing with every vector does not make an implementation safe. [Implementing](vectors/IMPLEMENTING.md)
+- **`@tapeapi/pay` 0.1.0** (experimental, frozen): another entry for the SDK's payment names that only re-exports them; the code stays in the SDK and every name is the SDK's own object; no new payment features. The escrow contract is still **not audited and not deployed**, and nothing is charged today; TapeAPI takes no contribution or fee (see [Fees](#fees)).
+- **Also in 4.0.0:** a strict read asks again when a node is a few blocks behind the pinned block; `tapeapi-mcp` lists two read-only checks, `inspect` and `passport`; `@tapeapi/passport` 0.2.0 and the holder's listing signature in the [console](https://tapeapi.fun/console/); the [passport lookup page](https://tapeapi.fun/passport/). [CHANGELOG](CHANGELOG.md)
+- **Install from the GitHub Release.** Nothing is on npm; install `@tapeapi/verify`'s tarball together with the SDK's (see [Try it](#try-it)).
+
+## Run it
 
 This runs on mainnet today. No wallet, no key, no cost (you need git, Node.js 24 or later, and a macOS or Linux shell):
 
@@ -52,15 +77,6 @@ npm install https://github.com/BruceLanLan/tapeapi/releases/download/v4.0.0/tape
 npx tapeapi passport 4246.0.tape    # a TapeOut name (an example); exit status 0 only for CONFIRMED
 ```
 
-[![CI](https://github.com/BruceLanLan/tapeapi/actions/workflows/ci.yml/badge.svg)](https://github.com/BruceLanLan/tapeapi/actions/workflows/ci.yml)
-[![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
-[![Spec: CC0-1.0](https://img.shields.io/badge/spec-CC0--1.0-lightgrey.svg)](LICENSE-SPEC)
-[![Docs](https://img.shields.io/badge/docs-tapeapi.fun-blue.svg)](https://tapeapi.fun/docs/)
-[![Playground](https://img.shields.io/badge/try-playground-orange.svg)](https://tapeapi.fun/playground/)
-[![Status](https://img.shields.io/badge/status-tapeapi.fun%2Fstatus-green.svg)](https://tapeapi.fun/status/)
-
-[中文说明](README.md) · [Website](https://tapeapi.fun) · [Docs](https://tapeapi.fun/docs/) · [Guides](docs/guides/) · [Specifications](spec/) · [Examples](examples/) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Upgrading to 2.0](docs/guides/upgrade-2.0.md) · [Upgrading to 3.0](docs/guides/upgrade-3.0.md) · [Upgrading to 4.0](docs/guides/upgrade-4.0.md)
-
 ## What it is
 
 TapeAPI is the signed API layer of [TapeOut](https://tapeout.net). Put a sidecar in front of your OpenAI- or Anthropic-compatible API and every answer comes with a receipt anyone can check; your users keep their official SDKs and change only the base URL. The same on-chain identity and signatures also cover MCP tools and end-to-end encrypted channels and groups, on BNB Chain, X Layer and Base. 3.0 adds four things you can re-check on your own machine: **identity** (Agent Passport), **tools** (MCP tool definitions pinned on chain), **accounts** (receipts, reconcile, a spend statement, a local budget) and **rules** (policy circuits). 4.0 has the theme "verify first, then pay": a signature can be checked offline with `@tapeapi/verify` alone (no network, no chain read; whether a delegation is still current is a chain read, the SDK's job), and an implementation in any language can check itself against the test vectors; the payment side stays experimental, the escrow contract is **not audited and not deployed**, and nothing is charged today.
@@ -68,16 +84,6 @@ TapeAPI is the signed API layer of [TapeOut](https://tapeout.net). Put a sidecar
 ## Status
 
 > **The latest release is 4.0.0.** Everything live today is free. **Stable:** everything not marked `@experimental` or `@internal`; code written to the 3.0 docs keeps working in 4.0.0 on Node.js 24 or later (the Node.js 24 floor is 4.0's one breaking change) and in every 3.x release. **Experimental, outside the compatibility promise:** the 0.x packages (`@tapeapi/verify` 0.1.0, `@tapeapi/pay` 0.1.0, `@tapeapi/interop` 0.1.1, `@tapeapi/passport` 0.2.0, `@tapeapi/policy-circuit` 0.1.1), `@tapeapi/sdk/agent`, `@tapeapi/sdk/review`, and paid calls (TAPI-22), which are not deployed: the escrow contract is **not audited and not deployed**. **Support:** security fixes for 3.x until 2027-08-07, 2.x until 2027-05-06, 1.x until 2027-04-12, the 0.x packages none (fixes only in a new 0.x release). Nothing here has had a third-party audit. **Security note:** on 1.0.0 to 1.4.0, streamed AI receipt verification could, under particular chunking, report a truncated or content-injected stream as verified; it was fixed in 1.5.0 ([release notes](https://github.com/BruceLanLan/tapeapi/releases/tag/v1.5.0)).
-
-## New in 4.0
-
-4.0 has one theme: verify first, then pay. Nothing is removed: every import, option and command of 3.0.0 works in 4.0.0 with the same results. The one breaking change is the Node.js 24 floor. [Upgrading to 4.0](docs/guides/upgrade-4.0.md)
-
-- **`@tapeapi/verify` 0.1.0** (experimental): the offline verification core (canonical JSON, the digests, signer recovery) as a package of its own that runs in a browser as it is, with no network and no chain reads. The SDK depends on it and re-exports the same functions. It says only who signed; whether a delegation is still current is a chain read, which the SDK makes. [Offline verification](docs/guides/verify.md)
-- **Any implementation, in any language, can check itself:** `tapeapi-conform-run` in `vectors/` (run from a checkout, Node.js 24 only; the vectors package is not in the Release) sends the test vectors to your program line by line and compares every result; an independent Python implementation, `spec/vectors/verify.py`, agreed on all 2,019 checks before 4.0.0 was released. Agreeing with every vector does not make an implementation safe. [Implementing](vectors/IMPLEMENTING.md)
-- **`@tapeapi/pay` 0.1.0** (experimental, frozen): another entry for the SDK's payment names that only re-exports them; the code stays in the SDK and every name is the SDK's own object; no new payment features. The escrow contract is still **not audited and not deployed**, and nothing is charged today; TapeAPI takes no contribution or fee (see [Fees](#fees)).
-- **Also in 4.0.0:** a strict read asks again when a node is a few blocks behind the pinned block; `tapeapi-mcp` lists two read-only checks, `inspect` and `passport`; `@tapeapi/passport` 0.2.0 and the holder's listing signature in the [console](https://tapeapi.fun/console/); the [passport lookup page](https://tapeapi.fun/passport/). [CHANGELOG](CHANGELOG.md)
-- **Install from the GitHub Release.** Nothing is on npm; install `@tapeapi/verify`'s tarball together with the SDK's (see [Try it](#try-it)).
 
 ## New in 3.0
 
